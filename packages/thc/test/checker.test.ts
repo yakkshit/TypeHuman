@@ -291,4 +291,23 @@ test "double works" {
     assert.equal(res.check.ok, true);
     assert.ok(res.tsCode.includes("export function calc(x: number): number"));
   });
+
+  it("includes php adapter and resolves npm-style use package imports", () => {
+    assert.ok(listAdapters().some((a) => a.name === "php"));
+
+    const tmpProj = fs.mkdtempSync(path.join(os.tmpdir(), "th-pkg-"));
+    const pkgDir = path.join(tmpProj, "node_modules", "my-th-math");
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(path.join(pkgDir, "th.json"), JSON.stringify({ main: "lib.th" }));
+    fs.writeFileSync(pkgDir + "/lib.th", "fn triple(n: int) -> int {\n  return n * 3\n}\n");
+
+    const mainPath = path.join(tmpProj, "main.th");
+    const mainSrc = `use "my-th-math"\nout = triple(4);\nout;\n`;
+    fs.writeFileSync(mainPath, mainSrc);
+
+    const compiled = compileSource(mainPath, mainSrc);
+    assert.equal(compiled.check.ok, true);
+    assert.equal(vm.runInNewContext(compiled.jsCode, {}), 12);
+    fs.rmSync(tmpProj, { recursive: true, force: true });
+  });
 });

@@ -71,8 +71,28 @@ function parseAllowBody(body: string, capabilities: CapabilityManifest): void {
   }
 }
 
+function resolvePackageEntry(baseDir: string, pkgName: string): string | null {
+  let cur = path.resolve(baseDir);
+  while (true) {
+    const pkgDir = path.join(cur, "node_modules", pkgName);
+    if (fs.existsSync(pkgDir)) {
+      const thManifest = path.join(pkgDir, "th.json");
+      if (fs.existsSync(thManifest)) {
+        const meta = JSON.parse(fs.readFileSync(thManifest, "utf8")) as { main?: string };
+        if (meta.main) return path.resolve(pkgDir, meta.main);
+      }
+      const indexTh = path.join(pkgDir, "index.th");
+      if (fs.existsSync(indexTh)) return indexTh;
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) return null;
+    cur = parent;
+  }
+}
+
 /**
- * Resolves `use "./file.th"` module imports while preventing circular loops.
+ * Resolves `use "./file.th"` (relative) or `use "pkg-name"` (npm/node_modules)
+ * module imports while preventing circular loops.
  */
 function resolveUseImports(
   source: string,
@@ -81,14 +101,17 @@ function resolveUseImports(
 ): string {
   if (!baseDir) return source;
   return source.replace(
-    /^\s*use\s+["']([^"']+\.th)["']\s*;?\s*$/gm,
-    (_m, relPath: string) => {
-      const target = path.resolve(baseDir, relPath);
-      if (visited.has(target)) {
-        throw new Error(`Circular .th import detected: ${relPath}`);
+    /^\s*use\s+["']([^"']+)["']\s*;?\s*$/gm,
+    (_m, spec: string) => {
+      const target = spec.endsWith(".th") || spec.startsWith(".")
+        ? path.resolve(baseDir, spec)
+        : resolvePackageEntry(baseDir, spec);
+
+      if (!target || !fs.existsSync(target)) {
+        throw new Error(`Imported .th module not found: ${spec}`);
       }
-      if (!fs.existsSync(target)) {
-        throw new Error(`Imported .th module not found: ${relPath}`);
+      if (visited.has(target)) {
+        throw new Error(`Circular .th import detected: ${spec}`);
       }
       visited.add(target);
       const child = fs.readFileSync(target, "utf8");

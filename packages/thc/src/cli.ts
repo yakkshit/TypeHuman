@@ -28,6 +28,7 @@ Core (everyday use):
   th check <file.th>            Check syntax rules & complexity (--json)
   th build <file.th> --target=ts  Emit importable TypeScript for Next.js / Vite
   th debug <file.th>            Run with Time & Space (memory) trace
+  th init                       Create a new th.json + main.th project
 
 Safety & Discovery:
   th explain <file.th>          Plain-English safety & Knowledge Graph summary
@@ -116,6 +117,35 @@ function loadTrustedFingerprints(startDir: string): Set<string> | null {
 }
 
 async function main(): Promise<void> {
+if (command === "init") {
+  const cwd = process.env.INIT_CWD || process.cwd();
+  const thJsonPath = path.join(cwd, "th.json");
+  const mainThPath = path.join(cwd, "main.th");
+  if (!fs.existsSync(thJsonPath)) {
+    fs.writeFileSync(
+      thJsonPath,
+      JSON.stringify(
+        {
+          name: path.basename(cwd),
+          version: "0.1.0",
+          main: "main.th",
+          description: "TypeHuman (.th) project"
+        },
+        null,
+        2
+      ) + "\n"
+    );
+  }
+  if (!fs.existsSync(mainThPath)) {
+    fs.writeFileSync(
+      mainThPath,
+      `allow { fs: false, net: false, exec: false }\n\nfn greet(name: str) -> str {\n  return "Hello, " + name\n}\n\nprint(greet("TypeHuman"))\n`
+    );
+  }
+  console.log("Initialized TypeHuman project (th.json + main.th). Run: th main.th");
+  process.exit(0);
+}
+
 if (command === "doctor") {
   const probe = (bin: string, binArgs: string[]): string | null => {
     try {
@@ -130,6 +160,7 @@ if (command === "doctor") {
   console.log(`  ${probe("python3", ["--version"]) ? "✓" : "✗"} Python (py.run): ${probe("python3", ["--version"]) ?? "not found"}`);
   console.log(`  ${probe("rustc", ["--version"]) ? "✓" : "✗"} Rust (rust.run): ${probe("rustc", ["--version"]) ?? "not found"}`);
   console.log(`  ${probe("go", ["version"]) ? "✓" : "✗"} Go (go.run):     ${probe("go", ["version"]) ?? "not found"}`);
+  console.log(`  ${probe("php", ["--version"]) ? "✓" : "✗"} PHP (php.run):   ${probe("php", ["--version"]) ?? "not found"}`);
   console.log(`  ${keyExists ? "✓" : "○"} Human Key:     ${keyExists ? "configured in ~/.typehuman/keys" : "not created yet (run `th keygen`)"}`);
   process.exit(0);
 }

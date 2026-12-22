@@ -138,6 +138,29 @@ ${goMainBody}
   }
 }
 
+/**
+ * Polyglot PHP adapter: executes PHP code with JSON input via `php -r`.
+ */
+export function runPhp(phpBody: string, input: unknown = {}): unknown {
+  const wrapper = `
+$data = json_decode(stream_get_contents(STDIN) ?: "{}", true);
+$fn = function($data) {
+${phpBody}
+};
+echo json_encode($fn($data));
+`;
+  try {
+    const stdout = execFileSync("php", ["-r", wrapper], {
+      input: JSON.stringify(input),
+      encoding: "utf8"
+    });
+    const trimmed = stdout.trim();
+    return trimmed ? JSON.parse(trimmed) : null;
+  } catch (err) {
+    wrapSpawnError("PHP (php)", "Install PHP 8+ to use `php.run()`.", err);
+  }
+}
+
 const ADAPTER_REGISTRY = new Map<string, LanguageAdapter>();
 
 export function registerAdapter(adapter: LanguageAdapter): void {
@@ -169,4 +192,10 @@ registerAdapter({
   name: "go",
   description: "Native Go adapter (cached via go build)",
   run: (code, input, ctx) => runGo(code, input, ctx.cacheRoot)
+});
+
+registerAdapter({
+  name: "php",
+  description: "PHP 8+ adapter (JSON IPC)",
+  run: (code, input) => runPhp(code, input)
 });
