@@ -355,4 +355,15 @@ test "double works" {
     mcp.tool("double", "Double a number", (args) => Number(args.x) * 2);
     assert.equal(mcp.call("double", { x: 7 }), 14);
   });
+
+  it("supports optional semicolons everywhere (with or without ;)", () => {
+    const withSemi = `allow { fs: false; net: false };\nfn inc(n: int) -> int {\n  return n + 1;\n};\nx = inc(5);\n`;
+    const withoutSemi = `allow { fs: false, net: false }\nfn inc(n: int) -> int {\n  return n + 1\n}\nx = inc(5)\n`;
+    const c1 = compileSource("semi.th", withSemi);
+    const c2 = compileSource("nosemi.th", withoutSemi);
+    assert.equal(c1.check.ok, true);
+    assert.equal(c2.check.ok, true);
+    assert.equal(c1.check.capabilities.fs, false);
+    assert.equal(c1.check.capabilities.net, false);
+  });
 });

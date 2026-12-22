@@ -180,9 +180,28 @@ if (command === "doctor") {
       return null;
     }
   };
+  const whichBin = (name: string): string | null =>
+    probe(os.platform() === "win32" ? "where" : "which", [name]);
+  const hasVsCodeExt = (bin: string): boolean => {
+    try {
+      const out = execFileSync(bin, ["--list-extensions"], { encoding: "utf8" });
+      return out.toLowerCase().includes("vscode-typehuman");
+    } catch {
+      return false;
+    }
+  };
   const keyExists = fs.existsSync(path.join(getDefaultKeyDir(), "default.pub.pem"));
-  console.log("TypeHuman Doctor:");
-  console.log(`  ✓ Node/Runtime: ${process.version}`);
+  const thBin = whichBin("th");
+  const typehumanBin = whichBin("typehuman");
+  const hasMacApp = os.platform() === "darwin" && fs.existsSync("/Applications/TypeHuman.app");
+  console.log("TypeHuman Doctor (v0.6.2):");
+  console.log(`  ✓ Node/Runtime:  ${process.version}`);
+  console.log(`  ${thBin ? "✓" : "○"} th CLI:        ${thBin ?? "not on PATH (using local/npx)"}`);
+  console.log(`  ${typehumanBin ? "✓" : "○"} typehuman CLI: ${typehumanBin ?? "not on PATH"}`);
+  if (os.platform() === "darwin") {
+    console.log(`  ${hasMacApp ? "✓" : "○"} TypeHuman.app: ${hasMacApp ? "/Applications/TypeHuman.app" : "not installed (use .dmg)"}`);
+  }
+  console.log(`  ${hasVsCodeExt("code") ? "✓" : "○"} VS Code ext:   ${hasVsCodeExt("code") ? "installed" : "not installed"}`);
   console.log(`  ${probe("python3", ["--version"]) ? "✓" : "✗"} Python (py.run): ${probe("python3", ["--version"]) ?? "not found"}`);
   console.log(`  ${probe("rustc", ["--version"]) ? "✓" : "✗"} Rust (rust.run): ${probe("rustc", ["--version"]) ?? "not found"}`);
   console.log(`  ${probe("go", ["version"]) ? "✓" : "✗"} Go (go.run):     ${probe("go", ["version"]) ?? "not found"}`);
