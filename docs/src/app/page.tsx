@@ -350,6 +350,77 @@ th run --json examples/hello.th`}</code>
             </ScrollArea>
           </div>
         </div>
+
+        {/* Monorepo Packages Grid */}
+        <div id="packages" className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              name: "typehuman (npm)",
+              path: "packages/thc",
+              href: "https://www.npmjs.com/package/typehuman",
+              cmd: "npx typehuman examples/hello.th",
+              desc: "Core compiler, test runner, Knowledge Graph & Ed25519 provenance CLI."
+            },
+            {
+              name: "typehuman (PyPI)",
+              path: "packages/py-typehuman",
+              href: "https://pypi.org/project/typehuman/",
+              cmd: "pip install typehuman",
+              desc: "Python wrapper exposing typehuman.run(), check(), and graph()."
+            },
+            {
+              name: "go-typehuman",
+              path: "packages/go-typehuman",
+              href: "https://github.com/yakkshit/TypeHuman/tree/main/packages/go-typehuman",
+              cmd: "typehuman.Run(\"hello.th\")",
+              desc: "Go module calling `th run --json` with typed RunResult structs."
+            },
+            {
+              name: "java-typehuman",
+              path: "packages/java-typehuman",
+              href: "https://github.com/yakkshit/TypeHuman/tree/main/packages/java-typehuman",
+              cmd: "TypeHuman.runJson(\"hello.th\")",
+              desc: "Zero-dependency Java wrapper for JVM applications."
+            },
+            {
+              name: "php-typehuman",
+              path: "packages/php-typehuman",
+              href: "https://github.com/yakkshit/TypeHuman/tree/main/packages/php-typehuman",
+              cmd: "Client::runJson(\"hello.th\")",
+              desc: "PSR-4 Composer library for PHP applications."
+            },
+            {
+              name: "vscode-typehuman",
+              path: "packages/vscode-typehuman",
+              href: "https://github.com/yakkshit/TypeHuman/tree/main/packages/vscode-typehuman",
+              cmd: "Math + Complexity LSP",
+              desc: "IDE autocomplete for O(n) hints and LaTeX-style symbols (∑, ∫, ∂, √, π)."
+            }
+          ].map((pkg) => (
+            <a
+              key={pkg.name}
+              href={pkg.href}
+              target="_blank"
+              rel="noreferrer"
+              className="block rounded-xl border border-border bg-card p-5 space-y-2 transition-colors hover:bg-accent/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-sm font-semibold text-card-foreground">
+                  {pkg.name}
+                </span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {pkg.path}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {pkg.desc}
+              </p>
+              <div className="rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] text-foreground">
+                {pkg.cmd}
+              </div>
+            </a>
+          ))}
+        </div>
       </section>
     </main>
   );

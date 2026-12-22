@@ -3,15 +3,20 @@
   "version": "0.6.0",
   "private": true,
   "description": "TypeHuman (.th) — deterministic polyglot orchestration language on top of TypeScript",
+  "packageManager": "bun@1.4.2",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "docs"
   ],
   "scripts": {
-    "build": "bun --filter 'typehuman' build",
+    "build": "turbo run build",
+    "test": "turbo run test",
     "compile": "bun build packages/thc/src/cli.ts --compile --outfile bin/th && find . -maxdepth 1 -name '.*.bun-build' -delete",
-    "test": "bun --filter 'typehuman' test",
     "th": "bun run packages/thc/src/cli.ts",
     "ship": "bash scripts/ship.sh"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "turbo": "^2.11.17"
+  }
 }

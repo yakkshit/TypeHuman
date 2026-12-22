@@ -8,6 +8,7 @@ dist/
 build/
 target/
 bin/
+.turbo/
 .th-cache/
 *.bun-build
 docs/out/

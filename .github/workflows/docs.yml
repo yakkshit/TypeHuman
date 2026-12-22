@@ -25,9 +25,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - name: Install docs dependencies
-        working-directory: docs
-        run: bun install
+      - name: Install monorepo dependencies
+        run: bun install --frozen-lockfile
       - name: Build static Next.js docs
         working-directory: docs
         env:
