@@ -2,7 +2,7 @@
   "name": "vscode-typehuman",
   "displayName": "TypeHuman (.th)",
   "description": "TypeHuman language support with Time/Space complexity suggestor dropdowns and provenance hints",
-  "version": "0.3.0",
+  "version": "0.6.2",
   "publisher": "typehuman",
   "license": "MIT",
   "repository": {

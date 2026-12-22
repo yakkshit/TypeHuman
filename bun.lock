@@ -29,7 +29,7 @@
     },
     "packages/th-honeypot": {
       "name": "@typehuman/honeypot",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "devDependencies": {
         "@types/node": "^22.0.0",
         "typescript": "^5.8.0",
@@ -37,7 +37,7 @@
     },
     "packages/thc": {
       "name": "typehuman",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "bin": {
         "th": "dist/src/cli.js",
       },
@@ -51,7 +51,7 @@
     },
     "packages/vscode-typehuman": {
       "name": "vscode-typehuman",
-      "version": "0.3.0",
+      "version": "0.6.2",
     },
   },
   "packages": {

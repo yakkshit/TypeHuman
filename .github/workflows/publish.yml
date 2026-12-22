@@ -28,7 +28,13 @@ jobs:
         run: npm install -g npm@latest
       - name: Publish typehuman to npm (OIDC Trusted Publishing)
         working-directory: packages/thc
-        run: npm publish --provenance --access public
+        run: |
+          VER="$(node -p "require('./package.json').version")"
+          if npm view "typehuman@${VER}" version >/dev/null 2>&1; then
+            echo "typehuman@${VER} is already published on npm — skipping."
+          else
+            npm publish --provenance --access public
+          fi
 
   publish-pypi:
     runs-on: ubuntu-latest
