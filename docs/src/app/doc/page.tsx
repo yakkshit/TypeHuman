@@ -164,6 +164,21 @@ goVal = go.run("fmt.Println(\\"from go\\")")
 
 print(pyVal, rustVal, goVal)`,
     note: "Existing Java, PHP, Go, Python, and JS apps can also call `.th` via `th run --json`."
+  },
+  {
+    id: "step-11",
+    step: "Step 11",
+    title: "Use .th Inside Existing Next.js, Rust & Backend Apps",
+    summary:
+      "Two clear directions: Outbound (`.th` calling `py.run`, `rust.run`, `go.run`) and Inbound (existing apps calling `.th` via `th build --target=ts`, `pip`, `rust-typehuman`, or `th run --json`).",
+    code: `# 1. Next.js / React / Vite: compile .th into an importable .ts module
+th build logic.th --target=ts
+# -> imports cleanly: import { momentum } from "./logic.th";
+
+# 2. Check environment & explain any file safely before running
+th doctor
+th explain examples/hello.th`,
+    note: "Use `th build --target=ts` for Next.js Server Actions/API routes, and `rust-typehuman` / `py-typehuman` / `go-typehuman` for backend services."
   }
 ];
 

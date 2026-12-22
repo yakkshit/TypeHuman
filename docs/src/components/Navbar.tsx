@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Moon, Sun, Terminal, ArrowUpRight } from "lucide-react";
+import { ShareWithAgent } from "@/components/ShareWithAgent";
 
 export function Navbar() {
   const [dark, setDark] = useState(true);
@@ -57,6 +58,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <ShareWithAgent />
           <Link
             href="/playground"
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent"

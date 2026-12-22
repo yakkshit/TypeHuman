@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "../src/checker.js";
-import { compileSource } from "../src/compiler.js";
+import { compileSource, compileToTypeScriptModule } from "../src/compiler.js";
 import { dec } from "../src/decimal.js";
 import { TH_MATH } from "../src/math.js";
 import { createSandboxedOs, CapabilityError } from "../src/sandbox.js";
@@ -281,5 +281,14 @@ test "double works" {
     assert.throws(() =>
       vm.runInContext(`({}).constructor.constructor("return 1")()`, ctx)
     );
+  });
+
+  it("emits exportable TypeScript modules for Next.js / Vite via --target=ts", () => {
+    const res = compileToTypeScriptModule(
+      "next_logic.th",
+      `fn calc(x: float) -> float {\n  return x * 2\n}\n`
+    );
+    assert.equal(res.check.ok, true);
+    assert.ok(res.tsCode.includes("export function calc(x: number): number"));
   });
 });

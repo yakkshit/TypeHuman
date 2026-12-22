@@ -104,7 +104,7 @@ export default function HomePage() {
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              v0.6.0 · Open Source (MIT)
+              v0.6.1 · Open Source (MIT)
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
               Write once in <span className="font-mono">.th</span>.
@@ -387,6 +387,13 @@ th run --json examples/hello.th`}</code>
               href: "https://github.com/yakkshit/TypeHuman/tree/main/packages/php-typehuman",
               cmd: "Client::runJson(\"hello.th\")",
               desc: "PSR-4 Composer library for PHP applications."
+            },
+            {
+              name: "typehuman (Rust Crate)",
+              path: "packages/rust-typehuman",
+              href: "https://github.com/yakkshit/TypeHuman/tree/main/packages/rust-typehuman",
+              cmd: "typehuman::run_json(\"hello.th\")",
+              desc: "Inbound Rust crate to call `.th` files from existing Cargo projects."
             },
             {
               name: "vscode-typehuman",

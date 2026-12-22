@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "./checker.js";
-import { compileSource } from "./compiler.js";
+import { compileSource, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
@@ -19,26 +20,28 @@ import {
 } from "./provenance.js";
 
 function printHelp(): void {
-  console.log(`TypeHuman (th) v0.3.1
+  console.log(`TypeHuman (th) v0.6.1
 
 Core (everyday use):
-  th <file.th>          Run a .th file
-  th test <file.th>     Run built-in \`test "..." { ... }\` blocks
-  th check <file.th>    Check syntax rules & complexity (supports --json)
-  th debug <file.th>    Run with Time & Space (memory) trace
+  th <file.th>                  Run a .th file
+  th test <file.th>             Run built-in \`test "..." { ... }\` blocks
+  th check <file.th>            Check syntax rules & complexity (--json)
+  th build <file.th> --target=ts  Emit importable TypeScript for Next.js / Vite
+  th debug <file.th>            Run with Time & Space (memory) trace
 
-Optional tools (stored cleanly in .typehuman/):
-  th graph <file.th>    Print Knowledge Graph JSON
-  th adapters           List installed polyglot language plugins
-  th keygen             Create encrypted human key (auto-trusted)
-  th sign <file.th>     Sign file AST with your passphrase
-  th verify <file.th>   Verify human signature
+Safety & Discovery:
+  th explain <file.th>          Plain-English safety & Knowledge Graph summary
+  th doctor                     Check installed runtimes (Python, Rust, Go, Keys)
+  th graph <file.th>            Print Knowledge Graph JSON
+  th adapters                   List installed polyglot language plugins
+  th keygen / sign / verify     Passphrase-encrypted Ed25519 human provenance
 `);
 }
 
 const args = process.argv.slice(2);
 const jsonFlag = args.includes("--json");
-const positional = args.filter((a) => a !== "--json");
+const targetFlag = args.find((a) => a.startsWith("--target="))?.split("=")[1] ?? "ts";
+const positional = args.filter((a) => a !== "--json" && !a.startsWith("--target="));
 let command = positional[0];
 let target = positional[1];
 
@@ -113,6 +116,24 @@ function loadTrustedFingerprints(startDir: string): Set<string> | null {
 }
 
 async function main(): Promise<void> {
+if (command === "doctor") {
+  const probe = (bin: string, binArgs: string[]): string | null => {
+    try {
+      return execFileSync(bin, binArgs, { encoding: "utf8" }).trim().split("\n")[0];
+    } catch {
+      return null;
+    }
+  };
+  const keyExists = fs.existsSync(path.join(getDefaultKeyDir(), "default.pub.pem"));
+  console.log("TypeHuman Doctor:");
+  console.log(`  ✓ Node/Runtime: ${process.version}`);
+  console.log(`  ${probe("python3", ["--version"]) ? "✓" : "✗"} Python (py.run): ${probe("python3", ["--version"]) ?? "not found"}`);
+  console.log(`  ${probe("rustc", ["--version"]) ? "✓" : "✗"} Rust (rust.run): ${probe("rustc", ["--version"]) ?? "not found"}`);
+  console.log(`  ${probe("go", ["version"]) ? "✓" : "✗"} Go (go.run):     ${probe("go", ["version"]) ?? "not found"}`);
+  console.log(`  ${keyExists ? "✓" : "○"} Human Key:     ${keyExists ? "configured in ~/.typehuman/keys" : "not created yet (run `th keygen`)"}`);
+  process.exit(0);
+}
+
 if (command === "adapters") {
   console.log("Installed TypeHuman language plugins:");
   for (const a of listAdapters()) {
@@ -317,6 +338,45 @@ if (command === "run" || command === "debug" || command === "test") {
     process.exit(1);
   }
   process.exit(0);
+}
+
+if (command === "build") {
+  if (targetFlag !== "ts") {
+    console.error(`Unsupported build target "${targetFlag}". Supported: --target=ts`);
+    process.exit(1);
+  }
+  const compiled = compileToTypeScriptModule(resolved, source);
+  if (!compiled.check.ok) {
+    for (const d of compiled.check.diagnostics) {
+      console.error(`${target}:${d.line}:${d.column} [${d.code}] ${d.message}`);
+    }
+    process.exit(1);
+  }
+  const outPath = resolved.replace(/\.th$/, ".th.ts");
+  fs.writeFileSync(outPath, compiled.tsCode, "utf8");
+  console.log(`Built ${target} -> ${path.relative(baseDir, outPath)}`);
+  process.exit(0);
+}
+
+if (command === "explain") {
+  const graph = buildKnowledgeGraph(target, source);
+  const fns = graph.nodes.filter((n) => n.kind === "function");
+  const bridges = graph.nodes.filter((n) => n.kind === "bridge");
+  const sigPath = getSigPath(baseDir, target);
+  let provenance = "AI_UNVERIFIED (no human signature)";
+  if (fs.existsSync(sigPath)) {
+    const trusted = loadTrustedFingerprints(baseDir);
+    const rec = JSON.parse(fs.readFileSync(sigPath, "utf8")) as SignatureRecord;
+    const v = verifyAstSignature(rec, graph.astHash, trusted ?? undefined);
+    provenance = v.valid ? v.reason : `UNVERIFIED (${v.reason})`;
+  }
+  console.log(`File:       ${target}`);
+  console.log(`Status:     ${graph.ok ? "VALID" : "HAS ERRORS"}`);
+  console.log(`Provenance: ${provenance}`);
+  console.log(`Sandbox:    fs=${JSON.stringify(graph.capabilities.fs)}, net=${graph.capabilities.net}, exec=${graph.capabilities.exec}`);
+  console.log(`Functions:  ${fns.map((f) => `${f.label} [${f.meta?.estimatedTime}, space ${f.meta?.estimatedSpace}]`).join(", ") || "(none)"}`);
+  console.log(`Bridges:    ${bridges.map((b) => b.label).join(", ") || "(none)"}`);
+  process.exit(graph.ok ? 0 : 1);
 }
 
 if (command === "graph") {

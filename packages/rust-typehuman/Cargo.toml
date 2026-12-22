@@ -1,0 +1,10 @@
+[package]
+name = "typehuman"
+version = "0.6.1"
+edition = "2021"
+description = "Rust integration for TypeHuman (.th) — deterministic polyglot orchestration language"
+license = "MIT"
+repository = "https://github.com/yakkshit/TypeHuman"
+readme = "README.md"
+
+[dependencies]
