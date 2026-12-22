@@ -39,8 +39,8 @@ export default function HomePage() {
       <pre>
         <code>{`git clone https://github.com/yakkshit/TypeHuman.git
 cd TypeHuman
-npm install
-npm run th -- check examples/hello.th`}</code>
+bun install
+bun run th check examples/hello.th`}</code>
       </pre>
 
       <h2>Example (.th)</h2>

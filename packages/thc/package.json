@@ -9,8 +9,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "tsc && node --test dist/test/checker.test.js",
-    "th": "node dist/src/cli.js"
+    "test": "tsc && bun test test/checker.test.ts",
+    "th": "bun run src/cli.ts"
   },
   "dependencies": {
     "typescript": "^5.8.0"

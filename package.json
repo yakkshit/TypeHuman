@@ -7,9 +7,10 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm --workspace=packages/thc run build",
-    "test": "npm --workspace=packages/thc run test",
-    "th": "npm --workspace=packages/thc run th --"
+    "build": "bun --filter '@typehuman/thc' build",
+    "test": "bun --filter '@typehuman/thc' test",
+    "th": "bun run packages/thc/src/cli.ts",
+    "ship": "bash scripts/ship.sh"
   },
   "license": "MIT"
 }

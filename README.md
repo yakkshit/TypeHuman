@@ -39,11 +39,14 @@ TypeHuman/
 
 ```bash
 # Install dependencies
-npm install
+bun install
 
 # Run the TypeHuman CLI
-npm run th -- --help
-npm run th -- check examples/hello.th
+bun run th --help
+bun run th check examples/hello.th
+
+# Verify everything and push to GitHub
+bun run ship "your commit message"
 ```
 
 ## Documentation
@@ -52,8 +55,8 @@ The documentation site lives in [`docs/`](./docs) (Next.js App Router with stati
 
 ```bash
 cd docs
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 ## License
