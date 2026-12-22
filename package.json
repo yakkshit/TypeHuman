@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "build": "bun --filter '@typehuman/thc' build",
+    "compile": "bun build packages/thc/src/cli.ts --compile --outfile bin/th",
     "test": "bun --filter '@typehuman/thc' test",
     "th": "bun run packages/thc/src/cli.ts",
     "ship": "bash scripts/ship.sh"

@@ -1,0 +1,174 @@
+import ts from "typescript";
+import { checkSource, CheckResult } from "./checker.js";
+import { preprocessThSource } from "./preprocessor.js";
+
+export interface CompileResult {
+  check: CheckResult;
+  jsCode: string;
+}
+
+/**
+ * Lowers valid `.th` source into executable JavaScript:
+ * - Infers `const` vs `let` for bare `x = expr` assignments per scope
+ * - Maps `==` / `!=` to strict JS `===` / `!==`
+ * - Maps `none` to `null`
+ */
+export function compileSource(fileName: string, sourceText: string): CompileResult {
+  const check = checkSource(fileName, sourceText);
+  if (!check.ok) {
+    return { check, jsCode: "" };
+  }
+
+  const { tsLikeSource } = preprocessThSource(sourceText);
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    tsLikeSource,
+    ts.ScriptTarget.ES2022,
+    true
+  );
+
+  // First pass: collect assigned names and reassignment counts per scope block
+  const assignedNames = new Map<ts.Node, Map<string, number>>();
+
+  function getScopeNode(node: ts.Node): ts.Node {
+    let cur: ts.Node | undefined = node.parent;
+    while (cur) {
+      if (
+        ts.isSourceFile(cur) ||
+        ts.isBlock(cur) ||
+        ts.isFunctionLike(cur)
+      ) {
+        return cur;
+      }
+      cur = cur.parent;
+    }
+    return sourceFile;
+  }
+
+  function isDeclaredInScopeChain(scope: ts.Node, name: string): boolean {
+    let cur: ts.Node | undefined = scope;
+    while (cur) {
+      const map = assignedNames.get(cur);
+      if (map && map.has(name)) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  function collectAssignments(node: ts.Node): void {
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isIdentifier(node.left)
+    ) {
+      const scope = getScopeNode(node);
+      const name = node.left.text;
+      let map = assignedNames.get(scope);
+      if (!map) {
+        map = new Map<string, number>();
+        assignedNames.set(scope, map);
+      }
+      map.set(name, (map.get(name) ?? 0) + 1);
+    }
+
+    if (ts.isFunctionLike(node)) {
+      const map = assignedNames.get(node) ?? new Map<string, number>();
+      for (const p of node.parameters) {
+        if (ts.isIdentifier(p.name)) {
+          map.set(p.name.text, 1);
+        }
+      }
+      assignedNames.set(node, map);
+    }
+
+    ts.forEachChild(node, collectAssignments);
+  }
+
+  collectAssignments(sourceFile);
+
+  const declaredInScope = new WeakMap<ts.Node, Set<string>>();
+
+  const transformer: ts.TransformerFactory<ts.SourceFile> = (context) => {
+    const factory = context.factory;
+
+    const visit: ts.Visitor = (node) => {
+      // Rewrite `x = expr` first occurrence in a scope to `const x = expr` or `let x = expr`
+      if (
+        ts.isExpressionStatement(node) &&
+        ts.isBinaryExpression(node.expression) &&
+        node.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isIdentifier(node.expression.left)
+      ) {
+        const name = node.expression.left.text;
+        const scope = getScopeNode(node);
+        let seen = declaredInScope.get(scope);
+        if (!seen) {
+          seen = new Set<string>();
+          declaredInScope.set(scope, seen);
+        }
+
+        // Only declare if not a parameter or already declared in an outer/current scope
+        const parentScope = scope.parent ? getScopeNode(scope) : undefined;
+        const alreadyOuter = parentScope ? isDeclaredInScopeChain(parentScope, name) : false;
+
+        if (!seen.has(name) && !alreadyOuter) {
+          seen.add(name);
+          const count = assignedNames.get(scope)?.get(name) ?? 1;
+          const flags = count === 1 ? ts.NodeFlags.Const : ts.NodeFlags.Let;
+          const right = ts.visitNode(node.expression.right, visit) as ts.Expression;
+          return factory.createVariableStatement(
+            undefined,
+            factory.createVariableDeclarationList(
+              [factory.createVariableDeclaration(name, undefined, undefined, right)],
+              flags
+            )
+          );
+        }
+      }
+
+      // Map `==` -> `===` and `!=` -> `!==`
+      if (ts.isBinaryExpression(node)) {
+        if (node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsToken) {
+          return factory.createBinaryExpression(
+            ts.visitNode(node.left, visit) as ts.Expression,
+            factory.createToken(ts.SyntaxKind.EqualsEqualsEqualsToken),
+            ts.visitNode(node.right, visit) as ts.Expression
+          );
+        }
+        if (node.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsToken) {
+          return factory.createBinaryExpression(
+            ts.visitNode(node.left, visit) as ts.Expression,
+            factory.createToken(ts.SyntaxKind.ExclamationEqualsEqualsToken),
+            ts.visitNode(node.right, visit) as ts.Expression
+          );
+        }
+      }
+
+      // Map `none` -> `null`
+      if (ts.isIdentifier(node) && node.text === "none") {
+        return factory.createNull();
+      }
+
+      return ts.visitEachChild(node, visit, context);
+    };
+
+    return (sf) => ts.visitNode(sf, visit) as ts.SourceFile;
+  };
+
+  const transformed = ts.transform(sourceFile, [transformer]);
+  const printer = ts.createPrinter();
+  const tsCode = printer.printFile(transformed.transformed[0]);
+  transformed.dispose();
+
+  const transpiled = ts.transpileModule(tsCode, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext
+    }
+  });
+
+  return {
+    check,
+    jsCode: transpiled.outputText
+  };
+}

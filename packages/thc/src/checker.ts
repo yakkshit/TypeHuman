@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import ts from "typescript";
+import { CapabilityManifest, preprocessThSource } from "./preprocessor.js";
 
 export interface Diagnostic {
   line: number;
@@ -13,6 +14,7 @@ export interface CheckResult {
   astHash: string;
   diagnostics: Diagnostic[];
   functions: string[];
+  capabilities: CapabilityManifest;
 }
 
 const BANNED_KEYWORDS: Record<number, { code: string; message: string }> = {
@@ -51,9 +53,10 @@ const BANNED_KEYWORDS: Record<number, { code: string; message: string }> = {
  * TypeHuman's Phase 1 language rules and computes a normalized AST hash.
  */
 export function checkSource(fileName: string, sourceText: string): CheckResult {
+  const { tsLikeSource, capabilities } = preprocessThSource(sourceText);
   const sourceFile = ts.createSourceFile(
     fileName,
-    sourceText,
+    tsLikeSource,
     ts.ScriptTarget.ES2022,
     true
   );
@@ -106,6 +109,15 @@ export function checkSource(fileName: string, sourceText: string): CheckResult {
       });
     }
 
+    if (
+      ts.isNumericLiteral(node) ||
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isRegularExpressionLiteral(node)
+    ) {
+      normalizedTokens.push(`lit:${node.text}`);
+    }
+
     if (ts.isIdentifier(node)) {
       normalizedTokens.push(`id:${node.text}`);
       if (node.text === "undefined") {
@@ -130,15 +142,17 @@ export function checkSource(fileName: string, sourceText: string): CheckResult {
 
   visit(sourceFile);
 
+  const capToken = `cap:${JSON.stringify(capabilities)}`;
   const astHash = crypto
     .createHash("sha256")
-    .update(normalizedTokens.join("|"))
+    .update(`${capToken}|${normalizedTokens.join("|")}`)
     .digest("hex");
 
   return {
     ok: diagnostics.length === 0,
     astHash,
     diagnostics,
-    functions
+    functions,
+    capabilities
   };
 }

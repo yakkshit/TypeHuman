@@ -1,9 +1,13 @@
-// Example TypeHuman (.th) file — Phase 1 clean syntax
+allow { net: false, fs: false }
 
-function momentum(mass: number, velocity: number): number {
-  return mass * velocity;
+fn momentum(mass: float, velocity: float) -> float {
+  result = mass * velocity
+  return result
 }
 
-function isZero(value: number): boolean {
-  return value == 0;
-}
+mass = 10
+velocity = 4.5
+p = momentum(mass, velocity)
+
+print("Momentum:", p)
+print("Is 45?", p == 45)

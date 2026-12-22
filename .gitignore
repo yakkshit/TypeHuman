@@ -7,6 +7,7 @@ __pycache__/
 dist/
 build/
 target/
+bin/
 docs/out/
 docs/.next/
 
