@@ -183,6 +183,29 @@ th build logic.th --target=ts
 th doctor
 th explain examples/hello.th`,
     note: "Use `th build --target=ts` for Next.js Server Actions/API routes, and `rust-typehuman` / `py-typehuman` / `go-typehuman` for backend services."
+  },
+  {
+    id: "step-12",
+    step: "Step 12",
+    title: "Lists, Queues, REST Endpoints & MCP Tools",
+    summary:
+      "Build full backends and AI agent tools directly in `.th` using built-in `List()`, `Queue()` (O(1) FIFO), `api.route()` / `api.serve()`, and `mcp.tool()`.",
+    code: `allow { net: true, fs: false }
+
+// 1. Lists & O(1) FIFO Queues
+tasks = List(["parse", "verify"])
+q = Queue(["job-1", "job-2"])
+q.enqueue("job-3")
+print("Next job:", q.dequeue(), "Remaining:", q.size())
+
+// 2. REST Endpoint (requires allow { net: true })
+api.route("GET", "/health", () => ({ ok: true, service: "typehuman" }))
+// api.serve(3000)
+
+// 3. MCP Tool directly in .th
+mcp.tool("momentum", "Compute p = m * v", (args) => args.m * args.v)
+print("MCP tools:", mcp.list())`,
+    note: "Also built in: `trap.canary()` & `trap.challenge()` for anti-scraping honeypots."
   }
 ];
 

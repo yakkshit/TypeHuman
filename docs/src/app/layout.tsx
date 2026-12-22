@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
@@ -39,6 +40,9 @@ export const metadata: Metadata = {
     description:
       "Write once in .th, orchestrate Python ML + Rust + Go, and verify human provenance."
   },
+  icons: {
+    icon: "/icon.svg"
+  },
   robots: {
     index: true,
     follow: true
@@ -59,7 +63,7 @@ export default function RootLayout({
         <footer className="border-t border-border py-12 text-xs text-muted-foreground">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 grid gap-8 sm:grid-cols-3">
             <div className="space-y-2">
-              <div className="font-semibold text-foreground">TypeHuman (.th)</div>
+              <BrandLogo size="sm" />
               <p className="leading-relaxed">
                 Open-source deterministic polyglot language bridging Human
                 intent, AI generation, and OS execution.

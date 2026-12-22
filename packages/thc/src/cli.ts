@@ -9,6 +9,7 @@ import { compileSource, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
+import { createList, createQueue, createWebAndMcpRuntime } from "./stdlib.js";
 import { listAdapters } from "./adapters.js";
 import {
   createCanaryToken,
@@ -317,6 +318,9 @@ if (command === "run" || command === "debug" || command === "test") {
     dec,
     Decimal,
     os: createSandboxedOs(effectiveCaps, baseDir),
+    Queue: createQueue,
+    List: createList,
+    ...createWebAndMcpRuntime(effectiveCaps),
     trap: {
       canary: createCanaryToken,
       inspect: inspectCanary,

@@ -6,6 +6,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "../src/checker.js";
 import { compileSource, compileToTypeScriptModule } from "../src/compiler.js";
+import { createList, createQueue, createWebAndMcpRuntime } from "../src/stdlib.js";
 import { dec } from "../src/decimal.js";
 import { TH_MATH } from "../src/math.js";
 import { createSandboxedOs, CapabilityError } from "../src/sandbox.js";
@@ -334,5 +335,24 @@ test "double works" {
       /Duplicate import alias "a"/
     );
     fs.rmSync(tmpProj, { recursive: true, force: true });
+  });
+
+  it("supports Queue, List, REST api.route, and MCP mcp.tool primitives", () => {
+    const q = createQueue([10, 20]);
+    q.enqueue(30);
+    assert.equal(q.dequeue(), 10);
+    assert.equal(q.size(), 2);
+
+    const list = createList([1, 2, 3]);
+    list.push(4);
+    assert.deepEqual(list.filter((n) => n % 2 === 0), [2, 4]);
+
+    const { api, mcp } = createWebAndMcpRuntime({ fs: false, net: false, exec: false });
+    api.route("GET", "/ping", () => ({ ok: true }));
+    assert.deepEqual(api.routes(), ["GET /ping"]);
+    assert.throws(() => api.serve(4000), CapabilityError);
+
+    mcp.tool("double", "Double a number", (args) => Number(args.x) * 2);
+    assert.equal(mcp.call("double", { x: 7 }), 14);
   });
 });

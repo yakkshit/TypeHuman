@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   Cpu,
+  Download,
   Gauge,
   Heart,
   Laptop,
@@ -355,10 +356,24 @@ export default function HomePage() {
                   <code>{`# Recommended (zero Gatekeeper warnings):
 npm install -g typehuman
 # Or run instantly:
-npx typehuman examples/hello.th
-# Unsigned .dmg also on GitHub Releases`}</code>
+npx typehuman examples/hello.th`}</code>
                 </pre>
               </ScrollArea>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download .dmg (Unsigned)
+                </a>
+                <a
+                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg.sha256"
+                  className="rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  .sha256
+                </a>
+              </div>
             </div>
 
             <div className="rounded-xl border border-border bg-card p-6 space-y-4">
@@ -375,11 +390,24 @@ npx typehuman examples/hello.th
                 <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
                   <code>{`# Recommended (signed npm + PyPI):
 npm install -g typehuman
-# Or Python: pip install typehuman
-# Or verify GitHub Release binary:
-sha256sum -c th-linux-x64.sha256`}</code>
+# Or Python: pip install typehuman`}</code>
                 </pre>
               </ScrollArea>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/th-linux-x64"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download Linux Binary
+                </a>
+                <a
+                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/th-linux-x64.sha256"
+                  className="rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  .sha256
+                </a>
+              </div>
             </div>
 
             <div className="rounded-xl border border-border bg-card p-6 space-y-4">

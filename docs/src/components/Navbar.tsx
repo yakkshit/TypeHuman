@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Moon, Sun, Terminal, ArrowUpRight, Heart } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ShareWithAgent } from "@/components/ShareWithAgent";
 
 export function Navbar() {
@@ -29,14 +30,8 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2 font-semibold tracking-tight text-foreground"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card text-xs font-mono">
-              .th
-            </span>
-            <span>TypeHuman</span>
+          <Link href="/" className="flex items-center">
+            <BrandLogo />
           </Link>
           <nav className="hidden items-center gap-5 text-sm text-muted-foreground sm:flex">
             <Link href="/doc" className="transition-colors hover:text-foreground">
