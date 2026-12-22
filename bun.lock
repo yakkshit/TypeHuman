@@ -42,6 +42,7 @@
         "th": "dist/src/cli.js",
       },
       "dependencies": {
+        "@typehuman/honeypot": "workspace:*",
         "typescript": "^5.8.0",
       },
       "devDependencies": {

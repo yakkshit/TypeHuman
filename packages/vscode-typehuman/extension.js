@@ -85,6 +85,20 @@ const TH_SUGGESTIONS = [
     detail: "Constant 3.14159... · Time: O(1)",
     doc: "Mathematical constant π (alias: `PI`).",
     snippet: "π"
+  },
+  {
+    label: "trap.canary (AI honeypot)",
+    filterText: "trap canary honeypot",
+    detail: "Decoy Canary Token · Time: O(1)",
+    doc: "Generate a decoy key that triggers RED_FLAG if scraped by an AI/bot.",
+    snippet: "trap.canary(\"th_canary\")"
+  },
+  {
+    label: "trap.challenge (Math Tarpit)",
+    filterText: "trap challenge tarpit pow",
+    detail: "Proof-of-Work Math Challenge · Verify: O(1)",
+    doc: "Create a SHA-256 math puzzle to slow down flagged scrapers.",
+    snippet: "trap.challenge(4)"
   }
 ];
 

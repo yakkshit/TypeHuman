@@ -10,6 +10,12 @@ import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
 import { listAdapters } from "./adapters.js";
+import {
+  createCanaryToken,
+  inspectCanary,
+  createMathChallenge,
+  verifyMathChallenge
+} from "@typehuman/honeypot";
 import { buildKnowledgeGraph } from "./graph.js";
 import {
   generateKeyPair,
@@ -311,6 +317,12 @@ if (command === "run" || command === "debug" || command === "test") {
     dec,
     Decimal,
     os: createSandboxedOs(effectiveCaps, baseDir),
+    trap: {
+      canary: createCanaryToken,
+      inspect: inspectCanary,
+      challenge: createMathChallenge,
+      verify: verifyMathChallenge
+    },
     ...adapterBindings
   };
   try {
