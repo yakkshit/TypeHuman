@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "typehuman"
+version = "0.3.0"
+description = "Python integration for TypeHuman (.th) — deterministic polyglot orchestration language"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "TypeHuman Contributors" }]
+
+[project.scripts]
+th-py = "typehuman:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

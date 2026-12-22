@@ -1,11 +1,18 @@
+import Link from "next/link";
+
 export default function HomePage() {
   return (
     <main>
-      <span className="badge">v0.1.0 · Open Source (MIT)</span>
+      <span className="badge">v0.3.0 · Open Source (MIT)</span>
       <h1>TypeHuman (.th)</h1>
       <p className="lead">
         A deterministic, high-level polyglot orchestration language built on top
         of TypeScript — bridging Human intent, AI generation, and OS execution.
+      </p>
+      <p>
+        <Link href="/playground" style={{ color: "var(--accent)" }}>
+          Open Interactive .th Playground →
+        </Link>
       </p>
 
       <div className="grid">

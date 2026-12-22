@@ -1,11 +1,22 @@
 {
   "name": "@typehuman/thc",
-  "version": "0.1.0",
-  "description": "TypeHuman (.th) Phase 1 compiler and CLI",
+  "version": "0.3.0",
+  "description": "TypeHuman (.th) compiler, Knowledge Graph, Trace Debugger, and Provenance CLI",
   "type": "module",
   "main": "dist/src/cli.js",
   "bin": {
     "th": "dist/src/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yakkshit/TypeHuman.git",
+    "directory": "packages/thc"
   },
   "scripts": {
     "build": "tsc",

@@ -6,6 +6,9 @@ import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "../src/checker.js";
 import { compileSource } from "../src/compiler.js";
+import { dec } from "../src/decimal.js";
+import { createSandboxedOs, CapabilityError } from "../src/sandbox.js";
+import { buildKnowledgeGraph } from "../src/graph.js";
 import { generateKeyPair, signAstHash, verifyAstSignature } from "../src/provenance.js";
 
 describe("TypeHuman Phase 1 checker", () => {
@@ -115,5 +118,37 @@ total
       code.replace("net: false", "net: true")
     );
     assert.notEqual(escalated.astHash, compiled.check.astHash);
+  });
+});
+
+describe("TypeHuman Phase 2 decimal & OS sandbox", () => {
+  it("computes exact base-10 decimal math without float drift", () => {
+    const sum = dec("0.1").add("0.2");
+    assert.equal(sum.eq("0.3"), true);
+    assert.equal(sum.toString(), "0.3");
+  });
+
+  it("blocks unauthorized filesystem access via allow { fs } sandbox", () => {
+    const lockedOs = createSandboxedOs({ fs: false, net: false, exec: false }, process.cwd());
+    assert.throws(() => lockedOs.readText("README.md"), CapabilityError);
+
+    const scopedOs = createSandboxedOs({ fs: "./examples", net: false, exec: false }, process.cwd());
+    assert.throws(() => scopedOs.readText("../README.md"), CapabilityError);
+  });
+});
+
+describe("TypeHuman Phase 3 Knowledge Graph", () => {
+  it("extracts function, capability, and polyglot bridge nodes", () => {
+    const code = `
+allow { fs: false, net: false }
+fn score(x: float) -> float {
+  return py.run("return data['x'] * 2", { x })
+}
+`;
+    const graph = buildKnowledgeGraph("score.th", code);
+    assert.equal(graph.ok, true);
+    assert.ok(graph.nodes.some((n) => n.kind === "function" && n.label === "score"));
+    assert.ok(graph.nodes.some((n) => n.kind === "bridge" && n.label === "py.run"));
+    assert.ok(graph.edges.some((e) => e.from === "fn:score" && e.to === "bridge:py.run"));
   });
 });

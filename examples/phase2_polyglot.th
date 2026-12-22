@@ -1,0 +1,9 @@
+allow { fs: false, net: false }
+
+// 1. Exact decimal math (no 0.30000000000000004 bug!)
+price = dec("0.1").add("0.2")
+print("Exact 0.1 + 0.2 =", price.toString(), "equals 0.3?", price.eq("0.3"))
+
+// 2. Polyglot Python call
+pyResult = py.run("return sum(x * x for x in data['nums'])", { nums: [1, 2, 3, 4] })
+print("Python sum of squares:", pyResult)

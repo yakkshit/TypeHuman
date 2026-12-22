@@ -1,0 +1,23 @@
+{
+  "name": "vscode-typehuman",
+  "displayName": "TypeHuman (.th)",
+  "description": "TypeHuman language support with Time/Space complexity suggestor dropdowns and provenance hints",
+  "version": "0.3.0",
+  "publisher": "typehuman",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Programming Languages"],
+  "activationEvents": ["onLanguage:typehuman"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "typehuman",
+        "aliases": ["TypeHuman", "th"],
+        "extensions": [".th"],
+        "configuration": "./language-configuration.json"
+      }
+    ]
+  }
+}
