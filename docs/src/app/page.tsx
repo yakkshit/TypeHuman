@@ -142,6 +142,84 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Founder Story & Why This Approach */}
+      <section id="story" className="border-b border-border bg-muted/20 py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-6 space-y-5">
+              <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                The Story · Human First, AI Second
+              </p>
+              <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                Built out of the fear of losing control of the learning curve.
+              </h2>
+              <div className="space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                <p>
+                  In the AI era, the job market pushes developers to juggle five
+                  or six languages at once—TypeScript, Python, Rust, Go, PHP,
+                  Java. Keeping track of every quirk (`var` vs `let`, `===`,
+                  lifetimes, dependency conflicts) makes it easy to lose focus on
+                  what actually matters: <strong className="text-foreground">software fundamentals and clear human communication</strong>.
+                </p>
+                <p>
+                  Instead of chasing every new syntax, we built{" "}
+                  <strong className="text-foreground">TypeHuman (.th)</strong>{" "}
+                  so you can master <strong className="text-foreground">one simple language</strong>{" "}
+                  and still harness Python ML, Rust speed, Go, and PHP underneath.
+                </p>
+                <p>
+                  Just as importantly: <strong className="text-foreground">AI must stay a tool, never the owner.</strong>{" "}
+                  When powerful AI falls into careless or greedy hands, unverified
+                  code can silently leak data or break systems. TypeHuman puts{" "}
+                  <strong className="text-foreground">humans first</strong>—locking
+                  every file behind explicit <code>allow &#123; ... &#125;</code>{" "}
+                  permissions and cryptographic <code>th sign</code> human
+                  signatures.
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 space-y-4">
+              <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                Why This Approach (And Not Something Else)
+              </p>
+              {[
+                {
+                  num: "01",
+                  title: "Why not prompt raw English directly to machine code?",
+                  body: "Human language is ambiguous—two runs produce different behavior. TypeHuman uses English for intent, then compiles deterministic .th code you can read and audit."
+                },
+                {
+                  num: "02",
+                  title: "Why not invent a closed ecosystem from scratch?",
+                  body: "New languages die without libraries. TypeHuman orchestrates npm, PyPI, Cargo, Go, and Composer through one conflict-free namespace model (`use a from \"pkg\"`)."
+                },
+                {
+                  num: "03",
+                  title: "Why Human Verification (`th sign`) + Sandbox (`allow`)?",
+                  body: "So teams can welcome AI speed without trusting AI blindly. You see exactly what a file can touch (`th explain`) and who verified the AST (`th verify`)."
+                }
+              ].map((card) => (
+                <div
+                  key={card.num}
+                  className="rounded-xl border border-border bg-card p-5"
+                >
+                  <div className="mb-1 font-mono text-xs text-muted-foreground">
+                    {card.num}
+                  </div>
+                  <h3 className="mb-1.5 text-sm font-semibold text-card-foreground">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    {card.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Why .th over TypeScript / Python / Rust */}
       <section id="why-th" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <div className="mb-10 max-w-2xl space-y-3">
@@ -261,24 +339,24 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-border bg-card p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 font-semibold text-card-foreground">
                   <Laptop className="h-4 w-4" />
-                  macOS (Apple Silicon &amp; Intel)
+                  macOS
                 </div>
                 <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  .dmg / Homebrew
+                  npm / .dmg
                 </span>
               </div>
               <ScrollArea maxHeight="max-h-40">
                 <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
                   <code>{`# Recommended (zero Gatekeeper warnings):
 npm install -g typehuman
-# Or run instantly without installing:
+# Or run instantly:
 npx typehuman examples/hello.th
-# Unsigned .dmg also on GitHub Releases (verify .sha256)`}</code>
+# Unsigned .dmg also on GitHub Releases`}</code>
                 </pre>
               </ScrollArea>
             </div>
@@ -287,18 +365,40 @@ npx typehuman examples/hello.th
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 font-semibold text-card-foreground">
                   <Terminal className="h-4 w-4" />
-                  Linux (x64 &amp; ARM64)
+                  Linux
                 </div>
                 <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  npm / SHA-256 Verified Binary
+                  npm / SHA-256
                 </span>
               </div>
               <ScrollArea maxHeight="max-h-40">
                 <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
                   <code>{`# Recommended (signed npm + PyPI):
-npm install -g typehuman   # or: pip install typehuman
-# Or verify GitHub Release binary with SHA-256:
+npm install -g typehuman
+# Or Python: pip install typehuman
+# Or verify GitHub Release binary:
 sha256sum -c th-linux-x64.sha256`}</code>
+                </pre>
+              </ScrollArea>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-semibold text-card-foreground">
+                  <Laptop className="h-4 w-4" />
+                  Windows
+                </div>
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  .exe soon · Works Today
+                </span>
+              </div>
+              <ScrollArea maxHeight="max-h-40">
+                <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
+                  <code>{`# Native .exe installer coming in a few days!
+# Use today on PowerShell / WSL2:
+npm install -g typehuman
+npx typehuman examples/hello.th
+# Or: pip install typehuman`}</code>
                 </pre>
               </ScrollArea>
             </div>
