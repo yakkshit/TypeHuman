@@ -27,9 +27,17 @@
         "typescript": "^5.8.0",
       },
     },
+    "packages/th-honeypot": {
+      "name": "@typehuman/honeypot",
+      "version": "0.6.1",
+      "devDependencies": {
+        "@types/node": "^22.0.0",
+        "typescript": "^5.8.0",
+      },
+    },
     "packages/thc": {
       "name": "typehuman",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "bin": {
         "th": "dist/src/cli.js",
       },
@@ -175,6 +183,8 @@
     "@turbo/windows-64": ["@turbo/windows-64@2.11.17", "", { "os": "win32", "cpu": "x64" }, "sha512-KMDGd+pWezbzjY8u7ThpDTUdAjMq0joj+SlfjgFCiMTf0vuQgvFE1YEd4vQydeHWYao7MZrvYIf2fJMrkA9IUw=="],
 
     "@turbo/windows-arm64": ["@turbo/windows-arm64@2.11.17", "", { "os": "win32", "cpu": "arm64" }, "sha512-5/uqWt1QcGV9uMcIhAwVmr3iN4KiQNV6a16+MgXjl77Qqcg+guwerDfwvWoJ6vqEIz3oY6srD+NLbUWSNcGScQ=="],
+
+    "@typehuman/honeypot": ["@typehuman/honeypot@workspace:packages/th-honeypot"],
 
     "@types/node": ["@types/node@22.20.8", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA=="],
 

@@ -1,0 +1,16 @@
+{
+  "name": "@typehuman/honeypot",
+  "version": "0.6.1",
+  "description": "Defensive AI scraper honeypot: canary red-flag tokens and verifiable math proof-of-work tarpits",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && bun test test/"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  },
+  "license": "MIT"
+}
