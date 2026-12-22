@@ -16,6 +16,14 @@ bun install
 bun test
 ```
 
+## Branching Structure
+
+- `main` — Production-ready releases only (protected by PR + `pr-merge-gate` CI).
+- `dev` — Integration branch for upcoming features before merging into `main`.
+- `feat/<name>` — New language features, adapters, or CLI commands (branch from `dev`).
+- `fix/<name>` — Bug fixes (branch from `dev` or `main`).
+- `docs/<name>` — Documentation and playground updates.
+
 ## Pull Request Rules
 
 - Every PR should include tests for any compiler or CLI changes.
