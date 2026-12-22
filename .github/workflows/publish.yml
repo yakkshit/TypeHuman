@@ -56,3 +56,25 @@ jobs:
           packages-dir: packages/py-typehuman/dist
           skip-existing: true
           attestations: false
+
+  publish-vscode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Package .vsix
+        working-directory: packages/vscode-typehuman
+        run: bunx @vscode/vsce package --no-dependencies --allow-missing-repository --out /tmp/vscode-typehuman.vsix
+      - name: Publish to VS Code Marketplace (VS Code)
+        if: ${{ secrets.VSCE_PAT != '' }}
+        working-directory: packages/vscode-typehuman
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: bunx @vscode/vsce publish -p "$VSCE_PAT" --no-dependencies --allow-missing-repository
+      - name: Publish to Open VSX Registry (Cursor & Antigravity)
+        if: ${{ secrets.OVSX_PAT != '' }}
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: bunx ovsx publish /tmp/vscode-typehuman.vsix -p "$OVSX_PAT"

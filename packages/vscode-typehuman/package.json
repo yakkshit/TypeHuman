@@ -23,6 +23,39 @@
         "extensions": [".th"],
         "configuration": "./language-configuration.json"
       }
-    ]
+    ],
+    "grammars": [
+      {
+        "language": "typehuman",
+        "scopeName": "source.typehuman",
+        "path": "./syntaxes/typehuman.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "typehuman.runFile",
+        "title": "TypeHuman: Run Current .th File",
+        "icon": "$(play)"
+      },
+      {
+        "command": "typehuman.checkFile",
+        "title": "TypeHuman: Explain & Check .th File",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "typehuman.openIde",
+        "title": "TypeHuman: Open TypeHuman Studio IDE",
+        "icon": "$(window)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "when": "resourceExtname == .th",
+          "command": "typehuman.runFile",
+          "group": "navigation"
+        }
+      ]
+    }
   }
 }

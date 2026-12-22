@@ -148,9 +148,48 @@ function activate(context) {
     });
   }
 
+  function getOrCreateTerminal() {
+    const existing = vscode.window.terminals.find((t) => t.name === "TypeHuman");
+    if (existing) return existing;
+    return vscode.window.createTerminal("TypeHuman");
+  }
+
+  function runInTerminal(subcommandWithArgs) {
+    const term = getOrCreateTerminal();
+    term.show(true);
+    // Uses `th` if installed globally, otherwise falls back to `npx --yes typehuman`
+    term.sendText(
+      `if command -v th >/dev/null 2>&1; then th ${subcommandWithArgs}; else npx --yes typehuman ${subcommandWithArgs}; fi`
+    );
+  }
+
+  const runCmd = vscode.commands.registerCommand("typehuman.runFile", async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      vscode.window.showWarningMessage("Open a .th file to run.");
+      return;
+    }
+    if (editor.document.isDirty) await editor.document.save();
+    runInTerminal(`"${editor.document.fileName}"`);
+  });
+
+  const checkCmd = vscode.commands.registerCommand("typehuman.checkFile", async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
+    if (editor.document.isDirty) await editor.document.save();
+    runInTerminal(`explain "${editor.document.fileName}"`);
+  });
+
+  const ideCmd = vscode.commands.registerCommand("typehuman.openIde", () => {
+    runInTerminal("ide");
+  });
+
   context.subscriptions.push(
     provider,
     diagnostics,
+    runCmd,
+    checkCmd,
+    ideCmd,
     vscode.workspace.onDidOpenTextDocument(refreshDiagnostics),
     vscode.workspace.onDidSaveTextDocument(refreshDiagnostics)
   );

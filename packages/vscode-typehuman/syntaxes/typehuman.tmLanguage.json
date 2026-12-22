@@ -1,0 +1,79 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "TypeHuman",
+  "scopeName": "source.typehuman",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#math" },
+    { "include": "#numbers" },
+    { "include": "#functions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.typehuman", "match": "//.*$" },
+        { "name": "comment.block.typehuman", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.typehuman",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [{ "name": "constant.character.escape.typehuman", "match": "\\\\." }]
+        },
+        {
+          "name": "string.quoted.single.typehuman",
+          "begin": "'",
+          "end": "'",
+          "patterns": [{ "name": "constant.character.escape.typehuman", "match": "\\\\." }]
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.typehuman",
+          "match": "\\b(allow|fn|test|use|from|return|if|else|for|while|break|continue|assert)\\b"
+        },
+        {
+          "name": "constant.language.typehuman",
+          "match": "\\b(true|false|none)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.typehuman",
+          "match": "\\b(int|float|decimal|str|bool|tensor|List|Queue)\\b"
+        }
+      ]
+    },
+    "math": {
+      "patterns": [
+        {
+          "name": "constant.numeric.math.typehuman",
+          "match": "(π|τ|∞|∑|∫|∂|√|·|≠|≤|≥)"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.typehuman", "match": "\\b\\d+(?:\\.\\d+)?\\b" }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "name": "entity.name.function.typehuman",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()"
+        }
+      ]
+    }
+  }
+}

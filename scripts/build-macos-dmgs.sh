@@ -389,8 +389,10 @@ install_for_bin() {
 
 install_for_bin "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
 install_for_bin "/Applications/Cursor.app/Contents/Resources/app/bin/cursor"
+install_for_bin "/Applications/Antigravity.app/Contents/Resources/app/bin/antigravity"
 install_for_bin "/usr/local/bin/code"
 install_for_bin "/usr/local/bin/cursor"
+install_for_bin "/usr/local/bin/antigravity"
 exit 0
 EOF
 chmod 755 "$VSC_WORK/scripts/postinstall"
