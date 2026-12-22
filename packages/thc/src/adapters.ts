@@ -13,6 +13,32 @@ export interface LanguageAdapter {
   run(code: string, input: unknown, ctx: AdapterContext): unknown;
 }
 
+function wrapSpawnError(runtimeName: string, installHint: string, err: unknown): never {
+  const e = err as NodeJS.ErrnoException;
+  if (e && e.code === "ENOENT") {
+    throw new Error(`${runtimeName} is not installed or not on PATH. ${installHint}`);
+  }
+  throw err;
+}
+
+function pruneCacheDir(cacheDir: string, maxFiles = 50): void {
+  try {
+    const entries = fs
+      .readdirSync(cacheDir)
+      .map((name) => {
+        const full = path.join(cacheDir, name);
+        return { full, mtime: fs.statSync(full).mtimeMs };
+      })
+      .sort((a, b) => b.mtime - a.mtime);
+
+    for (const old of entries.slice(maxFiles)) {
+      fs.rmSync(old.full, { force: true });
+    }
+  } catch {
+    // Best-effort cache pruning
+  }
+}
+
 /**
  * Polyglot Python adapter: executes Python code with structured JSON input
  * and returns parsed JSON output.
@@ -29,12 +55,16 @@ ${code
 _out = _th_user(_input)
 print(json.dumps(_out))
 `;
-  const stdout = execFileSync("python3", ["-c", wrapper], {
-    input: JSON.stringify(input),
-    encoding: "utf8"
-  });
-  const trimmed = stdout.trim();
-  return trimmed ? JSON.parse(trimmed) : null;
+  try {
+    const stdout = execFileSync("python3", ["-c", wrapper], {
+      input: JSON.stringify(input),
+      encoding: "utf8"
+    });
+    const trimmed = stdout.trim();
+    return trimmed ? JSON.parse(trimmed) : null;
+  } catch (err) {
+    wrapSpawnError("Python 3 (python3)", "Install Python 3 to use `py.run()`.", err);
+  }
 }
 
 /**
@@ -49,15 +79,19 @@ export function runRust(rustMainBody: string, cacheRoot: string): string {
   const srcPath = path.join(cacheDir, `${hash}.rs`);
   const binPath = path.join(cacheDir, hash);
 
-  if (!fs.existsSync(binPath)) {
-    const fullSrc = `fn main() {\n${rustMainBody}\n}\n`;
-    fs.writeFileSync(srcPath, fullSrc, "utf8");
-    execFileSync("rustc", ["-O", srcPath, "-o", binPath], {
-      encoding: "utf8"
-    });
+  try {
+    if (!fs.existsSync(binPath)) {
+      pruneCacheDir(cacheDir);
+      const fullSrc = `fn main() {\n${rustMainBody}\n}\n`;
+      fs.writeFileSync(srcPath, fullSrc, "utf8");
+      execFileSync("rustc", ["-O", srcPath, "-o", binPath], {
+        encoding: "utf8"
+      });
+    }
+    return execFileSync(binPath, [], { encoding: "utf8" }).trim();
+  } catch (err) {
+    wrapSpawnError("Rust compiler (rustc)", "Install Rust via https://rustup.rs to use `rust.run()`.", err);
   }
-
-  return execFileSync(binPath, [], { encoding: "utf8" }).trim();
 }
 
 /**
@@ -76,8 +110,10 @@ export function runGo(
   const srcPath = path.join(cacheDir, `${hash}.go`);
   const binPath = path.join(cacheDir, hash);
 
-  if (!fs.existsSync(binPath)) {
-    const fullSrc = `package main
+  try {
+    if (!fs.existsSync(binPath)) {
+      pruneCacheDir(cacheDir);
+      const fullSrc = `package main
 
 import (
 	"fmt"
@@ -88,16 +124,18 @@ ${goMainBody}
 	_ = fmt.Sprint
 }
 `;
-    fs.writeFileSync(srcPath, fullSrc, "utf8");
-    execFileSync("go", ["build", "-o", binPath, srcPath], {
+      fs.writeFileSync(srcPath, fullSrc, "utf8");
+      execFileSync("go", ["build", "-o", binPath, srcPath], {
+        encoding: "utf8"
+      });
+    }
+    return execFileSync(binPath, [], {
+      input: JSON.stringify(input),
       encoding: "utf8"
-    });
+    }).trim();
+  } catch (err) {
+    wrapSpawnError("Go compiler (go)", "Install Go from https://go.dev to use `go.run()`.", err);
   }
-
-  return execFileSync(binPath, [], {
-    input: JSON.stringify(input),
-    encoding: "utf8"
-  }).trim();
 }
 
 const ADAPTER_REGISTRY = new Map<string, LanguageAdapter>();

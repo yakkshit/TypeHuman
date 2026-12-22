@@ -2,13 +2,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import readline from "node:readline";
 import vm from "node:vm";
 import { checkSource } from "./checker.js";
 import { compileSource } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
-import { createSandboxedOs } from "./sandbox.js";
+import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
 import { listAdapters } from "./adapters.js";
 import { buildKnowledgeGraph } from "./graph.js";
 import {
@@ -62,14 +61,29 @@ function promptPassphrase(promptText: string): Promise<string> {
     process.exit(1);
   }
   return new Promise((resolve) => {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout
-    });
-    rl.question(promptText, (answer) => {
-      rl.close();
-      resolve(answer);
-    });
+    process.stdout.write(promptText);
+    const stdin = process.stdin;
+    const wasRaw = stdin.isRaw;
+    if (stdin.setRawMode) stdin.setRawMode(true);
+    stdin.resume();
+    stdin.setEncoding("utf8");
+    let value = "";
+    const onData = (ch: string) => {
+      if (ch === "\n" || ch === "\r" || ch === "\u0004") {
+        if (stdin.setRawMode) stdin.setRawMode(Boolean(wasRaw));
+        stdin.pause();
+        stdin.removeListener("data", onData);
+        process.stdout.write("\n");
+        resolve(value);
+      } else if (ch === "\u0003") {
+        process.exit(1);
+      } else if (ch === "\u007f" || ch === "\b") {
+        if (value.length > 0) value = value.slice(0, -1);
+      } else {
+        value += ch;
+      }
+    };
+    stdin.on("data", onData);
   });
 }
 
@@ -187,9 +201,15 @@ if (command === "run" || command === "debug" || command === "test") {
     }
     process.exit(1);
   }
+  const projectPerms = loadProjectPermissions(baseDir, target);
+  const effectiveCaps = {
+    fs: compiled.check.capabilities.fs !== false ? compiled.check.capabilities.fs : (projectPerms.fs ?? false),
+    net: compiled.check.capabilities.net || Boolean(projectPerms.net),
+    exec: compiled.check.capabilities.exec || Boolean(projectPerms.exec)
+  };
   if (isDebug) {
     console.log(`[th debug] file=${target}`);
-    console.log(`[th debug] capabilities=${JSON.stringify(compiled.check.capabilities)}`);
+    console.log(`[th debug] capabilities=${JSON.stringify(effectiveCaps)}`);
     console.log(`[th debug] astHash=${compiled.check.astHash.slice(0, 12)}...`);
   }
   const logs: string[] = [];
@@ -197,6 +217,12 @@ if (command === "run" || command === "debug" || command === "test") {
   for (const adapter of listAdapters()) {
     adapterBindings[adapter.name] = {
       run: (code: string, input: unknown = {}) => {
+        if (!effectiveCaps.exec) {
+          throw new CapabilityError(
+            "exec",
+            `Polyglot bridge \`${adapter.name}.run()\` is disabled. Add \`allow { exec: true }\` to permit it.`
+          );
+        }
         const t0 = performance.now();
         const out = adapter.run(code, input, { cacheRoot: baseDir });
         if (isDebug) {
@@ -232,13 +258,19 @@ if (command === "run" || command === "debug" || command === "test") {
     ...TH_MATH,
     dec,
     Decimal,
-    os: createSandboxedOs(compiled.check.capabilities, baseDir),
+    os: createSandboxedOs(effectiveCaps, baseDir),
     ...adapterBindings
   };
   try {
     const startMem = process.memoryUsage().heapUsed;
     const startTime = performance.now();
-    vm.runInNewContext(compiled.jsCode, runtimeGlobals, { filename: resolved });
+    const hardenedCtx = vm.createContext(runtimeGlobals, {
+      codeGeneration: { strings: false, wasm: false }
+    });
+    vm.runInContext(compiled.jsCode, hardenedCtx, {
+      filename: resolved,
+      timeout: 10000
+    });
     if (isTest) {
       let passed = 0;
       let failed = 0;

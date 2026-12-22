@@ -1,4 +1,5 @@
 const vscode = require("vscode");
+const { execFile } = require("node:child_process");
 
 const TH_SUGGESTIONS = [
   {
@@ -104,7 +105,41 @@ function activate(context) {
     }
   });
 
-  context.subscriptions.push(provider);
+  const diagnostics = vscode.languages.createDiagnosticCollection("typehuman");
+
+  function refreshDiagnostics(doc) {
+    if (doc.languageId !== "typehuman" || doc.isUntitled) return;
+    execFile("th", ["check", "--json", doc.fileName], (err, stdout) => {
+      const raw = stdout && stdout.trim();
+      if (!raw) {
+        diagnostics.delete(doc.uri);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const items = (parsed.diagnostics || []).map((d) => {
+          const line = Math.max(0, (d.line || 1) - 1);
+          const col = Math.max(0, (d.column || 1) - 1);
+          const range = new vscode.Range(line, col, line, col + 10);
+          return new vscode.Diagnostic(
+            range,
+            `[${d.code}] ${d.message}`,
+            vscode.DiagnosticSeverity.Error
+          );
+        });
+        diagnostics.set(doc.uri, items);
+      } catch {
+        diagnostics.delete(doc.uri);
+      }
+    });
+  }
+
+  context.subscriptions.push(
+    provider,
+    diagnostics,
+    vscode.workspace.onDidOpenTextDocument(refreshDiagnostics),
+    vscode.workspace.onDidSaveTextDocument(refreshDiagnostics)
+  );
 }
 
 function deactivate() {}

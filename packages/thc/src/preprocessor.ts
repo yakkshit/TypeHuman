@@ -1,5 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
+
 export interface CapabilityManifest {
-  fs: boolean | string;
+  fs: boolean | string | string[];
   net: boolean;
   exec: boolean;
 }
@@ -40,38 +43,81 @@ function maskStringsAndComments(source: string): {
   };
 }
 
-/**
- * Normalizes TypeHuman (.th) syntax into a TypeScript-parseable form while
- * extracting the `allow { ... }` capability manifest.
- */
-export function preprocessThSource(source: string): PreprocessResult {
-  const capabilities: CapabilityManifest = { ...DEFAULT_CAPABILITIES };
-
-  // Extract `allow { ... }` block if present
-  const allowRegex = /^\s*allow\s*\{([^}]*)\}\s*;?/gm;
-  const withoutAllow = source.replace(allowRegex, (_match, body: string) => {
-    const entries = body
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    for (const entry of entries) {
-      const [rawKey, rawVal] = entry.split(":").map((s) => s.trim());
-      if (!rawKey || rawVal === undefined) continue;
-      if (rawKey === "net") {
-        capabilities.net = rawVal === "true";
-      } else if (rawKey === "exec") {
-        capabilities.exec = rawVal === "true";
-      } else if (rawKey === "fs") {
-        if (rawVal === "true") capabilities.fs = true;
-        else if (rawVal === "false") capabilities.fs = false;
-        else capabilities.fs = rawVal.replace(/^["']|["']$/g, "");
+function parseAllowBody(body: string, capabilities: CapabilityManifest): void {
+  // Match key: [array] or key: value
+  const entryRegex = /(fs|net|exec)\s*:\s*(\[[^\]]*\]|"[^"]*"|'[^']*'|true|false)/g;
+  let match: RegExpExecArray | null;
+  while ((match = entryRegex.exec(body)) !== null) {
+    const key = match[1];
+    const rawVal = match[2].trim();
+    if (key === "net") {
+      capabilities.net = rawVal === "true";
+    } else if (key === "exec") {
+      capabilities.exec = rawVal === "true";
+    } else if (key === "fs") {
+      if (rawVal === "true") capabilities.fs = true;
+      else if (rawVal === "false") capabilities.fs = false;
+      else if (rawVal.startsWith("[")) {
+        const items = rawVal
+          .slice(1, -1)
+          .split(",")
+          .map((s) => s.trim().replace(/^["']|["']$/g, ""))
+          .filter(Boolean);
+        capabilities.fs = items;
+      } else {
+        capabilities.fs = rawVal.replace(/^["']|["']$/g, "");
       }
     }
-    return "";
+  }
+}
+
+/**
+ * Resolves `use "./file.th"` module imports while preventing circular loops.
+ */
+function resolveUseImports(
+  source: string,
+  baseDir?: string,
+  visited = new Set<string>()
+): string {
+  if (!baseDir) return source;
+  return source.replace(
+    /^\s*use\s+["']([^"']+\.th)["']\s*;?\s*$/gm,
+    (_m, relPath: string) => {
+      const target = path.resolve(baseDir, relPath);
+      if (visited.has(target)) {
+        throw new Error(`Circular .th import detected: ${relPath}`);
+      }
+      if (!fs.existsSync(target)) {
+        throw new Error(`Imported .th module not found: ${relPath}`);
+      }
+      visited.add(target);
+      const child = fs.readFileSync(target, "utf8");
+      const stripped = child.replace(/^\s*allow\s*\{[\s\S]*?\}\s*;?/gm, "");
+      return resolveUseImports(stripped, path.dirname(target), visited);
+    }
+  );
+}
+
+/**
+ * Normalizes TypeHuman (.th) syntax into a TypeScript-parseable form while
+ * extracting the `allow { ... }` capability manifest and preserving line numbers.
+ */
+export function preprocessThSource(
+  source: string,
+  baseDir?: string
+): PreprocessResult {
+  const capabilities: CapabilityManifest = { ...DEFAULT_CAPABILITIES };
+
+  // Extract `allow { ... }` (supports single-line & multi-line) while preserving line count
+  const allowRegex = /^\s*allow\s*\{([\s\S]*?)\}\s*;?/gm;
+  const withoutAllow = source.replace(allowRegex, (fullMatch, body: string) => {
+    parseAllowBody(body, capabilities);
+    const newlineCount = (fullMatch.match(/\n/g) ?? []).length;
+    return "\n".repeat(newlineCount);
   });
 
-  const { masked, restore } = maskStringsAndComments(withoutAllow);
+  const withImports = resolveUseImports(withoutAllow, baseDir);
+  const { masked, restore } = maskStringsAndComments(withImports);
 
   // Normalize Unicode math & comparison symbols safely outside strings/comments
   let tsLike = masked
@@ -86,7 +132,7 @@ export function preprocessThSource(source: string): PreprocessResult {
     .replace(/(?<![A-Za-z0-9_])τ(?![A-Za-z0-9_])/g, "TAU")
     .replace(/(?<![A-Za-z0-9_])∞(?![A-Za-z0-9_])/g, "INF");
 
-  // Transform `test "name" {` (where string literal is masked as __TH_LIT_n__) into `__th_test(__TH_LIT_n__, () => {`
+  // Transform `test "name" {` into `__th_test(__TH_LIT_n__, () => {`
   tsLike = tsLike.replace(
     /\btest\s+(__TH_LIT_\d+__)\s*\{/g,
     (_m, label: string) => `__th_test(${label}, () => {`
@@ -94,7 +140,7 @@ export function preprocessThSource(source: string): PreprocessResult {
 
   // Transform `fn name(params) -> RetType {` into `function name(params): RetType {`
   tsLike = tsLike.replace(
-    /\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*->\s*([A-Za-z_][A-Za-z0-9_]*)\s*\{/g,
+    /\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*->\s*([A-Za-z_][A-Za-z0-9_<>[\]]*)\s*\{/g,
     (_m, name: string, params: string, ret: string) =>
       `function ${name}(${mapTypeNames(params)}): ${mapSingleType(ret)} {`
   );
@@ -106,8 +152,6 @@ export function preprocessThSource(source: string): PreprocessResult {
       `function ${name}(${mapTypeNames(params)}) {`
   );
 
-  // Restore test block closing braces (`__th_test(..., () => { ... })`)?
-  // Note: user writes `test "name" { ... }` so we balance `{` -> `});` via a lightweight brace scan.
   tsLike = closeTestBlocks(tsLike);
 
   return { tsLikeSource: restore(tsLike), capabilities };

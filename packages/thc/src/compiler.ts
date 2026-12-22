@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import ts from "typescript";
 import { checkSource, CheckResult } from "./checker.js";
 import { preprocessThSource } from "./preprocessor.js";
@@ -19,7 +21,8 @@ export function compileSource(fileName: string, sourceText: string): CompileResu
     return { check, jsCode: "" };
   }
 
-  const { tsLikeSource } = preprocessThSource(sourceText);
+  const dir = fs.existsSync(fileName) ? path.dirname(fileName) : undefined;
+  const { tsLikeSource } = preprocessThSource(sourceText, dir);
   const sourceFile = ts.createSourceFile(
     fileName,
     tsLikeSource,

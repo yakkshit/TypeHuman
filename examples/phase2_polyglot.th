@@ -1,4 +1,4 @@
-allow { fs: false, net: false }
+allow { fs: false, net: false, exec: true }
 
 // 1. Exact decimal math (no 0.30000000000000004 bug!)
 price = dec("0.1").add("0.2")

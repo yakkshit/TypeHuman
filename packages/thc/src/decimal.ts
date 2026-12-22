@@ -64,6 +64,17 @@ export class Decimal {
     return Decimal.fromScaled(this.coeff * b.coeff, this.scale + b.scale);
   }
 
+  div(other: string | number | Decimal, precision = 12): Decimal {
+    const b = new Decimal(other);
+    if (b.coeff === 0n) {
+      throw new RangeError("Division by zero in Decimal.div().");
+    }
+    const scaleFactor = 10n ** BigInt(precision + b.scale);
+    const num = this.coeff * scaleFactor;
+    const quotient = num / b.coeff;
+    return Decimal.fromScaled(quotient, this.scale + precision);
+  }
+
   eq(other: string | number | Decimal): boolean {
     const [ca, cb] = Decimal.align(this, new Decimal(other));
     return ca === cb;

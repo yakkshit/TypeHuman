@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import ts from "typescript";
 import { CapabilityManifest, preprocessThSource } from "./preprocessor.js";
 
@@ -53,7 +55,8 @@ const BANNED_KEYWORDS: Record<number, { code: string; message: string }> = {
  * TypeHuman's Phase 1 language rules and computes a normalized AST hash.
  */
 export function checkSource(fileName: string, sourceText: string): CheckResult {
-  const { tsLikeSource, capabilities } = preprocessThSource(sourceText);
+  const dir = fs.existsSync(fileName) ? path.dirname(fileName) : undefined;
+  const { tsLikeSource, capabilities } = preprocessThSource(sourceText, dir);
   const sourceFile = ts.createSourceFile(
     fileName,
     tsLikeSource,

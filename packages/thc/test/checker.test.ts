@@ -251,4 +251,35 @@ test "double works" {
     });
     assert.equal(ran, 1);
   });
+
+  it("supports Decimal.div(), glob fs arrays, line-preserving allow, and hardened vm", () => {
+    // 1. Decimal.div & div-by-zero guard
+    assert.equal(dec("10").div("4").eq("2.5"), true);
+    assert.throws(() => dec("10").div("0"), RangeError);
+
+    // 2. Glob fs array sandbox (cwd-independent)
+    const tmpSandbox = fs.mkdtempSync(path.join(os.tmpdir(), "th-glob-"));
+    fs.mkdirSync(path.join(tmpSandbox, "data"), { recursive: true });
+    fs.writeFileSync(path.join(tmpSandbox, "data", "ok.csv"), "a,b\n1,2");
+    fs.writeFileSync(path.join(tmpSandbox, "secret.txt"), "top-secret");
+
+    const globOs = createSandboxedOs(
+      { fs: ["./data/*.csv"], net: false, exec: false },
+      tmpSandbox
+    );
+    assert.ok(globOs.readText("./data/ok.csv").includes("1,2"));
+    assert.throws(() => globOs.readText("secret.txt"), CapabilityError);
+    fs.rmSync(tmpSandbox, { recursive: true, force: true });
+
+    // 3. Line-preserving allow { ... }
+    const diag = checkSource("lines.th", "allow { fs: false }\n\nvar x = 1;\n");
+    assert.equal(diag.ok, false);
+    assert.equal(diag.diagnostics[0].line, 3);
+
+    // 4. Hardened VM blocks dynamic code generation escape
+    const ctx = vm.createContext({}, { codeGeneration: { strings: false, wasm: false } });
+    assert.throws(() =>
+      vm.runInContext(`({}).constructor.constructor("return 1")()`, ctx)
+    );
+  });
 });

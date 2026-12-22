@@ -62,6 +62,13 @@ const BROWSER_MATH = {
 
 function runInBrowser(source: string): { output: string[]; error?: string } {
   const logs: string[] = [];
+  if (/\b(py|rust|go)\.run\s*\(/.test(source)) {
+    return {
+      output: [],
+      error:
+        "Polyglot bridges (py.run / rust.run / go.run) require native OS execution. Run locally with: th <file.th>"
+    };
+  }
   try {
     const saved: string[] = [];
     const masked = source
