@@ -77,6 +77,7 @@ jobs:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           if [ -n "$OVSX_PAT" ]; then
+            bunx ovsx create-namespace cedzlabs -p "$OVSX_PAT" || true
             bunx ovsx publish /tmp/vscode-typehuman.vsix -p "$OVSX_PAT"
           else
             echo "OVSX_PAT secret not set — skipping Open VSX publish."
