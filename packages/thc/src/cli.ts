@@ -10,6 +10,7 @@ import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
 import { createList, createQueue, createWebAndMcpRuntime } from "./stdlib.js";
+import { runRepl, startIdeServer } from "./studio.js";
 import { listAdapters } from "./adapters.js";
 import {
   createCanaryToken,
@@ -27,10 +28,12 @@ import {
 } from "./provenance.js";
 
 function printHelp(): void {
-  console.log(`TypeHuman (th) v0.6.1
+  console.log(`TypeHuman (th) v0.6.2
 
 Core (everyday use):
   th <file.th>                  Run a .th file
+  th ide                        Launch local TypeHuman Studio IDE & Terminal runner
+  th repl                       Start interactive Terminal playground
   th test <file.th>             Run built-in \`test "..." { ... }\` blocks
   th check <file.th>            Check syntax rules & complexity (--json)
   th build <file.th> --target=ts  Emit importable TypeScript for Next.js / Vite
@@ -57,6 +60,11 @@ let target = positional[1];
 if (command && command.endsWith(".th") && !target) {
   target = command;
   command = "run";
+}
+
+if (command === "--version" || command === "-v" || command === "version") {
+  console.log("TypeHuman (th) v0.6.2");
+  process.exit(0);
 }
 
 if (!command || command === "--help" || command === "-h") {
@@ -151,6 +159,17 @@ if (command === "init") {
   }
   console.log("Initialized TypeHuman project (th.json + main.th). Run: th main.th");
   process.exit(0);
+}
+
+if (command === "repl") {
+  runRepl("0.6.2");
+  return;
+}
+
+if (command === "ide" || command === "playground" || command === "studio") {
+  const port = Number(target) || 4321;
+  startIdeServer(port);
+  return;
 }
 
 if (command === "doctor") {

@@ -194,17 +194,68 @@ create_dmg() {
 # ------------------------------------------------------------------------------
 echo "==> Building TypeHuman-macos-arm64.dmg..."
 CLI_WORK="$WORK_DIR/cli"
-mkdir -p "$CLI_WORK/root/usr/local/bin" "$CLI_WORK/root/etc/paths.d" "$CLI_WORK/scripts" "$CLI_WORK/resources" "$CLI_WORK/dmg"
+mkdir -p \
+  "$CLI_WORK/root/usr/local/bin" \
+  "$CLI_WORK/root/etc/paths.d" \
+  "$CLI_WORK/root/Applications/TypeHuman.app/Contents/MacOS" \
+  "$CLI_WORK/root/Applications/TypeHuman.app/Contents/Resources" \
+  "$CLI_WORK/scripts" \
+  "$CLI_WORK/resources" \
+  "$CLI_WORK/dmg"
 
 cp "$BINARY_PATH" "$CLI_WORK/root/usr/local/bin/th"
 chmod 755 "$CLI_WORK/root/usr/local/bin/th"
+ln -sf /usr/local/bin/th "$CLI_WORK/root/usr/local/bin/typehuman"
 echo "/usr/local/bin" > "$CLI_WORK/root/etc/paths.d/typehuman"
+
+# Bundle TypeHuman.app (launches local TypeHuman Studio IDE + Terminal runner)
+cp "$ASSETS_DIR/TypeHuman.icns" "$CLI_WORK/root/Applications/TypeHuman.app/Contents/Resources/TypeHuman.icns"
+cat << EOF > "$CLI_WORK/root/Applications/TypeHuman.app/Contents/Info.plist"
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>TypeHuman</string>
+  <key>CFBundleDisplayName</key>
+  <string>TypeHuman</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.cedzlabs.typehuman.app</string>
+  <key>CFBundleVersion</key>
+  <string>${VERSION}</string>
+  <key>CFBundleShortVersionString</key>
+  <string>${VERSION}</string>
+  <key>CFBundleExecutable</key>
+  <string>TypeHuman</string>
+  <key>CFBundleIconFile</key>
+  <string>TypeHuman.icns</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>12.0</string>
+</dict>
+</plist>
+EOF
+
+cat << 'EOF' > "$CLI_WORK/root/Applications/TypeHuman.app/Contents/MacOS/TypeHuman"
+#!/bin/bash
+if command -v osascript >/dev/null 2>&1; then
+  osascript \
+    -e 'tell application "Terminal" to do script "/usr/local/bin/th ide"' \
+    -e 'tell application "Terminal" to activate' >/dev/null 2>&1 || /usr/local/bin/th ide
+else
+  /usr/local/bin/th ide
+fi
+EOF
+chmod 755 "$CLI_WORK/root/Applications/TypeHuman.app/Contents/MacOS/TypeHuman"
 
 cat << 'EOF' > "$CLI_WORK/scripts/postinstall"
 #!/bin/bash
 set -e
 chmod 755 /usr/local/bin/th
+ln -sf /usr/local/bin/th /usr/local/bin/typehuman
 xattr -d com.apple.quarantine /usr/local/bin/th 2>/dev/null || true
+xattr -dr com.apple.quarantine /Applications/TypeHuman.app 2>/dev/null || true
 exit 0
 EOF
 chmod 755 "$CLI_WORK/scripts/postinstall"
@@ -230,13 +281,15 @@ cat << 'EOF' > "$CLI_WORK/resources/readme.html"
 <body style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #171717; line-height: 1.5;">
   <h3>What Will Be Installed</h3>
   <ul>
-    <li><code>/usr/local/bin/th</code> — TypeHuman CLI, compiler, checker, and signer</li>
+    <li><code>/Applications/TypeHuman.app</code> — Local TypeHuman Studio IDE &amp; Terminal launcher</li>
+    <li><code>/usr/local/bin/th</code> and <code>/usr/local/bin/typehuman</code> — TypeHuman CLI, compiler, REPL, and IDE</li>
     <li><code>/etc/paths.d/typehuman</code> — Ensures <code>/usr/local/bin</code> is on your shell PATH</li>
   </ul>
   <h3>After Installation</h3>
-  <p>Open Terminal and run:</p>
-  <pre style="background: #f4f4f5; padding: 10px; border-radius: 6px;">th --version
-th doctor</pre>
+  <p>Open <strong>TypeHuman.app</strong> from Applications, or open Terminal and run:</p>
+  <pre style="background: #f4f4f5; padding: 10px; border-radius: 6px;">typehuman --version
+th ide
+th repl</pre>
   <p>Docs: <a href="https://typehuman.cedzlabs.com/doc">https://typehuman.cedzlabs.com/doc</a></p>
 </body>
 </html>

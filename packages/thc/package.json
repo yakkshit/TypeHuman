@@ -5,7 +5,8 @@
   "type": "module",
   "main": "dist/src/cli.js",
   "bin": {
-    "th": "dist/src/cli.js"
+    "th": "dist/src/cli.js",
+    "typehuman": "dist/src/cli.js"
   },
   "files": [
     "dist",
