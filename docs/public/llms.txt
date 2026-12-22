@@ -1,0 +1,35 @@
+# TypeHuman (.th) — LLM & Agent Specification
+
+> Developed by CedzLabs · Maintained by Yakkshit
+> Website: https://yakkshit.github.io/TypeHuman
+> Repo: https://github.com/yakkshit/TypeHuman
+
+## Overview
+TypeHuman (`.th`) is a deterministic, polyglot orchestration language built on TypeScript.
+It bridges Human intent, AI code generation, and OS execution with capability sandboxing and Ed25519 AST-hash provenance.
+
+## Core Syntax Rules
+1. Variables: `x = 10` (compiler infers `const`/`let`; `let` and `const` also work; `var` is banned).
+2. Functions: `fn add(a: float, b: float) -> float { return a + b }`
+3. Types: `int`, `float`, `decimal`, `str`, `bool` (`any` is banned).
+4. Equality & Empty: `==` is always strict (`===` is banned). Use `none` instead of `null`/`undefined`.
+5. Math Symbols & Aliases:
+   - `π` / `PI`, `τ` / `TAU`, `∞` / `INF`
+   - `∑(arr)` / `sum(arr)`
+   - `∫(fn, a, b)` / `integrate(fn, a, b)`
+   - `∂(fn, x)` / `deriv(fn, x)`
+   - `√(x)` / `sqrt(x)`
+   - `dot(a, b)` (vector dot product)
+   - `≠` (`!=`), `≤` (`<=`), `≥` (`>=`)
+   - `dec("0.1").add("0.2")` (exact base-10 decimal math)
+6. Security Manifest: `allow { fs: false, net: false, exec: false }` at top of file.
+7. Polyglot Bridges: `py.run(code, input)`, `rust.run(code)`, `go.run(code, input)`.
+
+## CLI Commands
+- `th <file.th>` — Run a `.th` file
+- `th check <file.th>` — Validate syntax & AST hash
+- `th debug <file.th>` — Run with Time & Space (heap delta) trace
+- `th graph <file.th>` — Emit deterministic Knowledge Graph JSON
+- `th adapters` — List installed language plugins
+- `th run --json <file.th>` — Structured JSON output for Java/PHP/Go/Python/JS SDKs
+- `th keygen` / `th sign` / `th verify` — Passphrase-encrypted Ed25519 human provenance

@@ -4,9 +4,44 @@ import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TypeHuman (.th) — Deterministic Polyglot Language",
+  metadataBase: new URL("https://yakkshit.github.io/TypeHuman"),
+  title: {
+    default: "TypeHuman (.th) — Deterministic Polyglot Language",
+    template: "%s · TypeHuman (.th)"
+  },
   description:
-    "A high-level orchestration language bridging Human intent, AI generation, and OS execution with cryptographic provenance."
+    "Deterministic polyglot orchestration language bridging Human intent, AI generation, and OS execution with Rust, Python, Go, exact math, and Ed25519 provenance. Developed by CedzLabs.",
+  keywords: [
+    "TypeHuman",
+    ".th",
+    "programming language",
+    "TypeScript",
+    "Rust",
+    "Python ML",
+    "Go",
+    "polyglot compiler",
+    "CedzLabs",
+    "Yakkshit"
+  ],
+  authors: [{ name: "Yakkshit" }, { name: "CedzLabs" }],
+  openGraph: {
+    title: "TypeHuman (.th) — Deterministic Polyglot Language",
+    description:
+      "Write once in .th, orchestrate Python ML + Rust + Go, and verify human provenance.",
+    url: "https://yakkshit.github.io/TypeHuman",
+    siteName: "TypeHuman",
+    type: "website"
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TypeHuman (.th) — Deterministic Polyglot Language",
+    description:
+      "Write once in .th, orchestrate Python ML + Rust + Go, and verify human provenance."
+  },
+  robots: {
+    index: true,
+    follow: true
+  }
 };
 
 export default function RootLayout({
@@ -33,6 +68,7 @@ export default function RootLayout({
               <ul className="space-y-1.5">
                 <li><Link href="/doc" className="hover:text-foreground">Step-by-Step Docs (/doc)</Link></li>
                 <li><Link href="/playground" className="hover:text-foreground">Interactive Playground</Link></li>
+                <li><Link href="/llm" className="hover:text-foreground">LLM &amp; Agent Spec (/llm)</Link></li>
                 <li><Link href="/#ide" className="hover:text-foreground">macOS &amp; Linux IDE</Link></li>
               </ul>
             </div>

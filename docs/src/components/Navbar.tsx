@@ -50,6 +50,9 @@ export function Navbar() {
             <Link href="/playground" className="transition-colors hover:text-foreground">
               Playground
             </Link>
+            <Link href="/llm" className="transition-colors hover:text-foreground">
+              /llm
+            </Link>
           </nav>
         </div>
 
