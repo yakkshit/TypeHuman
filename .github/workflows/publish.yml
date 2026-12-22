@@ -71,7 +71,7 @@ jobs:
         working-directory: packages/vscode-typehuman
         run: bunx @vscode/vsce package --no-dependencies --allow-missing-repository --out /tmp/vscode-typehuman.vsix
       - name: Publish to VS Code Marketplace (OIDC Trusted Publishing)
-        run: bunx @vscode/vsce publish --oidc -i /tmp/vscode-typehuman.vsix
+        run: bunx @vscode/vsce publish --oidc --skip-duplicate -i /tmp/vscode-typehuman.vsix
       - name: Publish to Open VSX Registry (Cursor & Antigravity)
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
