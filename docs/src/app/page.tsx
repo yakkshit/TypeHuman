@@ -269,11 +269,10 @@ export default function HomePage() {
               </div>
               <ScrollArea maxHeight="max-h-40">
                 <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
-                  <code>{`# Install CLI + TypeHuman IDE on macOS
-brew install yakkshit/tap/typehuman
-# Or build locally from source:
-bun install && bun run compile
-sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th`}</code>
+                  <code>{`# Recommended (zero Gatekeeper warnings):
+npm install -g typehuman
+# Or run instantly without installing:
+npx typehuman examples/hello.th`}</code>
                 </pre>
               </ScrollArea>
             </div>
@@ -285,16 +284,15 @@ sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th`}</code>
                   Linux (x64 &amp; ARM64)
                 </div>
                 <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  .AppImage / .deb
+                  npm / SHA-256 Verified Binary
                 </span>
               </div>
               <ScrollArea maxHeight="max-h-40">
                 <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
-                  <code>{`# Install CLI + TypeHuman IDE on Linux
-curl -fsSL https://typehuman.dev/install.sh | sh
-# Or build locally from source:
-bun install && bun run compile
-sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th`}</code>
+                  <code>{`# Recommended (signed npm + PyPI):
+npm install -g typehuman   # or: pip install typehuman
+# Or verify GitHub Release binary with SHA-256:
+sha256sum -c th-linux-x64.sha256`}</code>
                 </pre>
               </ScrollArea>
             </div>
