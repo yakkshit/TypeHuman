@@ -26,6 +26,7 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      - run: bunx turbo run build --filter=typehuman
       - run: mkdir -p .bun-cache && (cd .bun-cache && bun build ../packages/thc/src/cli.ts --compile --outfile ../${{ matrix.target }})
       - name: Package macOS .dmg installers (CLI + VS Code extension)
         if: matrix.os == 'macos-latest'

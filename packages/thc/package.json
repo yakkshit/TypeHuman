@@ -25,9 +25,12 @@
     "th": "bun run src/cli.ts"
   },
   "dependencies": {
-    "@typehuman/honeypot": "workspace:*",
+    "@typehuman/honeypot": "0.6.1",
     "typescript": "^5.8.0"
   },
+  "bundledDependencies": [
+    "@typehuman/honeypot"
+  ],
   "devDependencies": {
     "@types/node": "^22.0.0"
   },
