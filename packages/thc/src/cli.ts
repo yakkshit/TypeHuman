@@ -34,6 +34,7 @@ Core (everyday use):
   th <file.th>                  Run a .th file
   th ide                        Launch local TypeHuman Studio IDE & Terminal runner
   th repl                       Start interactive Terminal playground
+  th update                     Update to latest feature release (--security for patches only)
   th test <file.th>             Run built-in \`test "..." { ... }\` blocks
   th check <file.th>            Check syntax rules & complexity (--json)
   th build <file.th> --target=ts  Emit importable TypeScript for Next.js / Vite
@@ -170,6 +171,69 @@ if (command === "ide" || command === "playground" || command === "studio") {
   const port = Number(target) || 4321;
   startIdeServer(port);
   return;
+}
+
+if (command === "update" || command === "upgrade") {
+  const CURRENT_VERSION = "0.6.2";
+  const securityOnly =
+    args.includes("--security") || target === "security" || args.includes("--patch");
+  const dryRun = args.includes("--dry-run");
+
+  const compareSemver = (a: string, b: string): number => {
+    const pa = a.split(".").map((n) => Number(n) || 0);
+    const pb = b.split(".").map((n) => Number(n) || 0);
+    for (let i = 0; i < 3; i++) {
+      if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+    }
+    return 0;
+  };
+
+  try {
+    const res = await fetch("https://registry.npmjs.org/typehuman");
+    if (!res.ok) throw new Error(`Registry returned HTTP ${res.status}`);
+    const data = (await res.json()) as {
+      "dist-tags"?: { latest?: string };
+      versions?: Record<string, unknown>;
+    };
+    const allVersions = Object.keys(data.versions ?? {}).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+    const [maj, min] = CURRENT_VERSION.split(".");
+    const prefix = `${maj}.${min}.`;
+
+    const targetVersion = securityOnly
+      ? allVersions
+          .filter((v) => v.startsWith(prefix))
+          .sort(compareSemver)
+          .pop() ?? CURRENT_VERSION
+      : data["dist-tags"]?.latest ??
+        allVersions.sort(compareSemver).pop() ??
+        CURRENT_VERSION;
+
+    const modeLabel = securityOnly ? "security patch" : "feature release";
+    console.log(`Current: v${CURRENT_VERSION}`);
+    console.log(`Latest (${modeLabel}): v${targetVersion}`);
+
+    if (compareSemver(targetVersion, CURRENT_VERSION) <= 0) {
+      console.log(`✓ TypeHuman is already up to date (${modeLabel}).`);
+      process.exit(0);
+    }
+
+    const pkgSpec = `typehuman@${targetVersion}`;
+    if (dryRun) {
+      console.log(`Dry run — would run: npm install -g ${pkgSpec}`);
+      process.exit(0);
+    }
+
+    console.log(`Updating via npm install -g ${pkgSpec}...`);
+    execFileSync("npm", ["install", "-g", pkgSpec], { stdio: "inherit" });
+    console.log(`✓ Updated TypeHuman to v${targetVersion}. Run \`th --version\` to verify.`);
+    process.exit(0);
+  } catch (err) {
+    console.error(`Update check failed: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(
+      `Manual update: npm install -g typehuman@latest  (or pip install --upgrade typehuman)`
+    );
+    process.exit(1);
+  }
 }
 
 if (command === "doctor") {

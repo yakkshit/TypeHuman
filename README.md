@@ -62,6 +62,16 @@ Because these community `.pkg`/`.dmg` builds are unsigned, **macOS Sequoia** may
 
 *(Or run `xattr -dr com.apple.quarantine ~/Downloads/TypeHuman-macos-arm64.dmg` before opening, or use `npm install -g typehuman` for zero Gatekeeper warnings.)*
 
+### Updating TypeHuman (1 Command)
+
+```bash
+# Update to the latest feature release
+th update
+
+# Update only to the latest security & bug-fix patch (same minor version)
+th update --security
+```
+
 ## Documentation
 
 The documentation site lives in [`docs/`](./docs) (Next.js App Router with static export for GitHub Pages).
