@@ -10,6 +10,7 @@ import { dec } from "../src/decimal.js";
 import { TH_MATH } from "../src/math.js";
 import { createSandboxedOs, CapabilityError } from "../src/sandbox.js";
 import { buildKnowledgeGraph } from "../src/graph.js";
+import { registerAdapter, listAdapters } from "../src/adapters.js";
 import { generateKeyPair, signAstHash, verifyAstSignature } from "../src/provenance.js";
 
 describe("TypeHuman Phase 1 checker", () => {
@@ -211,5 +212,18 @@ fn score(x: float) -> float {
     assert.equal(fnNode.meta?.estimatedSpace, "O(1)");
     assert.ok(graph.nodes.some((n) => n.kind === "bridge" && n.label === "py.run"));
     assert.ok(graph.edges.some((e) => e.from === "fn:score" && e.to === "bridge:py.run"));
+  });
+
+  it("supports registering custom language plugins and tracking them in Knowledge Graph", () => {
+    registerAdapter({
+      name: "lua",
+      description: "Test Lua plugin",
+      run: (code) => `lua:${code}`
+    });
+    assert.ok(listAdapters().some((a) => a.name === "lua"));
+    assert.ok(listAdapters().some((a) => a.name === "go"));
+
+    const g = buildKnowledgeGraph("plugin.th", `out = lua.run("print(1)");\n`);
+    assert.ok(g.nodes.some((n) => n.kind === "bridge" && n.label === "lua.run"));
   });
 });

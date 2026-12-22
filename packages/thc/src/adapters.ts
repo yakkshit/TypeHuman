@@ -3,9 +3,19 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+export interface AdapterContext {
+  cacheRoot: string;
+}
+
+export interface LanguageAdapter {
+  name: string;
+  description: string;
+  run(code: string, input: unknown, ctx: AdapterContext): unknown;
+}
+
 /**
  * Polyglot Python adapter: executes Python code with structured JSON input
- * and returns parsed JSON output (foundation for Apache Arrow IPC in ML).
+ * and returns parsed JSON output.
  */
 export function runPython(code: string, input: unknown = {}): unknown {
   const wrapper = `
@@ -49,3 +59,76 @@ export function runRust(rustMainBody: string, cacheRoot: string): string {
 
   return execFileSync(binPath, [], { encoding: "utf8" }).trim();
 }
+
+/**
+ * Polyglot Go adapter: compiles & caches a Go snippet (cached by SHA-256)
+ * and executes it natively with optional JSON stdin.
+ */
+export function runGo(
+  goMainBody: string,
+  input: unknown = {},
+  cacheRoot: string
+): string {
+  const hash = crypto.createHash("sha256").update(goMainBody).digest("hex");
+  const cacheDir = path.join(cacheRoot, ".th-cache", "go");
+  fs.mkdirSync(cacheDir, { recursive: true });
+
+  const srcPath = path.join(cacheDir, `${hash}.go`);
+  const binPath = path.join(cacheDir, hash);
+
+  if (!fs.existsSync(binPath)) {
+    const fullSrc = `package main
+
+import (
+	"fmt"
+)
+
+func main() {
+${goMainBody}
+	_ = fmt.Sprint
+}
+`;
+    fs.writeFileSync(srcPath, fullSrc, "utf8");
+    execFileSync("go", ["build", "-o", binPath, srcPath], {
+      encoding: "utf8"
+    });
+  }
+
+  return execFileSync(binPath, [], {
+    input: JSON.stringify(input),
+    encoding: "utf8"
+  }).trim();
+}
+
+const ADAPTER_REGISTRY = new Map<string, LanguageAdapter>();
+
+export function registerAdapter(adapter: LanguageAdapter): void {
+  ADAPTER_REGISTRY.set(adapter.name, adapter);
+}
+
+export function getAdapter(name: string): LanguageAdapter | undefined {
+  return ADAPTER_REGISTRY.get(name);
+}
+
+export function listAdapters(): LanguageAdapter[] {
+  return Array.from(ADAPTER_REGISTRY.values());
+}
+
+// Built-in core language plugins
+registerAdapter({
+  name: "py",
+  description: "Python 3 ML & data adapter (JSON IPC)",
+  run: (code, input) => runPython(code, input)
+});
+
+registerAdapter({
+  name: "rust",
+  description: "Native Rust adapter (cached via rustc)",
+  run: (code, _input, ctx) => runRust(code, ctx.cacheRoot)
+});
+
+registerAdapter({
+  name: "go",
+  description: "Native Go adapter (cached via go build)",
+  run: (code, input, ctx) => runGo(code, input, ctx.cacheRoot)
+});

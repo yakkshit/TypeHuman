@@ -144,6 +144,26 @@ area = circleArea(5)
 print("Area:", area)
 print("Valid?", area ≥ 78 && area ≠ 0)`,
     note: "TypeHuman supports both Unicode symbols (`π`, `≠`, `≤`, `≥`) and ASCII (`PI`, `!=`, `<=`, `>=`)."
+  },
+  {
+    id: "step-10",
+    step: "Step 10",
+    title: "Multi-Language Plugins (py, rust, go & th adapters)",
+    summary:
+      "Every language adapter plugs into one registry (`LanguageAdapter`). Run `th adapters` to list installed plugins, or call `py.run`, `rust.run`, and `go.run` inside `.th`.",
+    code: `allow { fs: false, net: false }
+
+// Python ML/Data
+pyVal = py.run("return sum([1, 2, 3])")
+
+// Native Rust (cached binary)
+rustVal = rust.run("println!(\\"from rust\\");")
+
+// Native Go (cached binary)
+goVal = go.run("fmt.Println(\\"from go\\")")
+
+print(pyVal, rustVal, goVal)`,
+    note: "Existing Java, PHP, Go, Python, and JS apps can also call `.th` via `th run --json`."
   }
 ];
 

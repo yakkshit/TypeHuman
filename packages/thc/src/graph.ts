@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { getAdapter } from "./adapters.js";
 import { checkSource } from "./checker.js";
 import { CapabilityManifest, preprocessThSource } from "./preprocessor.js";
 
@@ -82,7 +83,7 @@ export function buildKnowledgeGraph(
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const receiver = node.expression.expression.getText(sf);
       const method = node.expression.name.text;
-      if (receiver === "py" || receiver === "rust" || receiver === "os") {
+      if (receiver === "os" || getAdapter(receiver)) {
         const bridgeId = `bridge:${receiver}.${method}`;
         if (!seenBridges.has(bridgeId)) {
           seenBridges.add(bridgeId);

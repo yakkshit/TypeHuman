@@ -9,7 +9,7 @@ import { compileSource } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { createSandboxedOs } from "./sandbox.js";
-import { runPython, runRust } from "./adapters.js";
+import { listAdapters } from "./adapters.js";
 import { buildKnowledgeGraph } from "./graph.js";
 import {
   generateKeyPair,
@@ -29,6 +29,7 @@ Core (everyday use):
 
 Optional tools (stored cleanly in .typehuman/):
   th graph <file.th>    Print Knowledge Graph JSON
+  th adapters           List installed polyglot language plugins
   th keygen             Create encrypted human key (auto-trusted)
   th sign <file.th>     Sign file AST with your passphrase
   th verify <file.th>   Verify human signature
@@ -97,6 +98,14 @@ function loadTrustedFingerprints(startDir: string): Set<string> | null {
 }
 
 async function main(): Promise<void> {
+if (command === "adapters") {
+  console.log("Installed TypeHuman language plugins:");
+  for (const a of listAdapters()) {
+    console.log(`  - ${a.name}.run(...)  ${a.description}`);
+  }
+  process.exit(0);
+}
+
 if (command === "keygen") {
   const pass = await promptPassphrase("Enter a secret passphrase to encrypt your human key: ");
   if (pass.length < 6) {
@@ -165,6 +174,22 @@ if (command === "run" || command === "debug") {
     console.log(`[th debug] astHash=${compiled.check.astHash.slice(0, 12)}...`);
   }
   const logs: string[] = [];
+  const adapterBindings: Record<string, { run: (code: string, input?: unknown) => unknown }> = {};
+  for (const adapter of listAdapters()) {
+    adapterBindings[adapter.name] = {
+      run: (code: string, input: unknown = {}) => {
+        const t0 = performance.now();
+        const out = adapter.run(code, input, { cacheRoot: baseDir });
+        if (isDebug) {
+          console.log(
+            `[th debug] ${adapter.name}.run completed in ${(performance.now() - t0).toFixed(2)}ms`
+          );
+        }
+        return out;
+      }
+    };
+  }
+
   const runtimeGlobals = {
     console: {
       log: (...msg: unknown[]) => {
@@ -182,26 +207,7 @@ if (command === "run" || command === "debug") {
     dec,
     Decimal,
     os: createSandboxedOs(compiled.check.capabilities, baseDir),
-    py: {
-      run: (code: string, input: unknown = {}) => {
-        const t0 = performance.now();
-        const out = runPython(code, input);
-        if (isDebug) {
-          console.log(`[th debug] py.run completed in ${(performance.now() - t0).toFixed(2)}ms`);
-        }
-        return out;
-      }
-    },
-    rust: {
-      run: (code: string) => {
-        const t0 = performance.now();
-        const out = runRust(code, baseDir);
-        if (isDebug) {
-          console.log(`[th debug] rust.run completed in ${(performance.now() - t0).toFixed(2)}ms`);
-        }
-        return out;
-      }
-    }
+    ...adapterBindings
   };
   try {
     const startMem = process.memoryUsage().heapUsed;
