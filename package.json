@@ -9,6 +9,7 @@
     "docs"
   ],
   "scripts": {
+    "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
     "compile": "bun build packages/thc/src/cli.ts --compile --outfile bin/th && find . -maxdepth 1 -name '.*.bun-build' -delete",
