@@ -1,313 +1,384 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
+import { ArrowRight, ChevronRight, Menu, X } from "lucide-react";
 import { ScrollArea } from "@/components/ScrollArea";
 import { SymbolPalette } from "@/components/SymbolPalette";
-import { ArrowRight } from "lucide-react";
+import { InstallTabs } from "@/components/InstallTabs";
 
-const LESSONS = [
+const NAV_GROUPS = [
   {
-    id: "step-0",
-    step: "Step 00",
-    title: "Installation (macOS, Linux, npx & pip)",
-    summary:
-      "Install the standalone `th` CLI + Desktop IDE on macOS or Linux, or run directly via Bun / npx / Python.",
-    code: `# 1. Clone & build standalone \`th\` binary (macOS & Linux)
-git clone https://github.com/yakkshit/TypeHuman.git
-cd TypeHuman && bun install && bun run compile
-sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th
-
-# 2. Verify installation
-th --help
-th examples/hello.th`,
-    note: "Also works via `npx typehuman hello.th` (JS/TS) or `pip install typehuman` (Python)."
+    group: "Get Started",
+    items: [
+      { id: "install", label: "Installation" },
+      { id: "quickstart", label: "First Program" }
+    ]
   },
   {
-    id: "step-1",
-    step: "Step 01",
-    title: "Your First Program (Print & Run)",
-    summary:
-      "No boilerplate, no main() ceremony. Create a file called hello.th and run it with `th hello.th`.",
-    code: `// My first TypeHuman program
-print("Hello, TypeHuman!")`,
-    note: "Run in terminal: `th hello.th`"
+    group: "Language & Variables",
+    items: [
+      { id: "variables", label: "Variables & Architecture" },
+      { id: "functions", label: "Functions & Types" },
+      { id: "math", label: "Exact Decimal vs Float" },
+      { id: "equality", label: "Strict == & none" },
+      { id: "symbols", label: "Math & Vector Symbols" }
+    ]
   },
   {
-    id: "step-2",
-    step: "Step 02",
-    title: "How to Declare Variables (x = 10 or let / const)",
-    summary:
-      "Write variables just like math class: `name = value`. TypeHuman automatically infers immutability—and `let` / `const` also work if you're bringing existing JS/TS code.",
-    code: `age = 17
-name = "Aarav"
-score = 95
-
-// Changing a variable later just works:
-score = score + 5
-print(name, "scored", score)`,
-    note: "Only `var` is blocked. Both `x = 10` and `let`/`const` work seamlessly."
+    group: "Frameworks & Polyglot",
+    items: [
+      { id: "frameworks", label: "Lists, Queues, REST & MCP" },
+      { id: "polyglot", label: "Polyglot & Namespaced use" }
+    ]
   },
   {
-    id: "step-3",
-    step: "Step 03",
-    title: "How to Write Functions (fn)",
-    summary:
-      "Use `fn`, list inputs with their types (`int`, `float`, `decimal`, `str`, `bool`), and use `->` for what comes back.",
-    code: `fn kineticEnergy(mass: float, velocity: float) -> float {
-  return 0.5 * mass * velocity * velocity
-}
-
-ke = kineticEnergy(4, 10)
-print("Kinetic Energy (J):", ke)`,
-    note: "Types keep your program predictable and help your IDE show Time & Space complexity."
-  },
-  {
-    id: "step-4",
-    step: "Step 04",
-    title: "Exact Math (decimal) vs Fast Science Math (float)",
-    summary:
-      "In JavaScript and Python, `0.1 + 0.2` gives `0.30000000000000004`! Use `dec(...)` whenever you need 100% exact base-10 math (money, marks, counting). Use `float` for physics/ML.",
-    code: `// Exact math (never drifts)
-total = dec("0.1").add("0.2")
-print("Exact:", total.toString(), "==", total.eq("0.3"))
-
-// Fast hardware float for physics
-gravity = 9.81`,
-    note: "Always use `dec(...)` for prices, averages, or anything where 0.00000000000000004 would fail a test."
-  },
-  {
-    id: "step-5",
-    step: "Step 05",
-    title: "Equality (==) and Empty Values (none)",
-    summary:
-      "There is only ONE equality symbol: `==` (always strict, never `===`). And there is only ONE empty value: `none` (never `null` or `undefined`).",
-    code: `marks = 100
-passed = (marks == 100)
-bonus = none
-
-print("Passed?", passed)
-print("Bonus is empty?", bonus == none)`,
-    note: "No hidden conversions: `\"5\" == 5` is always `false`."
-  },
-  {
-    id: "step-6",
-    step: "Step 06",
-    title: "Decisions (if) & Loops (for)",
-    summary:
-      "Control what your program does step by step using simple `if / else` and `for` loops.",
-    code: `fn sumUpTo(n: int) -> int {
-  total = 0
-  for (i = 1; i <= n; i = i + 1) {
-    total = total + i
-  }
-  return total
-}
-
-print("Sum 1..5 =", sumUpTo(5))`,
-    note: "Run `th graph` or `th debug` to see the loop's O(n) time estimate and live memory usage."
-  },
-  {
-    id: "step-7",
-    step: "Step 07",
-    title: "Security First (allow { ... })",
-    summary:
-      "By default, a `.th` file cannot touch your files or the internet. Declare `allow { ... }` at the top of your file to grant only what is needed.",
-    code: `allow { fs: "./data", net: false }
-
-// Allowed because ./data is permitted:
-// notes = os.readText("./data/notes.txt")
-
-print("Safely sandboxed!")`,
-    note: "If code tries to read outside `./data`, TypeHuman blocks it with a clear CapabilityError."
-  },
-  {
-    id: "step-8",
-    step: "Step 08",
-    title: "Use Python ML & Rust Speed Together + Sign Your Code",
-    summary:
-      "Call Python (`py.run`) for math/ML and Rust (`rust.run`) for native speed in the same file. Then sign your finished file with `th sign` so reviewers know a human verified it.",
-    code: `allow { fs: false, net: false }
-
-squares = py.run("return [x*x for x in data['nums']]", { nums: [1, 2, 3, 4] })
-print("From Python:", squares)`,
-    note: "Run `th debug file.th` for timings & memory, or `th keygen` then `th sign file.th` to lock your human signature."
-  },
-  {
-    id: "step-9",
-    step: "Step 09",
-    title: "Natural Math Symbols (π, PI, ≠, ≤, ≥)",
-    summary:
-      "Write math the way it looks in your textbook! Use `π` or `PI`, `≠` (not equal), `≤` (less or equal), and `≥` (greater or equal).",
-    code: `fn circleArea(r: float) -> float {
-  return π * r * r
-}
-
-area = circleArea(5)
-print("Area:", area)
-print("Valid?", area ≥ 78 && area ≠ 0)`,
-    note: "TypeHuman supports both Unicode symbols (`π`, `≠`, `≤`, `≥`) and ASCII (`PI`, `!=`, `<=`, `>=`)."
-  },
-  {
-    id: "step-10",
-    step: "Step 10",
-    title: "Multi-Language Plugins (py, rust, go & th adapters)",
-    summary:
-      "Every language adapter plugs into one registry (`LanguageAdapter`). Run `th adapters` to list installed plugins, or call `py.run`, `rust.run`, and `go.run` inside `.th`.",
-    code: `allow { fs: false, net: false }
-
-// Python ML/Data
-pyVal = py.run("return sum([1, 2, 3])")
-
-// Native Rust (cached binary)
-rustVal = rust.run("println!(\\"from rust\\");")
-
-// Native Go (cached binary)
-goVal = go.run("fmt.Println(\\"from go\\")")
-
-print(pyVal, rustVal, goVal)`,
-    note: "Existing Java, PHP, Go, Python, and JS apps can also call `.th` via `th run --json`."
-  },
-  {
-    id: "step-11",
-    step: "Step 11",
-    title: "Use .th Inside Existing Next.js, Rust & Backend Apps",
-    summary:
-      "Two clear directions: Outbound (`.th` calling `py.run`, `rust.run`, `go.run`, `php.run`) and Inbound (existing apps calling `.th` via `th build --target=ts`, `pip`, `rust-typehuman`, or `th run --json`). Use `use alias from \"pkg\"` to prevent symbol conflicts.",
-    code: `# 1. Next.js / React / Vite: compile .th into an importable .ts module
-th build logic.th --target=ts
-# -> imports cleanly: import { momentum } from "./logic.th";
-
-# 2. Namespaced .th library imports (zero symbol collisions)
-# use math from "my-th-math"
-# print(math.triple(4))
-
-# 3. Check environment & explain any file safely before running
-th doctor
-th explain examples/hello.th`,
-    note: "Use `th build --target=ts` for Next.js Server Actions/API routes, and `rust-typehuman` / `py-typehuman` / `go-typehuman` for backend services."
-  },
-  {
-    id: "step-12",
-    step: "Step 12",
-    title: "Lists, Queues, REST Endpoints & MCP Tools",
-    summary:
-      "Build full backends and AI agent tools directly in `.th` using built-in `List()`, `Queue()` (O(1) FIFO), `api.route()` / `api.serve()`, and `mcp.tool()`.",
-    code: `allow { net: true, fs: false }
-
-// 1. Lists & O(1) FIFO Queues
-tasks = List(["parse", "verify"])
-q = Queue(["job-1", "job-2"])
-q.enqueue("job-3")
-print("Next job:", q.dequeue(), "Remaining:", q.size())
-
-// 2. REST Endpoint (requires allow { net: true })
-api.route("GET", "/health", () => ({ ok: true, service: "typehuman" }))
-// api.serve(3000)
-
-// 3. MCP Tool directly in .th
-mcp.tool("momentum", "Compute p = m * v", (args) => args.m * args.v)
-print("MCP tools:", mcp.list())`,
-    note: "Also built in: `trap.canary()` & `trap.challenge()` for anti-scraping honeypots."
+    group: "Security & Provenance",
+    items: [
+      { id: "security", label: "OS Sandbox (allow)" },
+      { id: "provenance", label: "Human Signing (th sign)" },
+      { id: "honeypot", label: "Honeypot (trap)" }
+    ]
   }
 ];
 
+const ALL_SECTIONS = NAV_GROUPS.flatMap((g) => g.items);
+
 export default function DocPage() {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="mb-10 border-b border-border pb-8">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          Step-by-Step Guide
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Learn TypeHuman (.th) from Scratch
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          A clear, structured guide from installation to polyglot execution—with
-          zero legacy JavaScript or C++ boilerplate.
-        </p>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {/* Mobile Sidebar Toggle */}
+      <div className="mb-6 flex items-center justify-between border-b border-border pb-4 lg:hidden">
+        <div className="text-xs font-mono text-muted-foreground">
+          Docs <ChevronRight className="inline h-3 w-3" /> Reference
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen((v) => !v)}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-card-foreground"
+        >
+          {mobileNavOpen ? <X className="h-3.5 w-3.5" /> : <Menu className="h-3.5 w-3.5" />}
+          Menu
+        </button>
       </div>
 
       <div className="grid gap-10 lg:grid-cols-12">
-        {/* Sticky Sidebar with Shadcn ScrollArea */}
-        <aside className="lg:col-span-3">
+        {/* Left Sidebar */}
+        <aside
+          className={`${
+            mobileNavOpen ? "block" : "hidden"
+          } lg:block lg:col-span-3`}
+        >
           <div className="sticky top-20 rounded-xl border border-border bg-card p-4">
-            <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Curriculum
-            </p>
-            <ScrollArea maxHeight="max-h-[65vh]">
-              <nav className="space-y-1 pr-2">
-                {LESSONS.map((lesson) => (
-                  <a
-                    key={lesson.id}
-                    href={`#${lesson.id}`}
-                    className="block rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                  >
-                    <span className="font-mono text-[10px] opacity-70">
-                      {lesson.step}
-                    </span>
-                    <div className="font-medium text-card-foreground">
-                      {lesson.title}
+            <ScrollArea maxHeight="max-h-[75vh]">
+              <nav className="space-y-5 pr-2">
+                {NAV_GROUPS.map((grp) => (
+                  <div key={grp.group}>
+                    <div className="mb-2 px-2 text-xs font-semibold text-foreground">
+                      {grp.group}
                     </div>
-                  </a>
+                    <ul className="space-y-0.5">
+                      {grp.items.map((item) => (
+                        <li key={item.id}>
+                          <a
+                            href={`#${item.id}`}
+                            onClick={() => setMobileNavOpen(false)}
+                            className="block rounded-md px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                          >
+                            {item.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
               </nav>
             </ScrollArea>
           </div>
         </aside>
 
-        {/* Step-by-step Content */}
-        <div className="space-y-8 lg:col-span-9">
-          {LESSONS.map((lesson) => (
-            <section
-              key={lesson.id}
-              id={lesson.id}
-              className="scroll-mt-20 rounded-xl border border-border bg-card p-6"
-            >
-              <div className="mb-2 font-mono text-xs text-muted-foreground">
-                {lesson.step}
+        {/* Center Documentation Content */}
+        <main className="min-w-0 space-y-12 lg:col-span-6">
+          <div className="border-b border-border pb-6">
+            <div className="mb-3 hidden items-center gap-1.5 text-xs font-mono text-muted-foreground lg:flex">
+              <span>Docs</span>
+              <ChevronRight className="h-3 w-3" />
+              <span className="text-foreground">Developer Guide</span>
+            </div>
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              TypeHuman (.th) Documentation
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Everything you need to install TypeHuman, understand how variables
+              and memory work under the hood, and build polyglot apps, REST APIs,
+              and MCP tools.
+            </p>
+          </div>
+
+          {/* 1. Installation */}
+          <section id="install" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              1. Installation
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Choose your preferred package manager. For Windows or macOS,{" "}
+              <strong className="text-foreground">npm / npx</strong> is the
+              fastest zero-warning setup.
+            </p>
+            <InstallTabs />
+          </section>
+
+          {/* 2. Quickstart */}
+          <section id="quickstart" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              2. Your First Program
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Initialize a project with <code>th init</code> or create{" "}
+              <code>hello.th</code> and run it directly:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`// hello.th
+print("Hello, TypeHuman!")`}</code>
+            </pre>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-background p-3 font-mono text-xs text-muted-foreground">
+              <code>{`th hello.th`}</code>
+            </pre>
+          </section>
+
+          {/* 3. Variables & Architecture */}
+          <section id="variables" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              3. Variables &amp; How They Work
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              JavaScript forces you to choose between <code>var</code>,{" "}
+              <code>let</code>, and <code>const</code>. TypeHuman removes that
+              guesswork while staying compatible with existing{" "}
+              <code>let</code> / <code>const</code> code:
+            </p>
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3 text-xs sm:text-sm">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="font-mono font-semibold text-foreground">
+                    1. Assigned once → Inferred `const`
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    <code>x = 10</code> is never reassigned, so the compiler
+                    locks it as immutable (<code>const x = 10</code>).
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-background p-3">
+                  <div className="font-mono font-semibold text-foreground">
+                    2. Reassigned → Inferred `let`
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    <code>count = 0; count = count + 1</code> automatically
+                    lowers to mutable <code>let count = 0</code>.
+                  </p>
+                </div>
               </div>
-              <h2 className="mb-2 text-xl font-semibold text-card-foreground">
-                {lesson.title}
-              </h2>
-              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-                {lesson.summary}
-              </p>
-
-              <ScrollArea maxHeight="max-h-64">
-                <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs sm:text-[13px] text-foreground">
-                  <code>{lesson.code}</code>
-                </pre>
-              </ScrollArea>
-
-              <p className="mt-3 text-xs font-mono text-muted-foreground">
-                {lesson.note}
-              </p>
-            </section>
-          ))}
-
-          {/* Click-to-Copy Math Symbol Palette */}
-          <section className="scroll-mt-20 rounded-xl border border-border bg-card p-6 space-y-4">
-            <div>
-              <div className="mb-1 font-mono text-xs text-muted-foreground">
-                Quick Reference
-              </div>
-              <h2 className="text-xl font-semibold text-card-foreground">
-                Click-to-Copy Math &amp; Vector Symbols
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Click any symbol to copy it straight into your `.th` file—or
-                use its ASCII alias on any keyboard.
+              <p className="text-xs text-muted-foreground">
+                <strong>Why `var` is banned (`TH001`):</strong> <code>var</code>{" "}
+                leaks out of blocks and causes silent hoisting bugs.{" "}
+                <code>let</code> and <code>const</code> remain valid so you can
+                paste existing TS/JS code effortlessly.
               </p>
             </div>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`name = "TypeHuman"   // immutable (inferred const)
+score = 90           // mutable (reassigned below -> inferred let)
+score = score + 10
+print(name, score)`}</code>
+            </pre>
+          </section>
+
+          {/* 4. Functions & Types */}
+          <section id="functions" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              4. Functions &amp; Types
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Use <code>fn</code> with clear types (<code>int</code>,{" "}
+              <code>float</code>, <code>decimal</code>, <code>str</code>,{" "}
+              <code>bool</code>). <code>any</code> is forbidden so builds stay
+              deterministic.
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`fn momentum(mass: float, velocity: float) -> float {
+  return mass * velocity
+}
+
+test "momentum works" {
+  assert(momentum(10, 4.5) == 45, "Expected 45")
+}`}</code>
+            </pre>
+          </section>
+
+          {/* 5. Exact Math vs Float */}
+          <section id="math" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              5. Exact Math (<code>decimal</code>) vs <code>float</code>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Hardware <code>float</code> is fast for physics/ML, but{" "}
+              <code>0.1 + 0.2</code> equals <code>0.30000000000000004</code>.
+              Use <code>dec(...)</code> for billing, finance, and exact math:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`price = dec("0.1").add("0.2")
+half  = dec("10").div("4")
+print(price.eq("0.3"), half.toString())  // true "2.5"`}</code>
+            </pre>
+          </section>
+
+          {/* 6. Strict Equality & none */}
+          <section id="equality" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              6. Strict <code>==</code> &amp; <code>none</code>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              <code>==</code> is always strict (no <code>===</code> needed).
+              Use <code>none</code> instead of <code>null</code> or{" "}
+              <code>undefined</code>.
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`empty = none
+print("5" == 5)        // false (strict)
+print(empty == none)   // true`}</code>
+            </pre>
+          </section>
+
+          {/* 7. Math & Vector Symbols */}
+          <section id="symbols" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              7. Math &amp; Vector Symbols (Click to Copy)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Write math naturally with Unicode symbols—or use their ASCII
+              aliases on any keyboard. Strings and comments are masked so symbols
+              inside quotes are never altered.
+            </p>
             <SymbolPalette />
           </section>
 
+          {/* 8. Lists, Queues, REST APIs & MCP */}
+          <section id="frameworks" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              8. Lists, Queues, REST APIs &amp; MCP Tools
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Build data pipelines, HTTP endpoints, and AI MCP tools directly in{" "}
+              <code>.th</code>:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`allow { net: true, fs: false }
+
+// 1. Lists & O(1) FIFO Queues
+items = List(["a", "b"])
+q = Queue(["job-1", "job-2"])
+q.enqueue("job-3")
+print("Next:", q.dequeue(), "Left:", q.size())
+
+// 2. REST API Endpoint (requires allow { net: true })
+api.route("GET", "/health", () => ({ ok: true }))
+// api.serve(3000)
+
+// 3. MCP Tool
+mcp.tool("double", "Double x", (args) => args.x * 2)
+print("MCP:", mcp.call("double", { x: 21 }))`}</code>
+            </pre>
+          </section>
+
+          {/* 9. Polyglot & Namespaced Imports */}
+          <section id="polyglot" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              9. Polyglot Plugins &amp; Namespaced <code>use</code>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Call Python, Rust, Go, and PHP from <code>.th</code> (requires{" "}
+              <code>allow &#123; exec: true &#125;</code>), or import{" "}
+              <code>.th</code> into Next.js via{" "}
+              <code>th build file.th --target=ts</code>. Use namespaced imports
+              to prevent symbol collisions:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`allow { exec: true }
+
+// Namespaced imports (zero symbol collisions)
+// use math from "my-th-math"
+// print(math.triple(4))
+
+pyOut   = py.run("return sum(data['n'])", { n: [1, 2, 3] })
+rustOut = rust.run("println!(\\"from rust\\");")
+goOut   = go.run("fmt.Println(\\"from go\\")")
+print(pyOut, rustOut, goOut)`}</code>
+            </pre>
+          </section>
+
+          {/* 10. OS Sandbox */}
+          <section id="security" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              10. OS Sandbox (<code>allow</code> &amp;{" "}
+              <code>permissions.json</code>)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Every file starts locked down. Grant folder globs per file or
+              centrally in <code>.typehuman/permissions.json</code>:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`allow { fs: ["./data/*.csv", "./out/**"], net: false, exec: false }
+// os.readText("./data/sales.csv") -> allowed
+// os.readText("/etc/passwd")      -> CapabilityError!`}</code>
+            </pre>
+          </section>
+
+          {/* 11. Human Provenance */}
+          <section id="provenance" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              11. Human Provenance (<code>th sign</code> &amp;{" "}
+              <code>th verify</code>)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Encrypt your Ed25519 key with a secret passphrase and bind
+              signatures to the normalized AST hash stored in{" "}
+              <code>.typehuman/sigs/</code>:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`th keygen
+th sign examples/hello.th
+th verify examples/hello.th
+th explain examples/hello.th`}</code>
+            </pre>
+          </section>
+
+          {/* 12. Honeypot */}
+          <section id="honeypot" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              12. Anti-Scraping Honeypot (<code>trap</code>)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Detect automated extraction with decoy canary tokens and slow down
+              flagged bots with SHA-256 math challenges:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`decoy = trap.canary("th_canary")
+challenge = trap.challenge(4)
+print(challenge.prompt)`}</code>
+            </pre>
+          </section>
+
+          {/* CTA */}
           <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-muted/40 p-6 sm:flex-row sm:items-center">
             <div>
               <h3 className="text-base font-semibold text-foreground">
-                Ready to try it yourself?
+                Try TypeHuman Live
               </h3>
               <p className="text-sm text-muted-foreground">
-                Test your first `.th` program in the browser playground right
-                now.
+                Run <code>.th</code> code and inspect its Knowledge Graph in
+                your browser.
               </p>
             </div>
             <Link
@@ -318,8 +389,31 @@ export default function DocPage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-        </div>
+        </main>
+
+        {/* Right Sidebar: On This Page */}
+        <aside className="hidden xl:block xl:col-span-3">
+          <div className="sticky top-20 space-y-3 border-l border-border pl-4">
+            <p className="text-xs font-semibold text-foreground">
+              On this page
+            </p>
+            <ScrollArea maxHeight="max-h-[70vh]">
+              <ul className="space-y-1.5 text-xs text-muted-foreground">
+                {ALL_SECTIONS.map((s) => (
+                  <li key={s.id}>
+                    <a
+                      href={`#${s.id}`}
+                      className="block transition-colors hover:text-foreground"
+                    >
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
+          </div>
+        </aside>
       </div>
-    </main>
+    </div>
   );
 }

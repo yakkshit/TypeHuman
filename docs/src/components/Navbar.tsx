@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Moon, Sun, Terminal, ArrowUpRight, Heart } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { CommandSearch } from "@/components/CommandSearch";
 import { ShareWithAgent } from "@/components/ShareWithAgent";
 
 export function Navbar() {
@@ -53,6 +54,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <CommandSearch />
           <a
             href="https://www.cedzlabs.com/open-source"
             target="_blank"
