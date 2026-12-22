@@ -59,6 +59,7 @@ bun install
 bun run dev
 ```
 
-## License
+## License & Credits
 
+Developed by **CedzLabs** · Maintained by **Yakkshit**.  
 MIT — see [LICENSE](./LICENSE).

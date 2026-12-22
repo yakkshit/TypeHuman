@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TypeHuman (.th) — Documentation",
+  title: "TypeHuman (.th) — Deterministic Polyglot Language",
   description:
-    "Deterministic polyglot orchestration language bridging Human intent, AI generation, and OS execution."
+    "A high-level orchestration language bridging Human intent, AI generation, and OS execution with cryptographic provenance."
 };
 
 export default function RootLayout({
@@ -13,8 +15,44 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className="dark scroll-smooth">
+      <body className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+        <Navbar />
+        {children}
+        <footer className="border-t border-border py-12 text-xs text-muted-foreground">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 grid gap-8 sm:grid-cols-3">
+            <div className="space-y-2">
+              <div className="font-semibold text-foreground">TypeHuman (.th)</div>
+              <p className="leading-relaxed">
+                Open-source deterministic polyglot language bridging Human
+                intent, AI generation, and OS execution.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <div className="font-semibold text-foreground">Learn &amp; Build</div>
+              <ul className="space-y-1.5">
+                <li><Link href="/doc" className="hover:text-foreground">Step-by-Step Docs (/doc)</Link></li>
+                <li><Link href="/playground" className="hover:text-foreground">Interactive Playground</Link></li>
+                <li><Link href="/#ide" className="hover:text-foreground">macOS &amp; Linux IDE</Link></li>
+              </ul>
+            </div>
+            <div className="space-y-2">
+              <div className="font-semibold text-foreground">Community &amp; Governance</div>
+              <ul className="space-y-1.5">
+                <li><a href="https://github.com/yakkshit/TypeHuman/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer" className="hover:text-foreground">Contributing Guide</a></li>
+                <li><a href="https://github.com/yakkshit/TypeHuman/blob/main/doc.md" target="_blank" rel="noreferrer" className="hover:text-foreground">Project Charter (doc.md)</a></li>
+                <li><a href="https://github.com/yakkshit/TypeHuman/blob/main/SECURITY.md" target="_blank" rel="noreferrer" className="hover:text-foreground">Security Policy</a></li>
+                <li><a href="https://github.com/yakkshit/TypeHuman/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noreferrer" className="hover:text-foreground">Code of Conduct</a></li>
+                <li><a href="https://github.com/yakkshit/TypeHuman/issues" target="_blank" rel="noreferrer" className="hover:text-foreground">GitHub Issues</a></li>
+              </ul>
+            </div>
+          </div>
+          <div className="mx-auto mt-8 max-w-6xl border-t border-border px-4 pt-6 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>MIT License · Developed by CedzLabs · Maintained by Yakkshit</span>
+            <span>Zero Legacy Traps · AST Provenance</span>
+          </div>
+        </footer>
+      </body>
     </html>
   );
 }

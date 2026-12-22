@@ -42,6 +42,48 @@ const TH_SUGGESTIONS = [
     detail: "Sandboxed File Read · Time: O(n) file size · Requires allow { fs }",
     doc: "Read a UTF-8 file inside the permitted `allow { fs }` directory.",
     snippet: "os.readText(\"${1:path}\")"
+  },
+  {
+    label: "∑ (sigma / sum)",
+    filterText: "sigma sum ∑",
+    detail: "Summation · Time: O(n), Space: O(1)",
+    doc: "Sum all elements in an array: `∑([1, 2, 3])` (alias: `sum`).",
+    snippet: "∑(${1:[1, 2, 3]})"
+  },
+  {
+    label: "∫ (integral / integrate)",
+    filterText: "integral integrate int ∫",
+    detail: "Definite Integral (Simpson) · Time: O(1000), Space: O(1)",
+    doc: "Numeric integral from a to b: `∫((x) => x * x, 0, 3)` (alias: `integrate`).",
+    snippet: "∫((x: float) => ${1:x * x}, ${2:0}, ${3:1})"
+  },
+  {
+    label: "∂ (derivative / deriv)",
+    filterText: "derivative deriv partial ∂",
+    detail: "Derivative · Time: O(1), Space: O(1)",
+    doc: "Numeric derivative at x: `∂((x) => x * x, 3)` (alias: `deriv`).",
+    snippet: "∂((x: float) => ${1:x * x}, ${2:1})"
+  },
+  {
+    label: "√ (sqrt)",
+    filterText: "sqrt root √",
+    detail: "Square Root · Time: O(1), Space: O(1)",
+    doc: "Square root with negative-input guard: `√(16)` (alias: `sqrt`).",
+    snippet: "√(${1:16})"
+  },
+  {
+    label: "dot (vector dot product)",
+    filterText: "dot vector",
+    detail: "Vector Dot Product · Time: O(n), Space: O(1)",
+    doc: "Dot product with dimension check: `dot([1, 2], [3, 4])`.",
+    snippet: "dot(${1:[1, 2]}, ${2:[3, 4]})"
+  },
+  {
+    label: "π (PI)",
+    filterText: "pi π",
+    detail: "Constant 3.14159... · Time: O(1)",
+    doc: "Mathematical constant π (alias: `PI`).",
+    snippet: "π"
   }
 ];
 
@@ -53,6 +95,7 @@ function activate(context) {
           item.label,
           vscode.CompletionItemKind.Function
         );
+        if (item.filterText) completion.filterText = item.filterText;
         completion.detail = item.detail;
         completion.documentation = new vscode.MarkdownString(item.doc);
         completion.insertText = new vscode.SnippetString(item.snippet);

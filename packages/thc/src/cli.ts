@@ -2,10 +2,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import readline from "node:readline";
 import vm from "node:vm";
 import { checkSource } from "./checker.js";
 import { compileSource } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
+import { TH_MATH } from "./math.js";
 import { createSandboxedOs } from "./sandbox.js";
 import { runPython, runRust } from "./adapters.js";
 import { buildKnowledgeGraph } from "./graph.js";
@@ -18,19 +20,18 @@ import {
 } from "./provenance.js";
 
 function printHelp(): void {
-  console.log(`TypeHuman (th) v0.3.0 — Phase 3 Knowledge Graph, Debugger & Provenance CLI
+  console.log(`TypeHuman (th) v0.3.1
 
-Usage:
-  th <file.th>          Compile and execute a .th file (shorthand for \`th run\`)
-  th run <file.th>      Compile and execute a .th file
-  th run --json <f.th>  Execute and emit structured JSON (for Java/PHP/Go/Python/JS SDKs)
-  th debug <file.th>    Run with live trace debugger (bridge timings & OS checks)
-  th check <file.th>    Validate .th syntax rules and print deterministic AST hash
-  th graph <file.th>    Emit a JSON Knowledge Graph (nodes, edges, bridges)
-  th keygen             Generate an Ed25519 human signing key in ~/.typehuman/keys
-  th sign <file.th>     Sign a .th file's AST hash (writes <file.th>.sig)
-  th verify <file.th>   Verify a .th file's human signature against its AST hash
-  th --help             Show this help message
+Core (everyday use):
+  th <file.th>          Run a .th file
+  th check <file.th>    Check syntax rules & complexity
+  th debug <file.th>    Run with Time & Space (memory) trace
+
+Optional tools (stored cleanly in .typehuman/):
+  th graph <file.th>    Print Knowledge Graph JSON
+  th keygen             Create encrypted human key (auto-trusted)
+  th sign <file.th>     Sign file AST with your passphrase
+  th verify <file.th>   Verify human signature
 `);
 }
 
@@ -51,11 +52,72 @@ if (!command || command === "--help" || command === "-h") {
   process.exit(0);
 }
 
+function promptPassphrase(promptText: string): Promise<string> {
+  if (!process.stdin.isTTY) {
+    console.error(
+      "SECURITY_BLOCK: `th keygen` and `th sign` require an interactive human terminal (TTY) + passphrase."
+    );
+    process.exit(1);
+  }
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout
+    });
+    rl.question(promptText, (answer) => {
+      rl.close();
+      resolve(answer);
+    });
+  });
+}
+
+function getSigPath(baseDir: string, targetFile: string): string {
+  const safeName = targetFile.replace(/[^A-Za-z0-9._-]/g, "_");
+  return path.join(baseDir, ".typehuman", "sigs", `${safeName}.sig.json`);
+}
+
+function getTrustedKeysPath(startDir: string): string {
+  let cur = path.resolve(startDir);
+  while (true) {
+    const candidate = path.join(cur, ".typehuman", "trusted.json");
+    if (fs.existsSync(candidate)) return candidate;
+    const parent = path.dirname(cur);
+    if (parent === cur) return path.join(startDir, ".typehuman", "trusted.json");
+    cur = parent;
+  }
+}
+
+function loadTrustedFingerprints(startDir: string): Set<string> | null {
+  const trustedPath = getTrustedKeysPath(startDir);
+  if (!fs.existsSync(trustedPath)) return null;
+  const data = JSON.parse(fs.readFileSync(trustedPath, "utf8")) as {
+    keys?: Array<{ fingerprint: string }>;
+  };
+  return new Set((data.keys ?? []).map((k) => k.fingerprint));
+}
+
+async function main(): Promise<void> {
 if (command === "keygen") {
-  const { privateKeyPath, publicKeyPath } = generateKeyPair();
-  console.log(`Generated Ed25519 keypair:`);
-  console.log(`  Private (keep secret): ${privateKeyPath}`);
-  console.log(`  Public:                ${publicKeyPath}`);
+  const pass = await promptPassphrase("Enter a secret passphrase to encrypt your human key: ");
+  if (pass.length < 6) {
+    console.error("Error: Passphrase must be at least 6 characters.");
+    process.exit(1);
+  }
+  const { privateKeyPath, publicKeyPath, fingerprint } = generateKeyPair(undefined, pass);
+  const baseDir = process.env.INIT_CWD || process.cwd();
+  const trustedPath = getTrustedKeysPath(baseDir);
+  fs.mkdirSync(path.dirname(trustedPath), { recursive: true });
+  const existing = fs.existsSync(trustedPath)
+    ? (JSON.parse(fs.readFileSync(trustedPath, "utf8")) as { keys: Array<{ signer: string; fingerprint: string }> })
+    : { keys: [] };
+  const signer = process.env.USER || os.userInfo().username || "human";
+  if (!existing.keys.some((k) => k.fingerprint === fingerprint)) {
+    existing.keys.push({ signer, fingerprint });
+    fs.writeFileSync(trustedPath, JSON.stringify(existing, null, 2));
+  }
+  console.log(`Human key ready & auto-trusted in .typehuman/trusted.json`);
+  console.log(`  Private (AES-256): ${privateKeyPath}`);
+  console.log(`  Public:            ${publicKeyPath}`);
   process.exit(0);
 }
 
@@ -116,6 +178,7 @@ if (command === "run" || command === "debug") {
       if (jsonFlag) logs.push(line);
       else console.log(...msg);
     },
+    ...TH_MATH,
     dec,
     Decimal,
     os: createSandboxedOs(compiled.check.capabilities, baseDir),
@@ -141,7 +204,14 @@ if (command === "run" || command === "debug") {
     }
   };
   try {
+    const startMem = process.memoryUsage().heapUsed;
+    const startTime = performance.now();
     vm.runInNewContext(compiled.jsCode, runtimeGlobals, { filename: resolved });
+    if (isDebug) {
+      const elapsedMs = (performance.now() - startTime).toFixed(2);
+      const heapDeltaKb = ((process.memoryUsage().heapUsed - startMem) / 1024).toFixed(1);
+      console.log(`[th debug] total time=${elapsedMs}ms · space(heap delta)=${heapDeltaKb}KB`);
+    }
     if (jsonFlag) {
       console.log(
         JSON.stringify({
@@ -187,24 +257,33 @@ if (command === "sign") {
     console.error("No signing key found. Run `th keygen` first.");
     process.exit(1);
   }
+  const pass = await promptPassphrase("Enter passphrase to sign as human: ");
   const signer = process.env.USER || os.userInfo().username || "human";
-  const record = signAstHash(
-    target,
-    result.astHash,
-    signer,
-    fs.readFileSync(privPath, "utf8"),
-    fs.readFileSync(pubPath, "utf8")
-  );
-  const sigPath = `${resolved}.sig`;
+  let record: SignatureRecord;
+  try {
+    record = signAstHash(
+      target,
+      result.astHash,
+      signer,
+      fs.readFileSync(privPath, "utf8"),
+      fs.readFileSync(pubPath, "utf8"),
+      pass
+    );
+  } catch {
+    console.error("Error: Wrong passphrase or invalid private key.");
+    process.exit(1);
+  }
+  const sigPath = getSigPath(baseDir, target);
+  fs.mkdirSync(path.dirname(sigPath), { recursive: true });
   fs.writeFileSync(sigPath, JSON.stringify(record, null, 2));
-  console.log(`Signed ${target} -> ${target}.sig (AST: ${result.astHash.slice(0, 12)}...)`);
+  console.log(`Signed ${target} (stored in .typehuman/sigs/)`);
   process.exit(0);
 }
 
 if (command === "verify") {
-  const sigPath = `${resolved}.sig`;
+  const sigPath = getSigPath(baseDir, target);
   if (!fs.existsSync(sigPath)) {
-    console.error(`AI_UNVERIFIED: Missing signature file ${target}.sig`);
+    console.error(`AI_UNVERIFIED: No human signature found for ${target}.`);
     process.exit(1);
   }
   const result = checkSource(resolved, source);
@@ -212,8 +291,13 @@ if (command === "verify") {
     console.error("File has syntax/rule errors.");
     process.exit(1);
   }
+  const trusted = loadTrustedFingerprints(baseDir);
+  if (!trusted) {
+    console.error("UNVERIFIED: No trusted keys found in .typehuman/trusted.json.");
+    process.exit(1);
+  }
   const record = JSON.parse(fs.readFileSync(sigPath, "utf8")) as SignatureRecord;
-  const check = verifyAstSignature(record, result.astHash);
+  const check = verifyAstSignature(record, result.astHash, trusted);
   if (!check.valid) {
     console.error(`UNVERIFIED: ${check.reason}`);
     process.exit(1);
@@ -225,3 +309,6 @@ if (command === "verify") {
 console.error(`Unknown command: ${command}`);
 printHelp();
 process.exit(1);
+}
+
+void main();

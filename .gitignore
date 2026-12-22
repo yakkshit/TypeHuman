@@ -9,8 +9,10 @@ build/
 target/
 bin/
 .th-cache/
+*.bun-build
 docs/out/
 docs/.next/
+docs/.next-build/
 
 # Logs & OS files
 *.log

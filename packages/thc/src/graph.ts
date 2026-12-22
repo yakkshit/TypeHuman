@@ -58,12 +58,22 @@ export function buildKnowledgeGraph(
     if (ts.isFunctionDeclaration(node) && node.name) {
       const fnName = node.name.text;
       scopeId = `fn:${fnName}`;
+      const { maxLoopDepth, allocatesCollection } = estimateComplexity(node);
+      const timeHint =
+        maxLoopDepth === 0
+          ? "O(1)"
+          : maxLoopDepth === 1
+            ? "O(n)"
+            : `O(n^${maxLoopDepth})`;
+      const spaceHint = allocatesCollection ? "O(n)" : "O(1)";
       nodes.push({
         id: scopeId,
         kind: "function",
         label: fnName,
         meta: {
-          params: node.parameters.map((p) => p.name.getText(sf))
+          params: node.parameters.map((p) => p.name.getText(sf)),
+          estimatedTime: timeHint,
+          estimatedSpace: spaceHint
         }
       });
       edges.push({ from: fileId, to: scopeId, relation: "declares" });
@@ -100,4 +110,31 @@ export function buildKnowledgeGraph(
     nodes,
     edges
   };
+}
+
+function estimateComplexity(fnNode: ts.FunctionDeclaration): {
+  maxLoopDepth: number;
+  allocatesCollection: boolean;
+} {
+  let maxLoopDepth = 0;
+  let allocatesCollection = false;
+
+  function walk(n: ts.Node, depth: number): void {
+    const isLoop =
+      ts.isForStatement(n) ||
+      ts.isForOfStatement(n) ||
+      ts.isForInStatement(n) ||
+      ts.isWhileStatement(n) ||
+      ts.isDoStatement(n);
+    const nextDepth = isLoop ? depth + 1 : depth;
+    if (nextDepth > maxLoopDepth) maxLoopDepth = nextDepth;
+
+    if (ts.isArrayLiteralExpression(n) || ts.isNewExpression(n)) {
+      allocatesCollection = true;
+    }
+    ts.forEachChild(n, (c) => walk(c, nextDepth));
+  }
+
+  walk(fnNode, 0);
+  return { maxLoopDepth, allocatesCollection };
 }

@@ -72,26 +72,15 @@ export function checkSource(fileName: string, sourceText: string): CheckResult {
       const { line, character } = sourceFile.getLineAndCharacterOfPosition(
         node.getStart(sourceFile)
       );
-      if (node.flags & ts.NodeFlags.Const) {
-        diagnostics.push({
-          line: line + 1,
-          column: character + 1,
-          code: "TH003",
-          message: "Avoid 'const'. The compiler infers immutability automatically."
-        });
-      } else if (node.flags & ts.NodeFlags.Let) {
-        diagnostics.push({
-          line: line + 1,
-          column: character + 1,
-          code: "TH002",
-          message: "Avoid 'let'. In TypeHuman (.th), assign variables directly (e.g., x = 10)."
-        });
-      } else {
+      if (
+        !(node.flags & ts.NodeFlags.Const) &&
+        !(node.flags & ts.NodeFlags.Let)
+      ) {
         diagnostics.push({
           line: line + 1,
           column: character + 1,
           code: "TH001",
-          message: "Avoid 'var'. In TypeHuman (.th), assign variables directly (e.g., x = 10)."
+          message: "Avoid 'var'. Use direct assignment (x = 10) or let/const."
         });
       }
     }

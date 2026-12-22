@@ -7,14 +7,32 @@ on:
     branches: [main]
 
 jobs:
-  test-thc:
+  test-compiler-and-python:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun test
-      - run: bun run th check examples/hello.th
+      - run: bun run compile
+      - run: ./bin/th check examples/hello.th
+      - run: ./bin/th examples/hello.th
+      - run: ./bin/th examples/phase2_polyglot.th
+      - run: python3 packages/py-typehuman/tests/test_typehuman.py
+
+  check-docs-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install and build Next.js docs
+        working-directory: docs
+        run: bun install && bun run build

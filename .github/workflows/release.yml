@@ -1,0 +1,30 @@
+name: Release Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            target: th-macos-arm64
+          - os: ubuntu-latest
+            target: th-linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun build packages/thc/src/cli.ts --compile --outfile ${{ matrix.target }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.target }}

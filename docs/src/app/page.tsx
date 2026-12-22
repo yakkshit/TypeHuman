@@ -1,88 +1,356 @@
 import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  Cpu,
+  Gauge,
+  Laptop,
+  Lock,
+  Network,
+  ShieldCheck,
+  Sparkles,
+  Terminal
+} from "lucide-react";
+import { HeroTerminal } from "@/components/HeroTerminal";
+import { ArchitectureGraph } from "@/components/ArchitectureGraph";
+import { ScrollArea } from "@/components/ScrollArea";
+import { MotionReveal } from "@/components/MotionReveal";
+
+const FEATURES = [
+  {
+    icon: Sparkles,
+    title: "Zero Legacy Traps",
+    desc: "No var/let/const splits, no == vs ===, no null vs undefined, and no silent type coercion. Write x = 10; the compiler infers immutability."
+  },
+  {
+    icon: Cpu,
+    title: "Polyglot Adapters",
+    desc: "Orchestrate Rust (native speed), Python (ML), Go, and TypeScript from one .th file—plus --json output for Java, PHP, and Go SDKs."
+  },
+  {
+    icon: Gauge,
+    title: "Time & Space Complexity",
+    desc: "Static loop & allocation analysis in th graph plus live heap delta and millisecond timings in th debug."
+  },
+  {
+    icon: Lock,
+    title: "OS Capability Sandbox",
+    desc: "Every file starts locked down. Sensitive filesystem, network, and exec access must be explicitly declared in allow { ... }."
+  },
+  {
+    icon: ShieldCheck,
+    title: "Unforgeable Provenance",
+    desc: "AES-256 encrypted human keys + Ed25519 AST-hash signatures stored cleanly in .typehuman/ so AI cannot spoof human verification."
+  },
+  {
+    icon: Network,
+    title: "Deterministic Knowledge Graph",
+    desc: "Every build emits a machine-readable graph of functions, permissions, and bridges so neither humans nor AI lose context."
+  }
+];
+
+const COMPARISON_ROWS = [
+  {
+    feature: "Variable Declaration",
+    th: "x = 10 (auto const/mut)",
+    ts: "var / let / const confusion",
+    py: "x = 10 (no compile check)",
+    rust: "let / let mut + lifetimes"
+  },
+  {
+    feature: "Default Math (0.1 + 0.2)",
+    th: "Exact decimal (0.3)",
+    ts: "0.30000000000000004",
+    py: "0.30000000000000004",
+    rust: "0.30000000000000004"
+  },
+  {
+    feature: "Equality Check",
+    th: "== always strict",
+    ts: "== vs === traps",
+    py: "== (dynamic)",
+    rust: "== (strict)"
+  },
+  {
+    feature: "Empty Value",
+    th: "none (compiler-checked)",
+    ts: "null AND undefined",
+    py: "None (runtime crash)",
+    rust: "Option<T>"
+  },
+  {
+    feature: "Python ML + Rust Speed",
+    th: "Built-in (py.run / rust.run)",
+    ts: "Manual FFI / microservices",
+    py: "Slow loops / GIL / C++ build",
+    rust: "No native PyTorch ecosystem"
+  },
+  {
+    feature: "OS Security & AI Provenance",
+    th: "allow { ... } + th sign",
+    ts: "Full OS access by default",
+    py: "Full OS access by default",
+    rust: "Full OS access by default"
+  }
+];
 
 export default function HomePage() {
   return (
     <main>
-      <span className="badge">v0.3.0 · Open Source (MIT)</span>
-      <h1>TypeHuman (.th)</h1>
-      <p className="lead">
-        A deterministic, high-level polyglot orchestration language built on top
-        of TypeScript — bridging Human intent, AI generation, and OS execution.
-      </p>
-      <p>
-        <Link href="/playground" style={{ color: "var(--accent)" }}>
-          Open Interactive .th Playground →
-        </Link>
-      </p>
+      {/* Hero Section */}
+      <section className="relative overflow-hidden border-b border-border">
+        <div className="pointer-events-none absolute inset-0 bg-grid-subtle opacity-40 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-24">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              v0.3.1 · Open Source (MIT)
+            </div>
+            <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
+              Write once in <span className="font-mono">.th</span>.
+              <br />
+              Verify who wrote it.
+            </h1>
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              TypeHuman is a deterministic, high-level orchestration language
+              built for clarity and production speed—combining common-sense
+              syntax, exact math, Python ML + Rust performance, and
+              cryptographic human provenance.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/doc"
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <BookOpen className="h-4 w-4" />
+                Learn Step-by-Step
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/playground"
+                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium text-card-foreground transition-colors hover:bg-accent"
+              >
+                Open Playground
+              </Link>
+            </div>
+          </div>
 
-      <div className="grid">
-        <div className="card">
-          <h3>Zero Legacy Traps</h3>
-          <p>
-            No <code>var</code>/<code>let</code>/<code>const</code> confusion,
-            no <code>==</code> vs <code>===</code>, no <code>null</code> vs{" "}
-            <code>undefined</code>, and no silent type coercion.
+          <div className="lg:col-span-6">
+            <HeroTerminal />
+          </div>
+        </div>
+      </section>
+
+      {/* Why .th over TypeScript / Python / Rust */}
+      <section id="why-th" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <div className="mb-10 max-w-2xl space-y-3">
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            Why TypeHuman (.th)
+          </p>
+          <h2 className="text-3xl font-semibold tracking-tight text-foreground">
+            Why choose .th over TypeScript, Python, or Rust?
+          </h2>
+          <p className="text-muted-foreground">
+            TypeScript carries 25 years of JavaScript quirks. Python is slow and
+            unsafe for OS automation. Rust has a steep learning curve.{" "}
+            <strong className="text-foreground">.th</strong> keeps the best
+            parts and removes the traps.
           </p>
         </div>
-        <div className="card">
-          <h3>Polyglot Adapters</h3>
-          <p>
-            Orchestrate <strong>Rust</strong> (speed &amp; OS),{" "}
-            <strong>Python</strong> (ML via Arrow IPC), <strong>Go</strong>{" "}
-            (services), and <strong>TypeScript</strong> from one <code>.th</code>{" "}
-            file.
+
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <ScrollArea maxHeight="max-h-[480px]">
+            <table className="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/50 text-muted-foreground">
+                  <th className="px-4 py-3 font-medium">Capability</th>
+                  <th className="px-4 py-3 font-mono font-semibold text-foreground">
+                    TypeHuman (.th)
+                  </th>
+                  <th className="px-4 py-3 font-medium">TypeScript</th>
+                  <th className="px-4 py-3 font-medium">Python</th>
+                  <th className="px-4 py-3 font-medium">Rust</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.feature} className="hover:bg-muted/20">
+                    <td className="px-4 py-3 font-medium text-foreground">
+                      {row.feature}
+                    </td>
+                    <td className="px-4 py-3 font-mono font-medium text-foreground">
+                      {row.th}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{row.ts}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{row.py}</td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {row.rust}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollArea>
+        </div>
+      </section>
+
+      {/* Bento Architecture */}
+      <section
+        id="architecture"
+        className="border-t border-border mx-auto max-w-6xl px-4 py-20 sm:px-6"
+      >
+        <div className="mb-12 max-w-2xl space-y-3">
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            Architecture
+          </p>
+          <h2 className="text-3xl font-semibold tracking-tight text-foreground">
+            Built to eliminate context loss.
+          </h2>
+          <p className="text-muted-foreground">
+            Shift cognitive load from human memory into a deterministic compiler,
+            sandboxed runtime, and editor-first complexity hints.
           </p>
         </div>
-        <div className="card">
-          <h3>Unforgeable Provenance</h3>
-          <p>
-            <code>th sign</code> binds hardware/SSH keys to the normalized{" "}
-            <strong>AST hash</strong> so AI cannot spoof human verification.
-          </p>
+
+        <MotionReveal>
+          <ArchitectureGraph />
+        </MotionReveal>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f) => {
+            const Icon = f.icon;
+            return (
+              <div
+                key={f.title}
+                className="group rounded-xl border border-border bg-card p-6 transition-colors hover:bg-accent/40"
+              >
+                <div className="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground">
+                  <Icon className="h-4 w-4" />
+                </div>
+                <h3 className="mb-2 text-base font-semibold text-card-foreground">
+                  {f.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {f.desc}
+                </p>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      <h2>Quick Start</h2>
-      <pre>
-        <code>{`git clone https://github.com/yakkshit/TypeHuman.git
-cd TypeHuman
-bun install
-bun run th check examples/hello.th`}</code>
-      </pre>
+      {/* IDE & Desktop App (macOS + Linux) */}
+      <section id="ide" className="border-y border-border bg-muted/30 py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mb-10 max-w-2xl space-y-3">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              TypeHuman IDE &amp; CLI
+            </p>
+            <h2 className="text-3xl font-semibold tracking-tight text-foreground">
+              Smooth install for macOS &amp; Linux.
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              The TypeHuman Desktop IDE (with built-in Time/Space complexity
+              suggestor, Knowledge Graph viewer, and 1-click{" "}
+              <code>th sign</code>) ships natively for macOS and Linux.
+            </p>
+          </div>
 
-      <h2>Example (.th)</h2>
-      <pre>
-        <code>{`function momentum(mass: number, velocity: number): number {
-  return mass * velocity;
-}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-semibold text-card-foreground">
+                  <Laptop className="h-4 w-4" />
+                  macOS (Apple Silicon &amp; Intel)
+                </div>
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  .dmg / Homebrew
+                </span>
+              </div>
+              <ScrollArea maxHeight="max-h-40">
+                <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
+                  <code>{`# Install CLI + TypeHuman IDE on macOS
+brew install yakkshit/tap/typehuman
+# Or build locally from source:
+bun install && bun run compile
+sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th`}</code>
+                </pre>
+              </ScrollArea>
+            </div>
 
-function isZero(value: number): boolean {
-  return value == 0;
-}`}</code>
-      </pre>
+            <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-semibold text-card-foreground">
+                  <Terminal className="h-4 w-4" />
+                  Linux (x64 &amp; ARM64)
+                </div>
+                <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  .AppImage / .deb
+                </span>
+              </div>
+              <ScrollArea maxHeight="max-h-40">
+                <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
+                  <code>{`# Install CLI + TypeHuman IDE on Linux
+curl -fsSL https://typehuman.dev/install.sh | sh
+# Or build locally from source:
+bun install && bun run compile
+sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th`}</code>
+                </pre>
+              </ScrollArea>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <h2>Roadmap</h2>
-      <ul>
-        <li>
-          <strong>Phase 1:</strong> Core <code>.th</code> checker, AST hashing,
-          and CLI (<code>thc</code>).
-        </li>
-        <li>
-          <strong>Phase 2:</strong> Rust (<code>napi-rs</code>) &amp; Python ML
-          (<code>uv</code> + Apache Arrow) adapters, exact{" "}
-          <code>decimal</code> math, and <code>allow &#123; ... &#125;</code>{" "}
-          OS sandbox.
-        </li>
-        <li>
-          <strong>Phase 3:</strong> Built-in Knowledge Graph (<code>th graph</code>
-          ), Trace Debugger (<code>th debug</code>), and Smart LSP with
-          Time/Space complexity hints.
-        </li>
-        <li>
-          <strong>Phase 4:</strong> Interactive browser playground and Go
-          adapter.
-        </li>
-      </ul>
+      {/* Quickstart */}
+      <section id="quickstart" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-2">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              Global Ecosystem
+            </p>
+            <h2 className="text-3xl font-semibold tracking-tight text-foreground">
+              One core binary. Every language.
+            </h2>
+          </div>
+          <Link
+            href="/doc"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-4"
+          >
+            Read the full step-by-step documentation
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-border bg-card p-6">
+            <h3 className="mb-3 font-mono text-sm font-semibold text-card-foreground">
+              JavaScript / TypeScript (npx)
+            </h3>
+            <ScrollArea maxHeight="max-h-36">
+              <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
+                <code>{`npx @typehuman/thc examples/hello.th
+npx @typehuman/thc debug examples/phase2_polyglot.th`}</code>
+              </pre>
+            </ScrollArea>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-6">
+            <h3 className="mb-3 font-mono text-sm font-semibold text-card-foreground">
+              Python (pip) &amp; Java / PHP / Go (--json)
+            </h3>
+            <ScrollArea maxHeight="max-h-36">
+              <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
+                <code>{`# Python (pip install typehuman)
+import typehuman
+print(typehuman.run("examples/hello.th"))
+
+# Java / PHP / Go / Rust
+th run --json examples/hello.th`}</code>
+              </pre>
+            </ScrollArea>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

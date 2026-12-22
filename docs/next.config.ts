@@ -1,13 +1,17 @@
+import path from "node:path";
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-const nextConfig: NextConfig = {
-  output: "export",
-  basePath,
-  images: {
-    unoptimized: true
-  }
-};
-
-export default nextConfig;
+export default function nextConfig(phase: string): NextConfig {
+  return {
+    output: "export",
+    basePath,
+    distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next" : ".next-build",
+    outputFileTracingRoot: path.join(__dirname),
+    images: {
+      unoptimized: true
+    }
+  };
+}

@@ -7,6 +7,7 @@ import vm from "node:vm";
 import { checkSource } from "../src/checker.js";
 import { compileSource } from "../src/compiler.js";
 import { dec } from "../src/decimal.js";
+import { TH_MATH } from "../src/math.js";
 import { createSandboxedOs, CapabilityError } from "../src/sandbox.js";
 import { buildKnowledgeGraph } from "../src/graph.js";
 import { generateKeyPair, signAstHash, verifyAstSignature } from "../src/provenance.js";
@@ -24,7 +25,7 @@ function add(a: number, b: number): number {
     assert.equal(result.astHash.length, 64);
   });
 
-  it("rejects var, let, const, ===, null, and any", () => {
+  it("rejects var, ===, null, and any while allowing let/const for existing TS code", () => {
     const code = `
 var a = 1;
 let b = 2;
@@ -37,8 +38,8 @@ function bad(x: any): boolean {
     assert.equal(result.ok, false);
     const codes = result.diagnostics.map((d) => d.code);
     assert.ok(codes.includes("TH001"));
-    assert.ok(codes.includes("TH002"));
-    assert.ok(codes.includes("TH003"));
+    assert.ok(!codes.includes("TH002"));
+    assert.ok(!codes.includes("TH003"));
     assert.ok(codes.includes("TH004"));
     assert.ok(codes.includes("TH006"));
     assert.ok(codes.includes("TH007"));
@@ -68,20 +69,46 @@ empty = none;
 });
 
 describe("TypeHuman cryptographic provenance", () => {
-  it("signs an AST hash and detects any code tampering", () => {
+  it("encrypts private key, rejects wrong passphrase, and blocks untrusted keys", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "th-keys-"));
-    const { privateKeyPath, publicKeyPath } = generateKeyPair(tmpDir);
+    const { privateKeyPath, publicKeyPath, fingerprint } = generateKeyPair(
+      tmpDir,
+      "human-secret-123"
+    );
     const priv = fs.readFileSync(privateKeyPath, "utf8");
     const pub = fs.readFileSync(publicKeyPath, "utf8");
 
     const original = checkSource("app.th", "x = 10;\n");
-    const record = signAstHash("app.th", original.astHash, "yakkshit", priv, pub);
 
-    const okCheck = verifyAstSignature(record, original.astHash);
+    // Wrong passphrase must fail
+    assert.throws(() =>
+      signAstHash("app.th", original.astHash, "yakkshit", priv, pub, "wrong-pass")
+    );
+
+    const record = signAstHash(
+      "app.th",
+      original.astHash,
+      "yakkshit",
+      priv,
+      pub,
+      "human-secret-123"
+    );
+
+    const trusted = new Set([fingerprint]);
+    const okCheck = verifyAstSignature(record, original.astHash, trusted);
     assert.equal(okCheck.valid, true);
 
+    // AI-generated throwaway key not in TRUSTED_KEYS.json must be rejected
+    const rogueCheck = verifyAstSignature(
+      record,
+      original.astHash,
+      new Set(["0000deadbeef"])
+    );
+    assert.equal(rogueCheck.valid, false);
+    assert.ok(rogueCheck.reason.includes("UNTRUSTED_KEY"));
+
     const tampered = checkSource("app.th", "x = 11;\n");
-    const failCheck = verifyAstSignature(record, tampered.astHash);
+    const failCheck = verifyAstSignature(record, tampered.astHash, trusted);
     assert.equal(failCheck.valid, false);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -119,6 +146,37 @@ total
     );
     assert.notEqual(escalated.astHash, compiled.check.astHash);
   });
+
+  it("supports Unicode math symbols (π, ∑, ∫, ∂, √, dot) without corrupting strings", () => {
+    const code = `
+fn circumference(r: float) -> float {
+  return 2 * π * r
+}
+label = "π stays untouched in strings"
+ok = (3 ≠ 4) && (3 ≤ 3) && (5 ≥ 4)
+total = ∑([1, 2, 3, 4])
+area = ∫((x: float) => x * x, 0, 3)
+slope = ∂((x: float) => x * x, 3)
+root = √(16)
+v = dot([1, 2], [3, 4]);
+[circumference(1), label, ok, total, Math.round(area), Math.round(slope), root, v];
+`;
+    const compiled = compileSource("symbols.th", code);
+    assert.equal(compiled.check.ok, true);
+    const out = vm.runInNewContext(compiled.jsCode, { Math, ...TH_MATH }) as unknown[];
+    assert.equal(Math.round((out[0] as number) * 100) / 100, 6.28);
+    assert.equal(out[1], "π stays untouched in strings");
+    assert.equal(out[2], true);
+    assert.equal(out[3], 10);
+    assert.equal(out[4], 9);
+    assert.equal(out[5], 6);
+    assert.equal(out[6], 4);
+    assert.equal(out[7], 11);
+
+    // Edge cases: negative sqrt & vector dimension mismatch must fail loudly
+    assert.throws(() => TH_MATH.sqrt(-1), RangeError);
+    assert.throws(() => TH_MATH.dot([1, 2], [1, 2, 3]), RangeError);
+  });
 });
 
 describe("TypeHuman Phase 2 decimal & OS sandbox", () => {
@@ -147,7 +205,10 @@ fn score(x: float) -> float {
 `;
     const graph = buildKnowledgeGraph("score.th", code);
     assert.equal(graph.ok, true);
-    assert.ok(graph.nodes.some((n) => n.kind === "function" && n.label === "score"));
+    const fnNode = graph.nodes.find((n) => n.kind === "function" && n.label === "score");
+    assert.ok(fnNode);
+    assert.equal(fnNode.meta?.estimatedTime, "O(1)");
+    assert.equal(fnNode.meta?.estimatedSpace, "O(1)");
     assert.ok(graph.nodes.some((n) => n.kind === "bridge" && n.label === "py.run"));
     assert.ok(graph.edges.some((e) => e.from === "fn:score" && e.to === "bridge:py.run"));
   });

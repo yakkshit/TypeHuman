@@ -16,6 +16,31 @@ const DEFAULT_CAPABILITIES: CapabilityManifest = {
 };
 
 /**
+ * Masks string literals and comments so math symbol & keyword rewrites
+ * never corrupt user strings (e.g. `print("π ≈ 3.14")`) or comments.
+ */
+function maskStringsAndComments(source: string): {
+  masked: string;
+  restore: (text: string) => string;
+} {
+  const saved: string[] = [];
+  const tokenRegex =
+    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
+
+  const masked = source.replace(tokenRegex, (match) => {
+    const idx = saved.length;
+    saved.push(match);
+    return `__TH_LIT_${idx}__`;
+  });
+
+  return {
+    masked,
+    restore: (text: string) =>
+      text.replace(/__TH_LIT_(\d+)__/g, (_m, i) => saved[Number(i)] ?? "")
+  };
+}
+
+/**
  * Normalizes TypeHuman (.th) syntax into a TypeScript-parseable form while
  * extracting the `allow { ... }` capability manifest.
  */
@@ -24,7 +49,7 @@ export function preprocessThSource(source: string): PreprocessResult {
 
   // Extract `allow { ... }` block if present
   const allowRegex = /^\s*allow\s*\{([^}]*)\}\s*;?/gm;
-  let tsLike = source.replace(allowRegex, (_match, body: string) => {
+  const withoutAllow = source.replace(allowRegex, (_match, body: string) => {
     const entries = body
       .split(",")
       .map((s) => s.trim())
@@ -46,6 +71,21 @@ export function preprocessThSource(source: string): PreprocessResult {
     return "";
   });
 
+  const { masked, restore } = maskStringsAndComments(withoutAllow);
+
+  // Normalize Unicode math & comparison symbols safely outside strings/comments
+  let tsLike = masked
+    .replace(/≠/g, "!=")
+    .replace(/≤/g, "<=")
+    .replace(/≥/g, ">=")
+    .replace(/∑\s*\(/g, "sum(")
+    .replace(/∫\s*\(/g, "integrate(")
+    .replace(/∂\s*\(/g, "deriv(")
+    .replace(/√\s*\(/g, "sqrt(")
+    .replace(/(?<![A-Za-z0-9_])π(?![A-Za-z0-9_])/g, "PI")
+    .replace(/(?<![A-Za-z0-9_])τ(?![A-Za-z0-9_])/g, "TAU")
+    .replace(/(?<![A-Za-z0-9_])∞(?![A-Za-z0-9_])/g, "INF");
+
   // Transform `fn name(params) -> RetType {` into `function name(params): RetType {`
   tsLike = tsLike.replace(
     /\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*->\s*([A-Za-z_][A-Za-z0-9_]*)\s*\{/g,
@@ -60,7 +100,7 @@ export function preprocessThSource(source: string): PreprocessResult {
       `function ${name}(${mapTypeNames(params)}) {`
   );
 
-  return { tsLikeSource: tsLike, capabilities };
+  return { tsLikeSource: restore(tsLike), capabilities };
 }
 
 function mapSingleType(t: string): string {
