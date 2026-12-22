@@ -310,4 +310,29 @@ test "double works" {
     assert.equal(vm.runInNewContext(compiled.jsCode, {}), 12);
     fs.rmSync(tmpProj, { recursive: true, force: true });
   });
+
+  it("isolates namespaced imports (`use a from pkg`) and rejects duplicate aliases", () => {
+    const tmpProj = fs.mkdtempSync(path.join(os.tmpdir(), "th-ns-"));
+    const pkgA = path.join(tmpProj, "node_modules", "pkg-a");
+    const pkgB = path.join(tmpProj, "node_modules", "pkg-b");
+    fs.mkdirSync(pkgA, { recursive: true });
+    fs.mkdirSync(pkgB, { recursive: true });
+    fs.writeFileSync(path.join(pkgA, "index.th"), "fn helper() -> int {\n  return 10\n}\n");
+    fs.writeFileSync(path.join(pkgB, "index.th"), "fn helper() -> int {\n  return 20\n}\n");
+
+    const mainPath = path.join(tmpProj, "main.th");
+    const mainSrc = `use a from "pkg-a"\nuse b from "pkg-b"\nout = a.helper() + b.helper();\nout;\n`;
+    fs.writeFileSync(mainPath, mainSrc);
+
+    const compiled = compileSource(mainPath, mainSrc);
+    assert.equal(compiled.check.ok, true);
+    assert.equal(vm.runInNewContext(compiled.jsCode, {}), 30);
+
+    // Duplicate alias must fail loudly
+    assert.throws(
+      () => compileSource(mainPath, `use a from "pkg-a"\nuse a from "pkg-b"\n`),
+      /Duplicate import alias "a"/
+    );
+    fs.rmSync(tmpProj, { recursive: true, force: true });
+  });
 });

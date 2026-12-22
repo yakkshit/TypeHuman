@@ -91,16 +91,56 @@ function resolvePackageEntry(baseDir: string, pkgName: string): string | null {
 }
 
 /**
- * Resolves `use "./file.th"` (relative) or `use "pkg-name"` (npm/node_modules)
- * module imports while preventing circular loops.
+ * Resolves both namespaced (`use math from "pkg"`) and bare (`use "./file.th"`)
+ * module imports, isolating namespaced modules so identical function names
+ * across packages never collide.
  */
 function resolveUseImports(
   source: string,
   baseDir?: string,
-  visited = new Set<string>()
+  visited = new Set<string>(),
+  seenAliases = new Set<string>()
 ): string {
   if (!baseDir) return source;
-  return source.replace(
+
+  // 1. Namespaced imports: `use alias from "pkg-or-path"`
+  let result = source.replace(
+    /^\s*use\s+([A-Za-z_][A-Za-z0-9_]*)\s+from\s+["']([^"']+)["']\s*;?\s*$/gm,
+    (_m, alias: string, spec: string) => {
+      if (seenAliases.has(alias)) {
+        throw new Error(`Duplicate import alias "${alias}". Choose a unique alias.`);
+      }
+      seenAliases.add(alias);
+
+      const target = spec.endsWith(".th") || spec.startsWith(".")
+        ? path.resolve(baseDir, spec)
+        : resolvePackageEntry(baseDir, spec);
+
+      if (!target || !fs.existsSync(target)) {
+        throw new Error(`Imported .th module not found: ${spec}`);
+      }
+      if (visited.has(target)) {
+        throw new Error(`Circular .th import detected: ${spec}`);
+      }
+      visited.add(target);
+      const child = fs.readFileSync(target, "utf8");
+      const stripped = child.replace(/^\s*allow\s*\{[\s\S]*?\}\s*;?/gm, "");
+      const resolvedChild = resolveUseImports(
+        stripped,
+        path.dirname(target),
+        new Set(visited),
+        new Set()
+      );
+      const exportedFns = Array.from(
+        resolvedChild.matchAll(/\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)
+      ).map((m) => m[1]);
+      const uniqueExports = Array.from(new Set(exportedFns));
+      return `const ${alias} = (() => {\n${resolvedChild}\nreturn { ${uniqueExports.join(", ")} };\n})();`;
+    }
+  );
+
+  // 2. Bare imports: `use "./file.th"` or `use "pkg-name"`
+  result = result.replace(
     /^\s*use\s+["']([^"']+)["']\s*;?\s*$/gm,
     (_m, spec: string) => {
       const target = spec.endsWith(".th") || spec.startsWith(".")
@@ -116,9 +156,11 @@ function resolveUseImports(
       visited.add(target);
       const child = fs.readFileSync(target, "utf8");
       const stripped = child.replace(/^\s*allow\s*\{[\s\S]*?\}\s*;?/gm, "");
-      return resolveUseImports(stripped, path.dirname(target), visited);
+      return resolveUseImports(stripped, path.dirname(target), visited, seenAliases);
     }
   );
+
+  return result;
 }
 
 /**
