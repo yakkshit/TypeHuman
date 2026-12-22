@@ -272,7 +272,8 @@ export default function HomePage() {
                   <code>{`# Recommended (zero Gatekeeper warnings):
 npm install -g typehuman
 # Or run instantly without installing:
-npx typehuman examples/hello.th`}</code>
+npx typehuman examples/hello.th
+# Unsigned .dmg also on GitHub Releases (verify .sha256)`}</code>
                 </pre>
               </ScrollArea>
             </div>
