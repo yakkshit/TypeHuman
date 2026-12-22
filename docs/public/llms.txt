@@ -1,7 +1,7 @@
 # TypeHuman (.th) — LLM & Agent Specification
 
 > Developed by CedzLabs · Maintained by Yakkshit
-> Website: https://yakkshit.github.io/TypeHuman
+> Website: https://typehuman.cedzlabs.com
 > Repo: https://github.com/yakkshit/TypeHuman
 
 ## Overview

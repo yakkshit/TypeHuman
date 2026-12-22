@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://yakkshit.github.io/TypeHuman"),
+  metadataBase: new URL("https://typehuman.cedzlabs.com"),
   title: {
     default: "TypeHuman (.th) — Deterministic Polyglot Language",
     template: "%s · TypeHuman (.th)"
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
     title: "TypeHuman (.th) — Deterministic Polyglot Language",
     description:
       "Write once in .th, orchestrate Python ML + Rust + Go, and verify human provenance.",
-    url: "https://yakkshit.github.io/TypeHuman",
+    url: "https://typehuman.cedzlabs.com",
     siteName: "TypeHuman",
     type: "website"
   },
@@ -52,6 +53,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark scroll-smooth">
       <body className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+        <AnnouncementBar />
         <Navbar />
         {children}
         <footer className="border-t border-border py-12 text-xs text-muted-foreground">

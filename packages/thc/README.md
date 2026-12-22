@@ -6,7 +6,7 @@
 
 The core compiler, AST-hash provenance signer, Knowledge Graph generator, and polyglot runner for **TypeHuman (`.th`)**.
 
-- **Docs & Playground:** https://yakkshit.github.io/TypeHuman
+- **Docs & Playground:** https://typehuman.cedzlabs.com
 - **GitHub:** https://github.com/yakkshit/TypeHuman
 - **Python (`pip`):** https://pypi.org/project/typehuman/
 

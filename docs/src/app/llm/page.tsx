@@ -43,7 +43,7 @@ export default function LlmPage() {
         <p className="text-sm text-muted-foreground">
           Point any AI model or coding agent to{" "}
           <a
-            href="/TypeHuman/llms.txt"
+            href="/llms.txt"
             className="font-mono text-foreground underline underline-offset-4"
           >
             /llms.txt
@@ -59,7 +59,7 @@ export default function LlmPage() {
             llms.txt summary
           </span>
           <a
-            href="/TypeHuman/llms.txt"
+            href="/llms.txt"
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-mono text-foreground hover:bg-accent"
           >
             <Copy className="h-3 w-3" />

@@ -5,7 +5,7 @@
 
 Python integration for **TypeHuman (`.th`)** — run, validate, and inspect `.th` files directly from Python.
 
-- **Docs & Playground:** https://yakkshit.github.io/TypeHuman
+- **Docs & Playground:** https://typehuman.cedzlabs.com
 - **GitHub:** https://github.com/yakkshit/TypeHuman
 - **CLI / npm:** https://www.npmjs.com/package/typehuman
 

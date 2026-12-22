@@ -30,7 +30,7 @@ jobs:
       - name: Build static Next.js docs
         working-directory: docs
         env:
-          NEXT_PUBLIC_BASE_PATH: /TypeHuman
+          NEXT_PUBLIC_BASE_PATH: ""
         run: bun run build
       - uses: actions/upload-pages-artifact@v3
         with:

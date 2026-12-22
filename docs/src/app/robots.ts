@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/"
     },
-    sitemap: "https://yakkshit.github.io/TypeHuman/sitemap.xml"
+    sitemap: "https://typehuman.cedzlabs.com/sitemap.xml"
   };
 }
