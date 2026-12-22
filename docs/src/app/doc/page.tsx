@@ -170,12 +170,16 @@ print(pyVal, rustVal, goVal)`,
     step: "Step 11",
     title: "Use .th Inside Existing Next.js, Rust & Backend Apps",
     summary:
-      "Two clear directions: Outbound (`.th` calling `py.run`, `rust.run`, `go.run`) and Inbound (existing apps calling `.th` via `th build --target=ts`, `pip`, `rust-typehuman`, or `th run --json`).",
+      "Two clear directions: Outbound (`.th` calling `py.run`, `rust.run`, `go.run`, `php.run`) and Inbound (existing apps calling `.th` via `th build --target=ts`, `pip`, `rust-typehuman`, or `th run --json`). Use `use alias from \"pkg\"` to prevent symbol conflicts.",
     code: `# 1. Next.js / React / Vite: compile .th into an importable .ts module
 th build logic.th --target=ts
 # -> imports cleanly: import { momentum } from "./logic.th";
 
-# 2. Check environment & explain any file safely before running
+# 2. Namespaced .th library imports (zero symbol collisions)
+# use math from "my-th-math"
+# print(math.triple(4))
+
+# 3. Check environment & explain any file safely before running
 th doctor
 th explain examples/hello.th`,
     note: "Use `th build --target=ts` for Next.js Server Actions/API routes, and `rust-typehuman` / `py-typehuman` / `go-typehuman` for backend services."

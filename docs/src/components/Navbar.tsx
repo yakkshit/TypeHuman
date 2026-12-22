@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Moon, Sun, Terminal, ArrowUpRight } from "lucide-react";
+import { Moon, Sun, Terminal, ArrowUpRight, Heart } from "lucide-react";
 import { ShareWithAgent } from "@/components/ShareWithAgent";
 
 export function Navbar() {
@@ -58,6 +58,15 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <a
+            href="https://www.cedzlabs.com/open-source"
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-card-foreground transition-colors hover:bg-accent lg:inline-flex"
+          >
+            <Heart className="h-3.5 w-3.5" />
+            Sponsor
+          </a>
           <ShareWithAgent />
           <Link
             href="/playground"

@@ -81,6 +81,7 @@ export default function RootLayout({
                 <li><a href="https://github.com/yakkshit/TypeHuman/blob/main/doc.md" target="_blank" rel="noreferrer" className="hover:text-foreground">Project Charter (doc.md)</a></li>
                 <li><a href="https://github.com/yakkshit/TypeHuman/blob/main/SECURITY.md" target="_blank" rel="noreferrer" className="hover:text-foreground">Security Policy</a></li>
                 <li><a href="https://github.com/yakkshit/TypeHuman/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noreferrer" className="hover:text-foreground">Code of Conduct</a></li>
+                <li><a href="https://www.cedzlabs.com/open-source" target="_blank" rel="noreferrer" className="font-medium text-foreground hover:opacity-80">Donate / Sponsor Open Source</a></li>
                 <li><a href="https://github.com/yakkshit/TypeHuman/issues" target="_blank" rel="noreferrer" className="hover:text-foreground">GitHub Issues</a></li>
               </ul>
             </div>

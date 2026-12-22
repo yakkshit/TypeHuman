@@ -4,6 +4,7 @@ import {
   BookOpen,
   Cpu,
   Gauge,
+  Heart,
   Laptop,
   Lock,
   Network,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { HeroTerminal } from "@/components/HeroTerminal";
 import { ArchitectureGraph } from "@/components/ArchitectureGraph";
+import { MigrationVectorGraph } from "@/components/MigrationVectorGraph";
 import { ScrollArea } from "@/components/ScrollArea";
 import { MotionReveal } from "@/components/MotionReveal";
 
@@ -107,15 +109,14 @@ export default function HomePage() {
               v0.6.1 · Open Source (MIT)
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
-              Write once in <span className="font-mono">.th</span>.
+              Say no to 5 languages.
               <br />
-              Verify who wrote it.
+              Write once in <span className="font-mono">.th</span>.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              TypeHuman is a deterministic, high-level orchestration language
-              built for clarity and production speed—combining common-sense
-              syntax, exact math, Python ML + Rust performance, and
-              cryptographic human provenance.
+              One human-friendly language that runs Python ML, Rust speed, Go,
+              and PHP under the hood—with exact math, zero dependency conflicts,
+              and cryptographic human provenance.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
@@ -157,6 +158,10 @@ export default function HomePage() {
             parts and removes the traps.
           </p>
         </div>
+
+        <MotionReveal>
+          <MigrationVectorGraph />
+        </MotionReveal>
 
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           <ScrollArea maxHeight="max-h-[480px]">
@@ -426,6 +431,29 @@ th run --json examples/hello.th`}</code>
               </div>
             </a>
           ))}
+        </div>
+
+        {/* Sponsor / Donate Banner */}
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-sm font-semibold text-card-foreground">
+              <Heart className="h-4 w-4" />
+              Support TypeHuman Open Source
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Donations fund compiler development, security audits, and free
+              open-source tooling maintained by CedzLabs &amp; Yakkshit.
+            </p>
+          </div>
+          <a
+            href="https://www.cedzlabs.com/open-source"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex shrink-0 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Donate at CedzLabs
+            <ArrowRight className="h-4 w-4" />
+          </a>
         </div>
       </section>
     </main>
