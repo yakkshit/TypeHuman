@@ -1,0 +1,144 @@
+import crypto from "node:crypto";
+import ts from "typescript";
+
+export interface Diagnostic {
+  line: number;
+  column: number;
+  code: string;
+  message: string;
+}
+
+export interface CheckResult {
+  ok: boolean;
+  astHash: string;
+  diagnostics: Diagnostic[];
+  functions: string[];
+}
+
+const BANNED_KEYWORDS: Record<number, { code: string; message: string }> = {
+  [ts.SyntaxKind.VarKeyword]: {
+    code: "TH001",
+    message: "Avoid 'var'. In TypeHuman (.th), assign variables directly (e.g., x = 10)."
+  },
+  [ts.SyntaxKind.LetKeyword]: {
+    code: "TH002",
+    message: "Avoid 'let'. In TypeHuman (.th), assign variables directly (e.g., x = 10)."
+  },
+  [ts.SyntaxKind.ConstKeyword]: {
+    code: "TH003",
+    message: "Avoid 'const'. The compiler infers immutability automatically."
+  },
+  [ts.SyntaxKind.EqualsEqualsEqualsToken]: {
+    code: "TH004",
+    message: "Use '==' instead of '==='. Equality in .th is always strict."
+  },
+  [ts.SyntaxKind.ExclamationEqualsEqualsToken]: {
+    code: "TH005",
+    message: "Use '!=' instead of '!=='. Inequality in .th is always strict."
+  },
+  [ts.SyntaxKind.NullKeyword]: {
+    code: "TH006",
+    message: "Use 'none' instead of 'null'."
+  },
+  [ts.SyntaxKind.AnyKeyword]: {
+    code: "TH007",
+    message: "'any' is forbidden in .th to guarantee deterministic compilation."
+  }
+};
+
+/**
+ * Deterministically parses and validates a `.th` source string against
+ * TypeHuman's Phase 1 language rules and computes a normalized AST hash.
+ */
+export function checkSource(fileName: string, sourceText: string): CheckResult {
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.ES2022,
+    true
+  );
+
+  const diagnostics: Diagnostic[] = [];
+  const functions: string[] = [];
+  const normalizedTokens: string[] = [];
+
+  function visit(node: ts.Node): void {
+    normalizedTokens.push(ts.SyntaxKind[node.kind]);
+
+    if (ts.isVariableDeclarationList(node)) {
+      const { line, character } = sourceFile.getLineAndCharacterOfPosition(
+        node.getStart(sourceFile)
+      );
+      if (node.flags & ts.NodeFlags.Const) {
+        diagnostics.push({
+          line: line + 1,
+          column: character + 1,
+          code: "TH003",
+          message: "Avoid 'const'. The compiler infers immutability automatically."
+        });
+      } else if (node.flags & ts.NodeFlags.Let) {
+        diagnostics.push({
+          line: line + 1,
+          column: character + 1,
+          code: "TH002",
+          message: "Avoid 'let'. In TypeHuman (.th), assign variables directly (e.g., x = 10)."
+        });
+      } else {
+        diagnostics.push({
+          line: line + 1,
+          column: character + 1,
+          code: "TH001",
+          message: "Avoid 'var'. In TypeHuman (.th), assign variables directly (e.g., x = 10)."
+        });
+      }
+    }
+
+    const banned = BANNED_KEYWORDS[node.kind];
+    if (banned) {
+      const { line, character } = sourceFile.getLineAndCharacterOfPosition(
+        node.getStart(sourceFile)
+      );
+      diagnostics.push({
+        line: line + 1,
+        column: character + 1,
+        code: banned.code,
+        message: banned.message
+      });
+    }
+
+    if (ts.isIdentifier(node)) {
+      normalizedTokens.push(`id:${node.text}`);
+      if (node.text === "undefined") {
+        const { line, character } = sourceFile.getLineAndCharacterOfPosition(
+          node.getStart(sourceFile)
+        );
+        diagnostics.push({
+          line: line + 1,
+          column: character + 1,
+          code: "TH008",
+          message: "Use 'none' instead of 'undefined'."
+        });
+      }
+    }
+
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      functions.push(node.name.text);
+    }
+
+    ts.forEachChild(node, visit);
+  }
+
+  visit(sourceFile);
+
+  const astHash = crypto
+    .createHash("sha256")
+    .update(normalizedTokens.join("|"))
+    .digest("hex");
+
+  return {
+    ok: diagnostics.length === 0,
+    astHash,
+    diagnostics,
+    functions
+  };
+}

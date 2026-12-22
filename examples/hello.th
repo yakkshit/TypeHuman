@@ -1,0 +1,9 @@
+// Example TypeHuman (.th) file — Phase 1 clean syntax
+
+function momentum(mass: number, velocity: number): number {
+  return mass * velocity;
+}
+
+function isZero(value: number): boolean {
+  return value == 0;
+}
