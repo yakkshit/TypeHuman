@@ -226,4 +226,29 @@ fn score(x: float) -> float {
     const g = buildKnowledgeGraph("plugin.th", `out = lua.run("print(1)");\n`);
     assert.ok(g.nodes.some((n) => n.kind === "bridge" && n.label === "lua.run"));
   });
+
+  it("compiles built-in test blocks with assert()", () => {
+    const code = `
+fn double(x: int) -> int {
+  return x * 2
+}
+
+test "double works" {
+  assert(double(5) == 10, "should be 10")
+}
+`;
+    const compiled = compileSource("spec.th", code);
+    assert.equal(compiled.check.ok, true);
+    let ran = 0;
+    vm.runInNewContext(compiled.jsCode, {
+      assert: (cond: boolean, msg?: string) => {
+        if (!cond) throw new Error(msg);
+      },
+      __th_test: (_name: string, fn: () => void) => {
+        fn();
+        ran++;
+      }
+    });
+    assert.equal(ran, 1);
+  });
 });

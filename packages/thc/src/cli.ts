@@ -24,7 +24,8 @@ function printHelp(): void {
 
 Core (everyday use):
   th <file.th>          Run a .th file
-  th check <file.th>    Check syntax rules & complexity
+  th test <file.th>     Run built-in \`test "..." { ... }\` blocks
+  th check <file.th>    Check syntax rules & complexity (supports --json)
   th debug <file.th>    Run with Time & Space (memory) trace
 
 Optional tools (stored cleanly in .typehuman/):
@@ -146,6 +147,23 @@ const source = fs.readFileSync(resolved, "utf8");
 
 if (command === "check") {
   const result = checkSource(resolved, source);
+  if (jsonFlag) {
+    console.log(
+      JSON.stringify(
+        {
+          file: target,
+          ok: result.ok,
+          capabilities: result.capabilities,
+          astHash: result.astHash,
+          functions: result.functions,
+          diagnostics: result.diagnostics
+        },
+        null,
+        2
+      )
+    );
+    process.exit(result.ok ? 0 : 1);
+  }
   if (!result.ok) {
     for (const d of result.diagnostics) {
       console.error(`${target}:${d.line}:${d.column} [${d.code}] ${d.message}`);
@@ -159,8 +177,9 @@ if (command === "check") {
   process.exit(0);
 }
 
-if (command === "run" || command === "debug") {
+if (command === "run" || command === "debug" || command === "test") {
   const isDebug = command === "debug";
+  const isTest = command === "test";
   const compiled = compileSource(resolved, source);
   if (!compiled.check.ok) {
     for (const d of compiled.check.diagnostics) {
@@ -190,6 +209,7 @@ if (command === "run" || command === "debug") {
     };
   }
 
+  const recordedTests: Array<{ name: string; fn: () => void }> = [];
   const runtimeGlobals = {
     console: {
       log: (...msg: unknown[]) => {
@@ -203,6 +223,12 @@ if (command === "run" || command === "debug") {
       if (jsonFlag) logs.push(line);
       else console.log(...msg);
     },
+    assert: (cond: unknown, message = "Assertion failed") => {
+      if (!cond) throw new Error(message);
+    },
+    __th_test: (name: string, fn: () => void) => {
+      if (isTest) recordedTests.push({ name, fn });
+    },
     ...TH_MATH,
     dec,
     Decimal,
@@ -213,6 +239,23 @@ if (command === "run" || command === "debug") {
     const startMem = process.memoryUsage().heapUsed;
     const startTime = performance.now();
     vm.runInNewContext(compiled.jsCode, runtimeGlobals, { filename: resolved });
+    if (isTest) {
+      let passed = 0;
+      let failed = 0;
+      for (const t of recordedTests) {
+        try {
+          t.fn();
+          passed++;
+          console.log(`  ✓ ${t.name}`);
+        } catch (err) {
+          failed++;
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error(`  ✗ ${t.name} — ${msg}`);
+        }
+      }
+      console.log(`\n${passed} passed, ${failed} failed (${recordedTests.length} total)`);
+      process.exit(failed > 0 ? 1 : 0);
+    }
     if (isDebug) {
       const elapsedMs = (performance.now() - startTime).toFixed(2);
       const heapDeltaKb = ((process.memoryUsage().heapUsed - startMem) / 1024).toFixed(1);

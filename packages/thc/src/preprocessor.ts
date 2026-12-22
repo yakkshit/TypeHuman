@@ -86,6 +86,12 @@ export function preprocessThSource(source: string): PreprocessResult {
     .replace(/(?<![A-Za-z0-9_])τ(?![A-Za-z0-9_])/g, "TAU")
     .replace(/(?<![A-Za-z0-9_])∞(?![A-Za-z0-9_])/g, "INF");
 
+  // Transform `test "name" {` (where string literal is masked as __TH_LIT_n__) into `__th_test(__TH_LIT_n__, () => {`
+  tsLike = tsLike.replace(
+    /\btest\s+(__TH_LIT_\d+__)\s*\{/g,
+    (_m, label: string) => `__th_test(${label}, () => {`
+  );
+
   // Transform `fn name(params) -> RetType {` into `function name(params): RetType {`
   tsLike = tsLike.replace(
     /\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*->\s*([A-Za-z_][A-Za-z0-9_]*)\s*\{/g,
@@ -100,7 +106,45 @@ export function preprocessThSource(source: string): PreprocessResult {
       `function ${name}(${mapTypeNames(params)}) {`
   );
 
+  // Restore test block closing braces (`__th_test(..., () => { ... })`)?
+  // Note: user writes `test "name" { ... }` so we balance `{` -> `});` via a lightweight brace scan.
+  tsLike = closeTestBlocks(tsLike);
+
   return { tsLikeSource: restore(tsLike), capabilities };
+}
+
+function closeTestBlocks(code: string): string {
+  const marker = "__th_test(";
+  let out = "";
+  let i = 0;
+
+  while (i < code.length) {
+    const idx = code.indexOf(marker, i);
+    if (idx === -1) {
+      out += code.slice(i);
+      break;
+    }
+    out += code.slice(i, idx);
+    const arrowIdx = code.indexOf("() => {", idx);
+    if (arrowIdx === -1) {
+      out += code.slice(idx);
+      break;
+    }
+    const bodyStart = arrowIdx + "() => {".length;
+    out += code.slice(idx, bodyStart);
+
+    let depth = 1;
+    let j = bodyStart;
+    while (j < code.length && depth > 0) {
+      if (code[j] === "{") depth++;
+      else if (code[j] === "}") depth--;
+      j++;
+    }
+    out += code.slice(bodyStart, j - 1) + "});";
+    i = j;
+  }
+
+  return out;
 }
 
 function mapSingleType(t: string): string {

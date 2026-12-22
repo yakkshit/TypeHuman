@@ -11,3 +11,8 @@ p = momentum(mass, velocity)
 
 print("Momentum:", p)
 print("Is 45?", p == 45)
+
+test "momentum computes mass * velocity" {
+  assert(momentum(10, 4.5) == 45, "Expected 45")
+  assert(momentum(2, 3) == 6, "Expected 6")
+}
