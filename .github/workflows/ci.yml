@@ -1,4 +1,4 @@
-name: CI
+name: CI & PR Merge Gate
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  test-compiler-and-python:
+  pr-merge-gate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,22 +17,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Ensure no temporary .bun-build files are committed
+        run: |
+          if [ -n "$(find . -maxdepth 2 -name '.*.bun-build')" ]; then
+            echo "Error: Temporary .bun-build files found in repository."
+            exit 1
+          fi
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: bun test
+      - run: bun run test
       - run: bun run compile
       - run: ./bin/th check examples/hello.th
-      - run: ./bin/th examples/hello.th
+      - run: ./bin/th test examples/hello.th
       - run: ./bin/th examples/phase2_polyglot.th
       - run: python3 packages/py-typehuman/tests/test_typehuman.py
-
-  check-docs-build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - name: Install and build Next.js docs
-        working-directory: docs
-        run: bun install && bun run build

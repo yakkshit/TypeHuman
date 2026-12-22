@@ -21,7 +21,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "tsc && bun test test/checker.test.ts",
+    "test": "tsc && bun test test/",
     "th": "bun run src/cli.ts"
   },
   "dependencies": {
