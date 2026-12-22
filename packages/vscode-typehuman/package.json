@@ -3,7 +3,7 @@
   "displayName": "TypeHuman (.th)",
   "description": "TypeHuman language support with Time/Space complexity suggestor dropdowns and provenance hints",
   "version": "0.6.3",
-  "publisher": "typehuman",
+  "publisher": "cedzlabs",
   "icon": "icon.png",
   "license": "MIT",
   "repository": {
