@@ -18,7 +18,7 @@ sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th
 # 2. Verify installation
 th --help
 th examples/hello.th`,
-    note: "Also works via `npx @typehuman/thc hello.th` (JS/TS) or `pip install typehuman` (Python)."
+    note: "Also works via `npx typehuman hello.th` (JS/TS) or `pip install typehuman` (Python)."
   },
   {
     id: "step-1",

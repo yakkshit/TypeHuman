@@ -329,8 +329,8 @@ sudo ln -sf "$(pwd)/bin/th" /usr/local/bin/th`}</code>
             </h3>
             <ScrollArea maxHeight="max-h-36">
               <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
-                <code>{`npx @typehuman/thc examples/hello.th
-npx @typehuman/thc debug examples/phase2_polyglot.th`}</code>
+                <code>{`npx typehuman examples/hello.th
+npx typehuman debug examples/phase2_polyglot.th`}</code>
               </pre>
             </ScrollArea>
           </div>

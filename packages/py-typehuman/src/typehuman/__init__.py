@@ -20,8 +20,8 @@ def _find_th_command() -> list[str]:
         return [which_th]
     which_npx = shutil.which("npx")
     if which_npx:
-        return [which_npx, "--yes", "@typehuman/thc"]
-    raise RuntimeError("TypeHuman CLI (`th`) not found. Install `@typehuman/thc` or build `bin/th`.")
+        return [which_npx, "--yes", "typehuman"]
+    raise RuntimeError("TypeHuman CLI (`th`) not found. Run `npm i -g typehuman` or build `bin/th`.")
 
 
 def run(file_path: str | Path) -> str:

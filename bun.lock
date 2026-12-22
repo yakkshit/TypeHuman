@@ -6,8 +6,8 @@
       "name": "typehuman",
     },
     "packages/thc": {
-      "name": "@typehuman/thc",
-      "version": "0.3.0",
+      "name": "typehuman",
+      "version": "0.5.0",
       "bin": {
         "th": "dist/src/cli.js",
       },
@@ -24,9 +24,9 @@
     },
   },
   "packages": {
-    "@typehuman/thc": ["@typehuman/thc@workspace:packages/thc"],
-
     "@types/node": ["@types/node@22.20.8", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA=="],
+
+    "typehuman": ["typehuman@workspace:packages/thc"],
 
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 

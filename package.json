@@ -1,5 +1,5 @@
 {
-  "name": "typehuman",
+  "name": "typehuman-workspace",
   "version": "0.5.0",
   "private": true,
   "description": "TypeHuman (.th) — deterministic polyglot orchestration language on top of TypeScript",
@@ -7,9 +7,9 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "bun --filter '@typehuman/thc' build",
+    "build": "bun --filter 'typehuman' build",
     "compile": "bun build packages/thc/src/cli.ts --compile --outfile bin/th && find . -maxdepth 1 -name '.*.bun-build' -delete",
-    "test": "bun --filter '@typehuman/thc' test",
+    "test": "bun --filter 'typehuman' test",
     "th": "bun run packages/thc/src/cli.ts",
     "ship": "bash scripts/ship.sh"
   },

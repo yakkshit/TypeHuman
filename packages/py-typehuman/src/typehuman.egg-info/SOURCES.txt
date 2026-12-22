@@ -1,0 +1,9 @@
+README.md
+pyproject.toml
+src/typehuman/__init__.py
+src/typehuman.egg-info/PKG-INFO
+src/typehuman.egg-info/SOURCES.txt
+src/typehuman.egg-info/dependency_links.txt
+src/typehuman.egg-info/entry_points.txt
+src/typehuman.egg-info/top_level.txt
+tests/test_typehuman.py

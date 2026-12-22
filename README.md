@@ -38,10 +38,12 @@ TypeHuman/
 ## Quick Start (Phase 1 Skeleton)
 
 ```bash
-# Install dependencies
-bun install
+# Install or run with npx / pip / Bun
+npx typehuman examples/hello.th
+pip install typehuman
 
-# Run the TypeHuman CLI
+# Or develop locally with Bun
+bun install
 bun run th --help
 bun run th check examples/hello.th
 

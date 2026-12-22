@@ -1,0 +1,19 @@
+Metadata-Version: 2.4
+Name: typehuman
+Version: 0.3.0
+Summary: Python integration for TypeHuman (.th) — deterministic polyglot orchestration language
+Author: TypeHuman Contributors
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+
+# typehuman (PyPI)
+
+Python integration for **TypeHuman (`.th`)**.
+
+```python
+import typehuman
+
+output = typehuman.run("examples/hello.th")
+print(output)
+```
