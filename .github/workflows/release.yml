@@ -27,20 +27,10 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun build packages/thc/src/cli.ts --compile --outfile ${{ matrix.target }}
-      - name: Package macOS .dmg (unsigned community build)
+      - name: Package macOS .dmg installers (CLI + VS Code extension)
         if: matrix.os == 'macos-latest'
         run: |
-          mkdir -p dmg_root
-          cp ${{ matrix.target }} dmg_root/th
-          chmod +x dmg_root/th
-          cat << 'EOF' > dmg_root/README.txt
-          TypeHuman (.th) — Unsigned Community Build
-          Install: copy `th` to /usr/local/bin/th
-          If macOS Gatekeeper warns on first run:
-            xattr -d com.apple.quarantine /usr/local/bin/th
-          Or install via npm (zero warnings): npm install -g typehuman
-          EOF
-          hdiutil create -volname "TypeHuman" -srcfolder dmg_root -ov -format UDZO TypeHuman-macos-arm64.dmg
+          bash scripts/build-macos-dmgs.sh . ./${{ matrix.target }}
       - name: Generate SHA-256 checksums
         shell: bash
         run: |
@@ -48,9 +38,11 @@ jobs:
             sha256sum ${{ matrix.target }} > ${{ matrix.target }}.sha256
           else
             shasum -a 256 ${{ matrix.target }} > ${{ matrix.target }}.sha256
-            if [ -f TypeHuman-macos-arm64.dmg ]; then
-              shasum -a 256 TypeHuman-macos-arm64.dmg > TypeHuman-macos-arm64.dmg.sha256
-            fi
+            for f in TypeHuman-macos-arm64.dmg TypeHuman-VSCode-macos.dmg vscode-typehuman-*.vsix; do
+              if [ -f "$f" ]; then
+                shasum -a 256 "$f" > "$f.sha256"
+              fi
+            done
           fi
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
@@ -63,3 +55,7 @@ jobs:
             ${{ matrix.target }}.sha256
             TypeHuman-macos-arm64.dmg
             TypeHuman-macos-arm64.dmg.sha256
+            TypeHuman-VSCode-macos.dmg
+            TypeHuman-VSCode-macos.dmg.sha256
+            vscode-typehuman-*.vsix
+            vscode-typehuman-*.vsix.sha256

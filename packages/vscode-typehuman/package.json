@@ -4,6 +4,11 @@
   "description": "TypeHuman language support with Time/Space complexity suggestor dropdowns and provenance hints",
   "version": "0.3.0",
   "publisher": "typehuman",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yakkshit/TypeHuman.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },

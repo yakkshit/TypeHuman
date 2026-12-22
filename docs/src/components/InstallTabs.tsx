@@ -55,16 +55,34 @@ npx typehuman examples/hello.th`
     label: "macOS .dmg",
     downloadUrl:
       "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg",
-    downloadLabel: "Download TypeHuman-macos-arm64.dmg (Unsigned)",
+    downloadLabel: "Download TypeHuman-macos-arm64.dmg (Installer)",
     shaUrl:
       "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg.sha256",
-    code: `# After downloading TypeHuman-macos-arm64.dmg:
-# Open the .dmg, copy 'th' to /usr/local/bin/th, then run:
-xattr -d com.apple.quarantine /usr/local/bin/th
-th --help
+    code: `# 1. Open TypeHuman-macos-arm64.dmg and double-click "Install TypeHuman.pkg"
+# 2. Follow the guided installer: Continue -> Read Me -> Accept License -> Install
+#    (If Gatekeeper warns on unsigned build: Right-click .pkg -> Open -> Open)
+# 3. Verify in Terminal:
+th --version
+th doctor
 
-# Or skip Gatekeeper completely with npm:
+# Or install via npm with zero Gatekeeper warnings:
 npm install -g typehuman`
+  },
+  {
+    id: "vscode-dmg",
+    label: "VS Code .dmg",
+    downloadUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-VSCode-macos.dmg",
+    downloadLabel: "Download TypeHuman-VSCode-macos.dmg (VS Code + Cursor)",
+    shaUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-VSCode-macos.dmg.sha256",
+    code: `# 1. Open TypeHuman-VSCode-macos.dmg and double-click "Install TypeHuman for VS Code.pkg"
+# 2. Follow the guided installer (Accept License -> Install)
+#    Automatically installs the TypeHuman (.th) extension into VS Code and Cursor.
+#    (If Gatekeeper warns: Right-click .pkg -> Open -> Open)
+#
+# Or install the bundled .vsix manually:
+code --install-extension vscode-typehuman-*.vsix`
   },
   {
     id: "linux",

@@ -365,7 +365,14 @@ npx typehuman examples/hello.th`}</code>
                   className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Download .dmg (Unsigned)
+                  CLI .dmg (Installer)
+                </a>
+                <a
+                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-VSCode-macos.dmg"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  VS Code .dmg
                 </a>
                 <a
                   href="https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg.sha256"
