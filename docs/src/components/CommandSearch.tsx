@@ -17,7 +17,7 @@ const SEARCH_ITEMS: SearchItem[] = [
   { title: "Functions & Types (fn, int, float, decimal, str, bool)", category: "Language Core", href: "/doc#functions", keywords: "fn return types int float decimal" },
   { title: "Exact Math (decimal) vs Science Math (float)", category: "Language Core", href: "/doc#math", keywords: "decimal float 0.1 0.2 dec div" },
   { title: "Strict Equality (==) & none", category: "Language Core", href: "/doc#equality", keywords: "equality == === null undefined none" },
-  { title: "Math & Vector Symbols (π, ∑, ∫, ∂, √, dot)", category: "Math", href: "/doc#symbols", keywords: "pi sigma integral deriv sqrt dot symbols" },
+  { title: "Math & Vector Symbols Palette (π, ∑, ∫, ∂, √, dot)", category: "Math", href: "/symbols", keywords: "pi sigma integral deriv sqrt dot symbols copy" },
   { title: "Lists, Queues, REST APIs & MCP Tools", category: "Stdlib & Frameworks", href: "/doc#frameworks", keywords: "list queue rest api mcp tool server" },
   { title: "Polyglot Plugins (py, rust, go, php) & Inbound SDKs", category: "Polyglot", href: "/doc#polyglot", keywords: "python rust go php java nextjs django" },
   { title: "OS Sandbox (allow { fs, net, exec }) & permissions.json", category: "Security", href: "/doc#security", keywords: "allow sandbox fs net exec permissions glob" },

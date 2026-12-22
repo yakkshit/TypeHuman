@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, ChevronRight, Menu, X } from "lucide-react";
 import { ScrollArea } from "@/components/ScrollArea";
-import { SymbolPalette } from "@/components/SymbolPalette";
 import { InstallTabs } from "@/components/InstallTabs";
 
 const NAV_GROUPS = [
@@ -254,14 +253,32 @@ print(empty == none)   // true`}</code>
           {/* 7. Math & Vector Symbols */}
           <section id="symbols" className="scroll-mt-20 space-y-4">
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-              7. Math &amp; Vector Symbols (Click to Copy)
+              7. Math &amp; Vector Symbols
             </h2>
             <p className="text-sm text-muted-foreground">
-              Write math naturally with Unicode symbols—or use their ASCII
-              aliases on any keyboard. Strings and comments are masked so symbols
-              inside quotes are never altered.
+              Write math naturally with <code>π</code>, <code>∑</code>,{" "}
+              <code>∫</code>, <code>∂</code>, <code>√</code>, <code>dot</code>,{" "}
+              <code>≠</code>, <code>≤</code>, <code>≥</code> — or use their
+              ASCII aliases. Strings and comments are never altered.
             </p>
-            <SymbolPalette />
+            <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
+              <div className="space-y-1">
+                <div className="font-mono text-sm font-semibold text-card-foreground">
+                  π · τ · ∑ · ∫ · ∂ · √ · dot · ≠ · ≤ · ≥
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Browse and 1-click copy all symbols on the dedicated reference
+                  page.
+                </p>
+              </div>
+              <Link
+                href="/symbols"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Open Symbols Palette
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </section>
 
           {/* 8. Lists, Queues, REST APIs & MCP */}

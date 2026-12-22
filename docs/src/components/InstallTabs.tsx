@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Terminal } from "lucide-react";
+import { Check, Copy, Download, Terminal } from "lucide-react";
 
-const INSTALL_OPTIONS = [
+interface InstallOption {
+  id: string;
+  label: string;
+  code: string;
+  downloadUrl?: string;
+  downloadLabel?: string;
+  shaUrl?: string;
+}
+
+const INSTALL_OPTIONS: InstallOption[] = [
   {
     id: "npm",
     label: "npm / npx",
@@ -39,20 +48,35 @@ pip install typehuman
     code: `# Native .exe installer is coming in a few days.
 # Use TypeHuman today on Windows PowerShell or WSL2:
 npm install -g typehuman
-npx typehuman examples/hello.th
-
-# Or in Python:
-pip install typehuman`
+npx typehuman examples/hello.th`
   },
   {
     id: "dmg",
     label: "macOS .dmg",
-    code: `# Note: .dmg is macOS-only and currently an unsigned CLI archive.
-# If macOS Gatekeeper blocks it, run:
+    downloadUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg",
+    downloadLabel: "Download TypeHuman-macos-arm64.dmg (Unsigned)",
+    shaUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg.sha256",
+    code: `# After downloading TypeHuman-macos-arm64.dmg:
+# Open the .dmg, copy 'th' to /usr/local/bin/th, then run:
 xattr -d com.apple.quarantine /usr/local/bin/th
+th --help
 
-# Recommended (zero Gatekeeper warnings):
+# Or skip Gatekeeper completely with npm:
 npm install -g typehuman`
+  },
+  {
+    id: "linux",
+    label: "Linux Binary",
+    downloadUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/th-linux-x64",
+    downloadLabel: "Download th-linux-x64",
+    shaUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/th-linux-x64.sha256",
+    code: `# Verify checksum and make executable:
+sha256sum -c th-linux-x64.sha256
+chmod +x th-linux-x64 && sudo mv th-linux-x64 /usr/local/bin/th`
   }
 ];
 
@@ -95,6 +119,27 @@ export function InstallTabs() {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
+
+      {current.downloadUrl && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
+          <a
+            href={current.downloadUrl}
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {current.downloadLabel}
+          </a>
+          {current.shaUrl && (
+            <a
+              href={current.shaUrl}
+              className="rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+            >
+              Verify .sha256
+            </a>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center gap-2 border-b border-border bg-background/40 px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
         <Terminal className="h-3 w-3" />
         Terminal
