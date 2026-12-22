@@ -9,14 +9,17 @@ set -euo pipefail
 # with the TypeHuman (.th) logo and custom volume icon.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_DIR="${1:-$ROOT_DIR/dist-macos}"
+OUT_DIR_RAW="${1:-$ROOT_DIR/dist-macos}"
+mkdir -p "$OUT_DIR_RAW"
+OUT_DIR="$(cd "$OUT_DIR_RAW" && pwd)"
 BINARY_PATH="${2:-}"
+if [ -n "$BINARY_PATH" ]; then
+  BINARY_PATH="$(cd "$(dirname "$BINARY_PATH")" && pwd)/$(basename "$BINARY_PATH")"
+fi
 VERSION="$(node -p "require('$ROOT_DIR/package.json').version")"
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/typehuman-dmg.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
-
-mkdir -p "$OUT_DIR"
 
 echo "==> Generating TypeHuman (.th) logo & installer graphics..."
 ASSETS_DIR="$WORK_DIR/assets"
@@ -181,7 +184,9 @@ create_dmg() {
   if command -v SetFile >/dev/null 2>&1; then
     SetFile -a C "$src_dir" || true
   fi
-  hdiutil create -volname "$vol_name" -srcfolder "$src_dir" -ov -format UDZO "$out_dmg" >/dev/null
+  local size_mb
+  size_mb=$(( $(du -sm "$src_dir" | awk '{print $1}') + 32 ))
+  hdiutil create -volname "$vol_name" -srcfolder "$src_dir" -fs HFS+ -size "${size_mb}m" -ov -format UDZO "$out_dmg" >/dev/null
 }
 
 # ------------------------------------------------------------------------------
