@@ -168,7 +168,7 @@ iconutil -c icns "$ICONSET" -o "$ASSETS_DIR/TypeHuman.icns"
 if [ -z "$BINARY_PATH" ]; then
   echo "==> Compiling TypeHuman CLI binary..."
   BINARY_PATH="$WORK_DIR/th-macos-arm64"
-  bun build "$ROOT_DIR/packages/thc/src/cli.ts" --compile --outfile "$BINARY_PATH"
+  (cd "$WORK_DIR" && bun build "$ROOT_DIR/packages/thc/src/cli.ts" --compile --outfile "$BINARY_PATH")
 fi
 
 # Helper to build a DMG with custom .VolumeIcon.icns

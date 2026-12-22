@@ -10,6 +10,7 @@ target/
 bin/
 .turbo/
 .th-cache/
+.bun-cache/
 *.bun-build
 docs/out/
 docs/.next/
