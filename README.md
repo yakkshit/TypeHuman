@@ -51,6 +51,17 @@ bun run th check examples/hello.th
 bun run ship "your commit message"
 ```
 
+### macOS `.dmg` Installers (CLI + VS Code / Cursor)
+
+Download `TypeHuman-macos-arm64.dmg` (CLI) or `TypeHuman-VSCode-macos.dmg` (VS Code & Cursor extension) from [GitHub Releases](https://github.com/yakkshit/TypeHuman/releases/latest).
+
+Because these community `.pkg`/`.dmg` builds are unsigned, **macOS Sequoia** may show `"Install TypeHuman.pkg" Not Opened`:
+1. Click **Done** on the popup.
+2. Open **System Settings → Privacy & Security → Security** and click **Open Anyway** next to the `.pkg`.
+3. Follow the guided installer (**Continue → Read Me → Accept License → Install**).
+
+*(Or run `xattr -dr com.apple.quarantine ~/Downloads/TypeHuman-macos-arm64.dmg` before opening, or use `npm install -g typehuman` for zero Gatekeeper warnings.)*
+
 ## Documentation
 
 The documentation site lives in [`docs/`](./docs) (Next.js App Router with static export for GitHub Pages).

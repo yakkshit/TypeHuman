@@ -286,8 +286,11 @@ TypeHuman (.th) — macOS Installer (Unsigned Community Build)
 
 1. Double-click "Install TypeHuman.pkg" to launch the guided installer
    (Welcome -> Read Me -> Accept License -> Install).
-2. If macOS Gatekeeper says it is from an unidentified developer:
-   Right-click "Install TypeHuman.pkg" -> Open -> Open.
+2. If macOS Sequoia shows '"Install TypeHuman.pkg" Not Opened':
+   - Click "Done"
+   - Open System Settings -> Privacy & Security -> Security
+   - Click "Open Anyway" next to "Install TypeHuman.pkg"
+   (Or run in Terminal before opening: xattr -dr com.apple.quarantine ~/Downloads/TypeHuman-macos-arm64.dmg)
 3. Verify in Terminal:
    th --version
 
@@ -412,8 +415,11 @@ TypeHuman (.th) for VS Code & Cursor — macOS Installer
 
 1. Double-click "Install TypeHuman for VS Code.pkg" to run the guided installer
    (Welcome -> Read Me -> Accept License -> Install).
-2. If macOS Gatekeeper warns about an unidentified developer:
-   Right-click "Install TypeHuman for VS Code.pkg" -> Open -> Open.
+2. If macOS Sequoia shows '"Install TypeHuman for VS Code.pkg" Not Opened':
+   - Click "Done"
+   - Open System Settings -> Privacy & Security -> Security
+   - Click "Open Anyway" next to "Install TypeHuman for VS Code.pkg"
+   (Or run in Terminal before opening: xattr -dr com.apple.quarantine ~/Downloads/TypeHuman-VSCode-macos.dmg)
 3. Or install manually from VS Code / Cursor:
    code --install-extension vscode-typehuman-${VERSION}.vsix
 EOF

@@ -59,9 +59,11 @@ npx typehuman examples/hello.th`
     shaUrl:
       "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-macos-arm64.dmg.sha256",
     code: `# 1. Open TypeHuman-macos-arm64.dmg and double-click "Install TypeHuman.pkg"
-# 2. Follow the guided installer: Continue -> Read Me -> Accept License -> Install
-#    (If Gatekeeper warns on unsigned build: Right-click .pkg -> Open -> Open)
-# 3. Verify in Terminal:
+# 2. If macOS Sequoia shows "Not Opened":
+#    Click Done -> System Settings -> Privacy & Security -> Open Anyway
+#    (Or run: xattr -dr com.apple.quarantine ~/Downloads/TypeHuman-macos-arm64.dmg)
+# 3. Follow the guided installer: Continue -> Read Me -> Accept License -> Install
+# 4. Verify in Terminal:
 th --version
 th doctor
 
@@ -77,9 +79,11 @@ npm install -g typehuman`
     shaUrl:
       "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-VSCode-macos.dmg.sha256",
     code: `# 1. Open TypeHuman-VSCode-macos.dmg and double-click "Install TypeHuman for VS Code.pkg"
-# 2. Follow the guided installer (Accept License -> Install)
+# 2. If macOS Sequoia shows "Not Opened":
+#    Click Done -> System Settings -> Privacy & Security -> Open Anyway
+#    (Or run: xattr -dr com.apple.quarantine ~/Downloads/TypeHuman-VSCode-macos.dmg)
+# 3. Follow the guided installer (Accept License -> Install)
 #    Automatically installs the TypeHuman (.th) extension into VS Code and Cursor.
-#    (If Gatekeeper warns: Right-click .pkg -> Open -> Open)
 #
 # Or install the bundled .vsix manually:
 code --install-extension vscode-typehuman-*.vsix`
