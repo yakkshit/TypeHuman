@@ -1,32 +1,38 @@
 allow { exec: true, fs: "./", net: true }
 
-// Auto-installs into isolated .typehuman/venv & locks exact versions in .typehuman/th.lock.json!
+// Auto-installs into isolated .typehuman/venv & locks exact versions in .typehuman/th.lock.json
 py.require(["transformers>=4.40.0", "torch>=2.2.0"])
 
-print("Loading Tiny CPU LLM (HuggingFaceTB/SmolLM2-135M-Instruct)...")
-print("Type 'exit' to quit.\n")
+print("Loading Tiny CPU LLM once (HuggingFaceTB/SmolLM2-135M-Instruct)...")
 
-while (true) {
-  prompt = input("You: ")
-  if (prompt == "exit" || prompt == "quit" || prompt == "") {
-    print("Bye!")
-    break
-  }
+// Keep the model loaded once in memory so every reply is fast
+py.run(`
+import os, logging
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+logging.getLogger("transformers").setLevel(logging.ERROR)
 
-  reply = py.run(`
-try:
-    from transformers import pipeline
-except ImportError:
-    return "Install dependencies first: pip install transformers torch"
-
-if not hasattr(py_chat_state, "pipe") if "py_chat_state" in globals() else True:
-    pass
-
+from transformers import pipeline
 pipe = pipeline("text-generation", model="HuggingFaceTB/SmolLM2-135M-Instruct", device="cpu")
-out = pipe(data["prompt"], max_new_tokens=80, do_sample=True, temperature=0.7)
-return out[0]["generated_text"]
-`, { prompt: prompt })
+print("Ready! Type 'exit' to quit.\n", flush=True)
 
-  print("TinyLLM:", reply)
-  print("")
-}
+while True:
+    try:
+        prompt = input("You: ").strip()
+    except EOFError:
+        break
+    if prompt in ("exit", "quit", ""):
+        if prompt in ("exit", "quit"):
+            print("Bye!")
+            break
+        continue
+    out = pipe(
+        [{"role": "user", "content": prompt}],
+        max_new_tokens=80,
+        do_sample=True,
+        temperature=0.6,
+        repetition_penalty=1.15
+    )
+    reply = out[0]["generated_text"][-1]["content"]
+    print(f"TinyLLM: {reply}\n", flush=True)
+return "done"
+`)

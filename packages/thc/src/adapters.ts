@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 export interface AdapterContext {
@@ -95,27 +96,39 @@ export function requirePythonPackages(
  * and returns parsed JSON output (automatically uses .typehuman/venv if present).
  */
 export function runPython(code: string, input: unknown = {}, cacheRoot = process.cwd()): unknown {
+  const outPath = path.join(os.tmpdir(), `th-py-${crypto.randomUUID()}.json`);
   const wrapper = `
-import json, sys
-_input = json.loads(sys.stdin.read() or "{}")
+import json, os
+_input = json.loads(os.environ.get("TH_PY_INPUT", "{}"))
 def _th_user(data):
 ${code
   .split("\n")
   .map((line) => `    ${line}`)
   .join("\n")}
 _out = _th_user(_input)
-print(json.dumps(_out))
+with open(os.environ["TH_PY_OUT"], "w", encoding="utf-8") as _f:
+    json.dump(_out, _f)
 `;
   try {
     const pyBin = getProjectPythonBin(cacheRoot);
-    const stdout = execFileSync(pyBin, ["-c", wrapper], {
-      input: JSON.stringify(input),
-      encoding: "utf8"
+    execFileSync(pyBin, ["-c", wrapper], {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        TH_PY_INPUT: JSON.stringify(input ?? {}),
+        TH_PY_OUT: outPath
+      }
     });
-    const trimmed = stdout.trim();
-    return trimmed ? JSON.parse(trimmed) : null;
+    const raw = fs.existsSync(outPath) ? fs.readFileSync(outPath, "utf8").trim() : "";
+    return raw ? JSON.parse(raw) : null;
   } catch (err) {
     wrapSpawnError("Python 3 (python3)", "Install Python 3 to use `py.run()`.", err);
+  } finally {
+    try {
+      fs.unlinkSync(outPath);
+    } catch {
+      // ignore cleanup error
+    }
   }
 }
 
