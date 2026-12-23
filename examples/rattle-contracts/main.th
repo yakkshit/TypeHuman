@@ -1,0 +1,33 @@
+allow { fs: false, net: false, exec: true }
+
+// Why TypeHuman (.th) Refuses "--unproved" AI Code
+// Demonstrates:
+// 1. Live Design-by-Contract (`requires` / `ensures`) — no `--unproved` escape hatch
+// 2. Capability sandbox (`allow { fs: false, net: false, exec: true }`)
+// 3. Direct C++20 / Rust / Python interop without rewriting existing C++ engines
+
+fn safeDivide(a: float, b: float) -> float {
+  requires(b != 0, "Division by zero blocked by contract")
+  result = a / b
+  return ensures(result, Number.isFinite(result), "Result must be finite")
+}
+
+// Call existing C math & Rust directly without porting C/C++ to another dialect
+cSqrt = c.import("math.h").sqrt(144)
+rustAbs = rust.call("i64::abs", -42)
+
+print("=== TypeHuman (.th) Verified Execution ===")
+print("1. safeDivide(100, 4) =", safeDivide(100, 4))
+print("2. Direct C math.h::sqrt(144) =", cSqrt)
+print("3. Direct Rust i64::abs(-42) =", rustAbs)
+print("4. Exact decimal 0.1 + 0.2 =", dec("0.1").add("0.2").toString())
+
+test "contracts cannot be bypassed with --unproved" {
+  assert(safeDivide(20, 5) == 4, "Expected 4")
+  try {
+    safeDivide(10, 0)
+    assert(false, "Should have blocked division by zero")
+  } catch (e) {
+    assert(String(e).includes("ContractError"), "Expected ContractError")
+  }
+}
