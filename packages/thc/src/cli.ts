@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -165,6 +165,58 @@ if (command === "init") {
 if (command === "repl") {
   runRepl("0.6.5");
   return;
+}
+
+if (command === "edit") {
+  if (!target) {
+    console.error("Usage: th edit <file.th>");
+    process.exit(1);
+  }
+  const editPath = path.resolve(process.cwd(), target);
+  if (!fs.existsSync(editPath)) {
+    fs.mkdirSync(path.dirname(editPath), { recursive: true });
+    fs.writeFileSync(
+      editPath,
+      `allow { fs: false, net: false, exec: false }\n\nprint("Hello from ${path.basename(target)}")\n`,
+      "utf8"
+    );
+    console.log(`Created ${target}`);
+  }
+  const editorEnv = (process.env.VISUAL || process.env.EDITOR || "").trim();
+  const candidates = editorEnv
+    ? editorEnv.split(/\s+/)
+    : process.platform === "win32"
+      ? ["notepad"]
+      : ["nano", "vi"];
+  let launched = false;
+  if (editorEnv) {
+    const [cmd, ...edArgs] = candidates;
+    const res = spawnSync(cmd, [...edArgs, editPath], { stdio: "inherit" });
+    launched = !res.error;
+  } else {
+    for (const cmd of candidates) {
+      const res = spawnSync(cmd, [editPath], { stdio: "inherit" });
+      if (!res.error) {
+        launched = true;
+        break;
+      }
+    }
+  }
+  if (!launched) {
+    console.error("No terminal editor found. Set $EDITOR (e.g. export EDITOR=nano) or use `th studio`.");
+    process.exit(1);
+  }
+  const editedSource = fs.readFileSync(editPath, "utf8");
+  const check = checkSource(editPath, editedSource);
+  if (!check.ok) {
+    console.error(`Check failed for ${target}:`);
+    for (const d of check.diagnostics) {
+      console.error(`  ${target}:${d.line}:${d.column} — ${d.message}`);
+    }
+    process.exit(1);
+  }
+  console.log(`OK ${target} (AST ${check.astHash.slice(0, 12)}) — run: th ${target}`);
+  process.exit(0);
 }
 
 if (command === "ide" || command === "playground" || command === "studio") {
