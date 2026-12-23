@@ -9,7 +9,7 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createBTree, createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTracer, createTree, createWatch, createWebAndMcpRuntime, ensures, formatTable, inspectWeights, memo, requires, runParallel, stop, time } from "./stdlib.js";
+import { createBTree, createDbRuntime, createGraph, createJsonRuntime, createList, createNeedsRuntime, createPointer, createQueue, createRestClient, createTracer, createTree, createWatch, createWebAndMcpRuntime, ensures, formatTable, inspectWeights, memo, requires, runParallel, stop, time, whenMatch } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
 import { buildAdapterBindings, listAdapters } from "./adapters.js";
@@ -54,7 +54,7 @@ Safety & Discovery:
 const args = process.argv.slice(2);
 const jsonFlag = args.includes("--json");
 const targetFlag = args.find((a) => a.startsWith("--target="))?.split("=")[1] ?? "ts";
-const positional = args.filter((a) => a !== "--json" && !a.startsWith("--target="));
+const positional = args.filter((a, i) => (i === 0 && (a === "--version" || a === "-v" || a === "--help" || a === "-h" || a === "--update")) || !a.startsWith("-"));
 let command = positional[0];
 let target = positional[1];
 
@@ -660,6 +660,9 @@ if (command === "run" || command === "debug" || command === "test") {
     watch: createWatch,
     parallel: runParallel,
     inspectWeights,
+    __th_ptr: createPointer,
+    when: whenMatch,
+    db: createDbRuntime(),
     ...createWebAndMcpRuntime(effectiveCaps),
     trap: {
       canary: createCanaryToken,
@@ -768,6 +771,13 @@ if (command === "explain") {
   console.log(`Sandbox:    fs=${JSON.stringify(graph.capabilities.fs)}, net=${graph.capabilities.net}, exec=${graph.capabilities.exec}`);
   console.log(`Functions:  ${fns.map((f) => `${f.label} [${f.meta?.estimatedTime}, space ${f.meta?.estimatedSpace}]`).join(", ") || "(none)"}`);
   console.log(`Bridges:    ${bridges.map((b) => b.label).join(", ") || "(none)"}`);
+  if (args.includes("--ai-trace")) {
+    const bridgeTargets = Array.from(new Set(bridges.map((b) => String(b.meta?.target || b.label))));
+    console.log(`\n--- AI Approach Fingerprint (Human-Auditable) ---`);
+    console.log(`1. Why built:   ${fns.length ? `Implements ${fns.map((f) => f.label).join(", ")}` : "Scripted .th orchestration"}`);
+    console.log(`2. Polyglot:    ${bridgeTargets.length ? bridgeTargets.join(", ") : "Pure .th runtime"}`);
+    console.log(`3. Guarantees:  Sandbox(fs=${JSON.stringify(graph.capabilities.fs)}, net=${graph.capabilities.net}, exec=${graph.capabilities.exec}) | AST=${graph.astHash.slice(0, 12)} | Signer=${provenance}`);
+  }
   process.exit(graph.ok ? 0 : 1);
 }
 

@@ -655,3 +655,67 @@ export function inspectWeights(
     topInfluential
   };
 }
+
+/**
+ * Memory-safe visual pointer (`p -> target`) wrapper with `.value` / `.deref()`.
+ */
+export function createPointer<T>(getter: () => T, targetName: string) {
+  return {
+    target: targetName,
+    deref: () => getter(),
+    get value() {
+      return getter();
+    },
+    toString: () => `-> ${targetName}`
+  };
+}
+
+/**
+ * Clean switch-free pattern matcher:
+ * `when(status, [[200, "ok"], [404, "missing"]], "error")`
+ * Supports predicate functions or exact values.
+ */
+export function whenMatch<T, R>(
+  value: T,
+  cases: Array<[T | ((v: T) => boolean), R | ((v: T) => R)]>,
+  fallback?: R | ((v: T) => R)
+): R | undefined {
+  for (const [pattern, out] of cases) {
+    const matched =
+      typeof pattern === "function" ? (pattern as (v: T) => boolean)(value) : value === pattern;
+    if (matched) {
+      return typeof out === "function" ? (out as (v: T) => R)(value) : out;
+    }
+  }
+  return typeof fallback === "function" ? (fallback as (v: T) => R)(value) : fallback;
+}
+
+/**
+ * Injection-safe parameterized SQL query builder (`db.query(sql, params)`).
+ * Rejects unsafe string-interpolated queries that omit `?` placeholders when params exist.
+ */
+export function createDbRuntime() {
+  return {
+    query(sqlText: string, params: unknown[] = []) {
+      if (typeof sqlText !== "string" || !sqlText.trim()) {
+        throw new TypeError("db.query(sql, params) requires a non-empty SQL string.");
+      }
+      if (/\$\{[^}]+\}/.test(sqlText)) {
+        throw new Error(
+          "SecurityError [SQL_INJECTION]: Use `?` placeholders + params array instead of `${...}` interpolation."
+        );
+      }
+      const placeholderCount = (sqlText.match(/\?/g) ?? []).length;
+      if (params.length !== placeholderCount) {
+        throw new Error(
+          `Parameter count mismatch in db.query(): expected ${placeholderCount} params for '?', got ${params.length}.`
+        );
+      }
+      return {
+        sql: sqlText.trim(),
+        params: [...params],
+        parameterized: true
+      };
+    }
+  };
+}

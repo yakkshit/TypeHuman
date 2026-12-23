@@ -719,4 +719,53 @@ return { sumRange, count }
     assert.equal(res.sumRange, 15);
     assert.equal(res.count, 3);
   });
+
+  it("supports p -> target visual pointers, |> pipe, unless, when(), and injection-safe db.query()", () => {
+    const { createPointer, whenMatch, createDbRuntime } = require("../src/stdlib.js");
+    const code = `
+fn dbl(x: int) -> int { return x * 2 }
+fn addOne(x: int) -> int { return x + 1 }
+user = { name: "Yakkshit" }
+p -> user
+piped = 5 |> dbl |> addOne
+let blocked = false
+unless false {
+  blocked = true
+}
+statusLabel = when(200, [[200, "ok"], [404, "missing"]], "error")
+q = db.query("SELECT * FROM users WHERE id = ?", [42])
+return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel, q }
+`;
+    const compiled = compileSource("pending_done.th", code);
+    assert.equal(compiled.check.ok, true);
+    const out = vm.runInNewContext(`(() => { ${compiled.jsCode} })()`, {
+      __th_ptr: createPointer,
+      when: whenMatch,
+      db: createDbRuntime()
+    }) as {
+      ptrTarget: string;
+      ptrName: string;
+      piped: number;
+      blocked: boolean;
+      statusLabel: string;
+      q: { sql: string; params: unknown[]; parameterized: boolean };
+    };
+    assert.equal(out.ptrTarget, "user");
+    assert.equal(out.ptrName, "Yakkshit");
+    assert.equal(out.piped, 11);
+    assert.equal(out.blocked, true);
+    assert.equal(out.statusLabel, "ok");
+    assert.equal(out.q.parameterized, true);
+    assert.deepEqual(out.q.params, [42]);
+
+    assert.throws(
+      () => createDbRuntime().query("SELECT * FROM users WHERE id = ${id}", []),
+      /SQL_INJECTION/
+    );
+
+    const kg = buildKnowledgeGraph("ptr.th", `user = { a: 1 }\np -> user\n`);
+    assert.ok(
+      kg.edges.some((e) => e.from === "var:p" && e.to === "var:user" && e.relation === "points_to")
+    );
+  });
 });

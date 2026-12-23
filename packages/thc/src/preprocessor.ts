@@ -220,6 +220,29 @@ export function preprocessThSource(
   // Transform `expr or stop(...)` into nullish fallback `expr ?? stop(...)`
   tsLike = tsLike.replace(/\bor\s+(stop\s*\()/g, "?? $1");
 
+  // Transform `unless (cond) {` or `unless cond {` into `if (!(cond)) {`
+  tsLike = tsLike.replace(
+    /^\s*unless\s+(.+?)\s*\{/gm,
+    (_m, cond: string) => `if (!(${cond})) {`
+  );
+
+  // Transform safe visual pointer `p -> target` (distinct from `fn ... -> RetType`)
+  tsLike = tsLike.replace(
+    /^(\s*)([A-Za-z_][A-Za-z0-9_]*)\s*->\s*([A-Za-z_][A-Za-z0-9_.]*)\s*;?\s*$/gm,
+    (_m, indent: string, ptrName: string, targetName: string) =>
+      `${indent}${ptrName} = __th_ptr(() => ${targetName}, "${targetName}")`
+  );
+
+  // Transform left-to-right dataflow pipes `a |> f |> g` into `g(f(a))`
+  while (/\|>/.test(tsLike)) {
+    const next = tsLike.replace(
+      /([A-Za-z0-9_$.()[\]]+)\s*\|>\s*([A-Za-z_][A-Za-z0-9_.]*)/,
+      (_m, lhs: string, fnName: string) => `${fnName}(${lhs})`
+    );
+    if (next === tsLike) break;
+    tsLike = next;
+  }
+
   // Transform `fn name(params) -> RetType {` into `function name(params): RetType {`
   tsLike = tsLike.replace(
     /\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*->\s*([A-Za-z_][A-Za-z0-9_<>[\]]*)\s*\{/g,

@@ -13,7 +13,7 @@ export interface GraphNode {
 export interface GraphEdge {
   from: string;
   to: string;
-  relation: "declares" | "enforces" | "calls" | "imports";
+  relation: "declares" | "enforces" | "calls" | "imports" | "points_to";
 }
 
 export interface KnowledgeGraph {
@@ -64,7 +64,23 @@ export function buildKnowledgeGraph(
     }
   }
 
-  // Pass 1: collect all declared function names & file imports (both `use` and ES `import`)
+  // Pass 1: collect all declared function names, file imports, and `p -> target` pointers
+  const ptrRegex = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*->\s*([A-Za-z_][A-Za-z0-9_.]*)\s*;?\s*$/gm;
+  let ptrMatch: RegExpExecArray | null;
+  while ((ptrMatch = ptrRegex.exec(sourceText)) !== null) {
+    const fromVar = `var:${ptrMatch[1]}`;
+    const toVar = `var:${ptrMatch[2]}`;
+    if (!seenFiles.has(fromVar)) {
+      seenFiles.add(fromVar);
+      nodes.push({ id: fromVar, kind: "function", label: ptrMatch[1], meta: { pointer: true } });
+    }
+    if (!seenFiles.has(toVar)) {
+      seenFiles.add(toVar);
+      nodes.push({ id: toVar, kind: "function", label: ptrMatch[2], meta: { target: true } });
+    }
+    addEdge(fromVar, toVar, "points_to");
+  }
+
   const useRegex = /^\s*use\s+(?:[A-Za-z_][A-Za-z0-9_]*\s+from\s+)?["']([^"']+)["']/gm;
   let useMatch: RegExpExecArray | null;
   while ((useMatch = useRegex.exec(sourceText)) !== null) {

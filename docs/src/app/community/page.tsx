@@ -36,7 +36,7 @@ const COMPLETED_CHECKLIST = [
   { done: true, label: "or stop(...), 1..10 Ranges, repeat N times, & Python def Hint (TH023)" },
   { done: true, label: "th play Arcade (Snake, Tetris, Snakes & Ladders, Polyglot Race) + /play Browser" },
   { done: true, label: "HTML/REST/MCP Server (api.route, mcp.tool) & Next.js --target=tsx" },
-  { done: false, label: "Visual Safe Pointers (p -> target) & AI Approach Trace (th explain --ai-trace)" }
+  { done: true, label: "Visual Safe Pointers (p -> target), |> Pipe, when(), unless, db.query() & --ai-trace" }
 ];
 
 const ML_WEIGHTS = [

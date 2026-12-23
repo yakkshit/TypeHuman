@@ -14,10 +14,12 @@ import { TH_MATH } from "./math.js";
 import { createSandboxedOs } from "./sandbox.js";
 import {
   createBTree,
+  createDbRuntime,
   createGraph,
   createJsonRuntime,
   createList,
   createNeedsRuntime,
+  createPointer,
   createQueue,
   createRestClient,
   createTracer,
@@ -31,7 +33,8 @@ import {
   requires,
   runParallel,
   stop,
-  time
+  time,
+  whenMatch
 } from "./stdlib.js";
 import {
   createCanaryToken,
@@ -175,6 +178,9 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
       watch: createWatch,
       parallel: runParallel,
       inspectWeights,
+      __th_ptr: createPointer,
+      when: whenMatch,
+      db: createDbRuntime(),
       ...createWebAndMcpRuntime(perms),
       rest: createRestClient(perms),
       json: createJsonRuntime(),
