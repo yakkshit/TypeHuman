@@ -1,10 +1,43 @@
 {
   "iconDefinitions": {
-    "typehuman": {
-      "iconPath": "../icon.png"
-    }
+    "typehuman": { "iconPath": "../icon.png" },
+    "file": { "iconPath": "./file.svg" },
+    "folder": { "iconPath": "./folder.svg" },
+    "folderOpen": { "iconPath": "./folder-open.svg" },
+    "code": { "iconPath": "./code.svg" },
+    "json": { "iconPath": "./json.svg" },
+    "md": { "iconPath": "./md.svg" },
+    "git": { "iconPath": "./git.svg" },
+    "lock": { "iconPath": "./lock.svg" }
   },
+  "file": "file",
+  "folder": "folder",
+  "folderExpanded": "folderOpen",
   "fileExtensions": {
-    "th": "typehuman"
+    "th": "typehuman",
+    "ts": "code",
+    "tsx": "code",
+    "js": "code",
+    "jsx": "code",
+    "py": "code",
+    "rs": "code",
+    "go": "code",
+    "php": "code",
+    "sh": "code",
+    "json": "json",
+    "jsonc": "json",
+    "md": "md",
+    "mdx": "md",
+    "lock": "lock",
+    "yaml": "json",
+    "yml": "json"
+  },
+  "fileNames": {
+    ".gitignore": "git",
+    ".gitattributes": "git",
+    "bun.lock": "lock",
+    "package-lock.json": "lock",
+    "turbo.json": "json",
+    "package.json": "json"
   }
 }

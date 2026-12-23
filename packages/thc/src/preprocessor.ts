@@ -218,9 +218,63 @@ export function preprocessThSource(
       `function ${name}(${mapTypeNames(params)}) {`
   );
 
+  // Map TypeHuman primitive type annotations (`str`, `int`, `float`, `bool`, `decimal`)
+  tsLike = tsLike.replace(
+    /:\s*(int|float|str|bool|decimal)\b/g,
+    (_m, t: string) => `: ${mapSingleType(t)}`
+  );
+
+  tsLike = stripFunctionKeywordInClasses(tsLike);
   tsLike = closeTestBlocks(tsLike);
 
   return { tsLikeSource: restore(tsLike), capabilities };
+}
+
+function stripFunctionKeywordInClasses(code: string): string {
+  // Replace `function name(` with `name(` when directly inside a `class ... { ... }` body
+  let out = "";
+  let i = 0;
+  let braceDepth = 0;
+  const classDepths: number[] = [];
+
+  while (i < code.length) {
+    if (code.slice(i).match(/^class\b/)) {
+      const braceIdx = code.indexOf("{", i);
+      if (braceIdx !== -1) {
+        out += code.slice(i, braceIdx + 1);
+        braceDepth++;
+        classDepths.push(braceDepth);
+        i = braceIdx + 1;
+        continue;
+      }
+    }
+    const ch = code[i];
+    if (ch === "{") {
+      braceDepth++;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === "}") {
+      if (classDepths.length > 0 && classDepths[classDepths.length - 1] === braceDepth) {
+        classDepths.pop();
+      }
+      braceDepth = Math.max(0, braceDepth - 1);
+      out += ch;
+      i++;
+      continue;
+    }
+    const inClassBody =
+      classDepths.length > 0 && braceDepth === classDepths[classDepths.length - 1];
+    if (inClassBody && code.slice(i).match(/^function\s+[A-Za-z_][A-Za-z0-9_]*\s*\(/)) {
+      i += "function ".length;
+      while (i < code.length && code[i] === " ") i++;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
 }
 
 function closeTestBlocks(code: string): string {

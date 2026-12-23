@@ -429,4 +429,40 @@ out
     assert.equal(out[3], 32);
     assert.deepEqual(out[4], [5, 7, 9]);
   });
+
+  it("supports OOP classes, inheritance, methods with fn, and callable matrix()", () => {
+    const code = `
+class Animal {
+  name: str
+  constructor(name: str) {
+    this.name = name
+  }
+  fn speak() -> str {
+    return this.name + " makes a sound"
+  }
+}
+
+class Dog extends Animal {
+  fn speak() -> str {
+    return this.name + " barks!"
+  }
+}
+
+dog = new Dog("Rex")
+m1 = matrix([[1, 2], [3, 4]])
+m2 = matrix([[5, 6], [7, 8]])
+out = [dog.speak(), m1.mul(m2)]
+out
+`;
+    const compiled = compileSource("oop.th", code);
+    assert.equal(compiled.check.ok, true);
+    const out = JSON.parse(
+      JSON.stringify(vm.runInNewContext(compiled.jsCode, { ...TH_MATH }))
+    ) as unknown[];
+    assert.equal(out[0], "Rex barks!");
+    assert.deepEqual(out[1], [
+      [19, 22],
+      [43, 50]
+    ]);
+  });
 });

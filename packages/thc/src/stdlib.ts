@@ -43,6 +43,7 @@ export function createList<T>(initial: T[] = []) {
   const arr = [...initial];
   return {
     push: (v: T) => arr.push(v),
+    append: (v: T) => arr.push(v),
     pop: () => (arr.length ? arr.pop()! : null),
     get: (i: number) => (i >= 0 && i < arr.length ? arr[i] : null),
     size: () => arr.length,

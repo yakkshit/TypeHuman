@@ -67,8 +67,26 @@ export const TH_MATH = {
     return total;
   },
 
-  matrix: {
-    mul(a: number[][], b: number[][]): number[][] {
+  matrix: Object.assign(
+    (data: number[][]) => {
+      assertMatrix(data, "matrix()");
+      return {
+        data,
+        mul: (other: number[][] | { data: number[][] }) => {
+          const b = Array.isArray(other) ? other : other.data;
+          return TH_MATH.matrix.mul(data, b);
+        },
+        add: (other: number[][] | { data: number[][] }) => {
+          const b = Array.isArray(other) ? other : other.data;
+          return TH_MATH.matrix.add(data, b);
+        },
+        transpose: () => TH_MATH.matrix.transpose(data),
+        det: () => TH_MATH.matrix.det(data),
+        toArray: () => data.map((r) => [...r])
+      };
+    },
+    {
+      mul(a: number[][], b: number[][]): number[][] {
       assertMatrix(a, "matrix.mul(A, B)");
       assertMatrix(b, "matrix.mul(A, B)");
       if (a[0].length !== b.length) {
@@ -131,7 +149,7 @@ export const TH_MATH = {
       }
       return total;
     }
-  },
+  }),
 
   matmul(a: number[][], b: number[][]): number[][] {
     return TH_MATH.matrix.mul(a, b);
