@@ -1,0 +1,56 @@
+# TypeHuman (.th) — LLM & Agent Specification (v0.6.5)
+
+> Developed by CedzLabs · Maintained by Yakkshit
+> Website: https://typehuman.cedzlabs.com
+> Repo: https://github.com/yakkshit/TypeHuman
+
+## Overview
+TypeHuman (`.th`) is a deterministic, polyglot orchestration language built on TypeScript.
+It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/.NET, and TypeScript in a single `.th` file with capability sandboxing, isolated `.typehuman/venv` dependency locking, and Ed25519 AST-hash provenance.
+
+## Core Syntax Rules
+1. Variables: `x = 10` (compiler infers `const`/`let`; `let` and `const` also work; `var` is banned). No semicolons required.
+2. Functions: `fn add(a: float, b: float) -> float { return a + b }`
+3. Classes & OOP: `class Box { ... }` with `constructor`, methods, `extends`, and `super(...)`.
+4. Types: `int`, `float`, `decimal`, `str`, `bool` (`any` is banned).
+5. Equality & Empty: `==` is always strict (`===` is banned). Use `none` instead of `null`/`undefined`.
+6. Math Symbols & Linear Algebra:
+   - `π` / `PI`, `τ` / `TAU`, `∞` / `INF`
+   - `∑(arr)` / `sum(arr)`, `∫(fn, a, b)` / `integrate(fn, a, b)`, `∂(fn, x)` / `deriv(fn, x)`, `√(x)` / `sqrt(x)`
+   - `dot(a, b)`, `vector.dot(a, b)`, `vector.norm(a)`
+   - `matrix(A).mul(B)` / `matrix.mul(A, B)`, `matrix.add(A, B)`, `matrix.transpose(A)`, `matrix.det(A)`
+   - `≠` (`!=`), `≤` (`<=`), `≥` (`>=`)
+   - `dec("0.1").add("0.2")` (exact base-10 decimal math)
+7. Data Structures & Built-ins:
+   - `queue([1, 2])` (`enqueue`, `dequeue`, `peek`, `size`)
+   - `list([1, 2])` (`push`, `append`, `pop`, `get`, `size`, `map`, `filter`)
+   - `tree(root)` & `graph()` (BFS/DFS/shortest-path/connected components)
+   - `json.parse(str)` / `json.stringify(val, pretty)`
+   - `fs.read(path)` / `fs.write(path, content)` (requires `allow { fs: true }`)
+   - `rest.get(url)` (requires `allow { net: true }`)
+   - `input(prompt)` (interactive terminal input)
+8. Web & MCP Servers (`allow { net: true }`):
+   - `api.route("GET", "/hello", (req) => ({ ok: true }))` and `api.serve(3000)`
+   - `mcp.tool("name", "desc", (args) => result)` and `mcp.list()`
+9. Security Manifest (required for fs/net/exec):
+   `allow { fs: false, net: false, exec: false }` at top of file.
+10. Polyglot Bridges (`allow { exec: true }`):
+   - `py.require(["transformers>=4.40.0", "torch>=2.2.0"])` (auto-creates `.typehuman/venv` + `.typehuman/th.lock.json`)
+   - `py.run(code, input)` — Python 3
+   - `rust.run(code)` — Native Rust (`rustc`, cached)
+   - `go.run(code, input)` — Native Go (`go build`, cached)
+   - `c.run(code)` — Native C (`cc`, cached)
+   - `cpp.run(code)` — Native C++20 (`c++`, cached)
+   - `php.run(code, input)` — PHP 8+
+   - `r.run(code, input)` — R (`Rscript`)
+   - `dotnet.run(code)` — C# / .NET (`dotnet-script`)
+
+## CLI Commands
+- `th <file.th>` — Run a `.th` file
+- `th check <file.th>` — Validate syntax & AST hash
+- `th debug <file.th>` — Run with Time & Space (heap delta) trace
+- `th graph <file.th>` — Emit deterministic Knowledge Graph JSON
+- `th adapters` — List installed language plugins
+- `th doctor` — Verify local runtimes (`bun`, `python3`, `rustc`, `go`, `cc`, `c++`, `php`, `Rscript`)
+- `th update` / `th security-fix` — Update CLI/runtime or apply security patches
+- `th keygen` / `th sign` / `th verify` — Passphrase-encrypted Ed25519 human provenance

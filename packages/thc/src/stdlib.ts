@@ -155,7 +155,7 @@ export function createRestClient(capabilities: CapabilityManifest) {
       }
       const out = execFileSync(
         "curl",
-        ["-fsSL", "-A", "TypeHuman/0.6.4", url],
+        ["-fsSL", "-A", "TypeHuman/0.6.5", url],
         { encoding: "utf8", timeout: 15000 }
       );
       const trimmed = out.trim();

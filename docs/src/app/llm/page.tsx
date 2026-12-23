@@ -9,17 +9,18 @@ export const metadata: Metadata = {
     "Machine-readable TypeHuman (.th) specification for AI coding agents, LLMs, and deterministic toolchains."
 };
 
-const LLM_SPEC = `# TypeHuman (.th) — AI Agent Spec
+const LLM_SPEC = `# TypeHuman (.th) — AI Agent Spec (v0.6.5)
 
-1. Variables: x = 10 (or let/const; never var)
+1. Variables: x = 10 (or let/const; never var; no semicolons needed)
 2. Functions: fn solve(x: float) -> float { return x * 2 }
 3. Types: int, float, decimal, str, bool (never any)
 4. Strictness: == is always strict; use none (never null/undefined)
-5. Exact Math: dec("0.1").add("0.2") == "0.3"
+5. Exact Math & Matrices: dec("0.1").add("0.2") == "0.3", matrix.mul(A, B), vector.dot(a, b)
 6. Math Symbols: π (PI), τ (TAU), ∑ (sum), ∫ (integrate), ∂ (deriv), √ (sqrt), dot(a,b), ≠, ≤, ≥
-7. Sandbox: allow { fs: false, net: false }
-8. Polyglot: py.run(...), rust.run(...), go.run(...)
-9. CLI: th <file.th>, th check, th debug, th graph, th adapters, th verify`;
+7. Sandbox: allow { fs: false, net: false, exec: false }
+8. Data & Web: queue(), list(), tree(), graph(), json, fs, rest.get(), api.route(), mcp.tool()
+9. Polyglot: py.require([...]), py.run(...), rust.run(...), go.run(...), c.run(...), cpp.run(...), php.run(...), r.run(...), dotnet.run(...)
+10. CLI: th <file.th>, th check, th debug, th graph, th adapters, th doctor, th update, th verify`;
 
 export default function LlmPage() {
   return (

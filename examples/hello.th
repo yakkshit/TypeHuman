@@ -10,7 +10,6 @@ velocity = 4.5
 p = momentum(mass, velocity);
 
 print("Sum ∑([1, 2, 3]):", ∑([1, 2, 3]))
-
 print("Momentum:", p)
 print("Is 45?", p == 45)
 
