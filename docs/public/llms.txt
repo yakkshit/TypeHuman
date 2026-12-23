@@ -32,6 +32,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    - `needs("fs" | "net" | "exec")` (per-function capability effect check verified against `allow { ... }`)
    - `table(rows, { offset, limit, columns })`, `trace(label, val)`, `memo(fn)`, `stop(msg)`, `time(label, fn)`
    - `watch(initVal, fn)`, `BTree(order)` (`insert`, `search`, `inOrder`, `render`), `parallel([fn1, fn2])` (with `TH022` compile-time data-race check), `inspectWeights(weights, labels, threshold)`
+   - `repeat 3 times { ... }`, `1..10` inclusive ranges, `expr or stop("msg")` nullish guard
    - `input(prompt)` (interactive terminal input)
 8. Web & MCP Servers (`allow { net: true }`):
    - `api.route("GET", "/hello", (req) => ({ ok: true }))` and `api.serve(3000)`

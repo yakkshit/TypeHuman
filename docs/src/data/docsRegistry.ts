@@ -64,5 +64,6 @@ export const EXTRA_SEARCH_ROUTES = [
   { title: "Math & Vector Symbols Palette (π, ∑, ∫, ∂, √, dot)", category: "Math", href: "/symbols", keywords: "pi sigma integral deriv sqrt dot symbols copy" },
   { title: "Interactive .th Playground", category: "Tools", href: "/playground", keywords: "playground run browser test matrix" },
   { title: "TypeHuman (.th) Arcade (/play)", category: "Games", href: "/play", keywords: "play snake tetris ladders race game arcade" },
+  { title: "Community, Blogs & Roadmap (/community)", category: "Community", href: "/community", keywords: "community blog issues checklist ml weights security" },
   { title: "LLM & Agent Specification (/llm)", category: "AI Agents", href: "/llm", keywords: "llm llms.txt agent prompt spec" }
 ];

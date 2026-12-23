@@ -204,6 +204,22 @@ export function preprocessThSource(
     (_m, label: string) => `__th_test(${label}, () => {`
   );
 
+  // Transform `repeat N times {` into a clean loop
+  tsLike = tsLike.replace(
+    /\brepeat\s+(\d+)\s+times\s*\{/g,
+    (_m, count: string) => `for (let __th_rep = 0; __th_rep < ${count}; __th_rep++) {`
+  );
+
+  // Transform `a..b` inclusive integer ranges (e.g. `1..5` -> [1, 2, 3, 4, 5])
+  tsLike = tsLike.replace(
+    /(\d+)\s*\.\.\s*(\d+)/g,
+    (_m, a: string, b: string) =>
+      `Array.from({ length: Math.max(0, (${b}) - (${a}) + 1) }, (_, __i) => (${a}) + __i)`
+  );
+
+  // Transform `expr or stop(...)` into nullish fallback `expr ?? stop(...)`
+  tsLike = tsLike.replace(/\bor\s+(stop\s*\()/g, "?? $1");
+
   // Transform `fn name(params) -> RetType {` into `function name(params): RetType {`
   tsLike = tsLike.replace(
     /\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*->\s*([A-Za-z_][A-Za-z0-9_<>[\]]*)\s*\{/g,

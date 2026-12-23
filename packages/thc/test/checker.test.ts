@@ -680,4 +680,43 @@ return { explicitTotal, bareTotal, caught }
     assert.equal(pyHint.ok, false);
     assert.ok(pyHint.diagnostics.some((d) => d.code === "TH023"));
   });
+
+  it("supports or stop(), 1..5 ranges, and repeat N times syntax", () => {
+    const { stop } = require("../src/stdlib.js");
+    const code = `
+sumRange = 0
+for (const i of 1..5) {
+  sumRange = sumRange + i
+}
+count = 0
+repeat 3 times {
+  count = count + 1
+}
+val = none or stop("Missing value")
+`;
+    const compiled = compileSource("sugar.th", code);
+    assert.equal(compiled.check.ok, true);
+    assert.throws(
+      () => vm.runInNewContext(compiled.jsCode, { stop }),
+      /Missing value/
+    );
+    const okCode = `
+let sumRange = 0
+for (const i of 1..5) {
+  sumRange = sumRange + i
+}
+let count = 0
+repeat 3 times {
+  count = count + 1
+}
+return { sumRange, count }
+`;
+    const okCompiled = compileSource("sugar_ok.th", okCode);
+    const res = vm.runInNewContext(`(() => { ${okCompiled.jsCode} })()`, {}) as {
+      sumRange: number;
+      count: number;
+    };
+    assert.equal(res.sumRange, 15);
+    assert.equal(res.count, 3);
+  });
 });
