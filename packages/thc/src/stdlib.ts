@@ -343,3 +343,140 @@ export function createGraph(directed = false) {
     }
   };
 }
+
+export interface TableOptions {
+  offset?: number;
+  limit?: number;
+  columns?: string[];
+  maxCellWidth?: number;
+}
+
+/**
+ * Formats an array of objects or values as a clean, bounded terminal table.
+ * Supports `offset` (e.g., jumping to row 255) and `limit` so huge datasets never flood stdout.
+ */
+export function formatTable(
+  rows: unknown[],
+  opts: TableOptions = {},
+  logFn: (line: string) => void = console.log
+): string {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    const empty = "(empty table: 0 rows)";
+    logFn(empty);
+    return empty;
+  }
+  const offset = Math.max(0, Math.floor(opts.offset ?? 0));
+  const limit = Math.max(1, Math.floor(opts.limit ?? 10));
+  const maxW = Math.max(8, Math.floor(opts.maxCellWidth ?? 28));
+  const slice = rows.slice(offset, offset + limit);
+
+  if (slice.length === 0) {
+    const msg = `(no rows in range ${offset + 1}..${offset + limit}; total rows: ${rows.length})`;
+    logFn(msg);
+    return msg;
+  }
+
+  const normalized = slice.map((r, i) => {
+    const base =
+      r && typeof r === "object" && !Array.isArray(r)
+        ? (r as Record<string, unknown>)
+        : { value: r };
+    return { "#": offset + i + 1, ...base };
+  });
+
+  const cols =
+    opts.columns && opts.columns.length > 0
+      ? ["#", ...opts.columns.filter((c) => c !== "#")]
+      : Array.from(
+          normalized.reduce((set, row) => {
+            for (const k of Object.keys(row)) set.add(k);
+            return set;
+          }, new Set<string>())
+        );
+
+  const cellStr = (v: unknown): string => {
+    if (v === null || v === undefined) return "none";
+    const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    return s.length > maxW ? `${s.slice(0, maxW - 1)}…` : s;
+  };
+
+  const widths = cols.map((c) =>
+    Math.max(c.length, ...normalized.map((r) => cellStr((r as Record<string, unknown>)[c]).length))
+  );
+  const sep = (l: string, m: string, r: string) =>
+    `${l}${widths.map((w) => "─".repeat(w + 2)).join(m)}${r}`;
+  const fmtRow = (vals: string[]) =>
+    `│ ${vals.map((v, i) => v.padEnd(widths[i])).join(" │ ")} │`;
+
+  const lines = [
+    sep("┌", "┬", "┐"),
+    fmtRow(cols),
+    sep("├", "┼", "┤"),
+    ...normalized.map((r) =>
+      fmtRow(cols.map((c) => cellStr((r as Record<string, unknown>)[c])))
+    ),
+    sep("└", "┴", "┘")
+  ];
+  const remaining = rows.length - (offset + slice.length);
+  if (offset > 0 || remaining > 0) {
+    lines.push(
+      `Showing rows ${offset + 1}–${offset + slice.length} of ${rows.length}`
+    );
+  }
+  const out = lines.join("\n");
+  logFn(out);
+  return out;
+}
+
+/**
+ * Bounded recursion/execution tracer. Logs only the first `maxSteps` steps
+ * when `enabled` (e.g. `th debug`) so billion-iteration loops never flood stdout.
+ */
+export function createTracer(
+  enabled: boolean,
+  maxSteps = 15,
+  logFn: (line: string) => void = console.log
+) {
+  let count = 0;
+  let skippedNotified = false;
+  return (label: string, ...args: unknown[]) => {
+    count++;
+    if (!enabled) return;
+    if (count <= maxSteps) {
+      const formatted = args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(", ");
+      logFn(`  ↳ [${count}] ${label}(${formatted})`);
+    } else if (!skippedNotified) {
+      skippedNotified = true;
+      logFn(`  ... (trace capped at ${maxSteps} steps to keep terminal fast)`);
+    }
+  };
+}
+
+/**
+ * Memoizes any deterministic `.th` function so exponential recursion runs in O(n).
+ */
+export function memo<T extends (...args: any[]) => any>(fn: T): T {
+  const cache = new Map<string, ReturnType<T>>();
+  return ((...args: Parameters<T>): ReturnType<T> => {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) return cache.get(key)!;
+    const val = fn(...args);
+    if (cache.size < 10_000) cache.set(key, val);
+    return val;
+  }) as T;
+}
+
+export function stop(message = "Stopped"): never {
+  throw new Error(message);
+}
+
+export function time<T>(
+  label: string,
+  fn: () => T,
+  logFn: (line: string) => void = console.log
+): T {
+  const t0 = performance.now();
+  const res = fn();
+  logFn(`⏱️ ${label} took ${(performance.now() - t0).toFixed(2)}ms`);
+  return res;
+}

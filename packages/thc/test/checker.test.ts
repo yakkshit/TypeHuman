@@ -600,4 +600,32 @@ return { explicitTotal, bareTotal, caught }
     runtimeNeeds("net");
     assert.throws(() => runtimeNeeds("fs"), /CapabilityError/);
   });
+
+  it("supports bounded table() (e.g. row 255 slice), bounded trace(), memo(), stop(), and time()", () => {
+    const { formatTable, createTracer, memo, stop, time } = require("../src/stdlib.js");
+    const bigRows = Array.from({ length: 1000 }, (_, i) => ({
+      id: `u_${i + 1}`,
+      score: i * 10
+    }));
+    const lines: string[] = [];
+    const tbl = formatTable(bigRows, { offset: 254, limit: 3, columns: ["id", "score"] }, (l: string) =>
+      lines.push(l)
+    );
+    assert.ok(tbl.includes("255"));
+    assert.ok(tbl.includes("u_255"));
+    assert.ok(tbl.includes("Showing rows 255–257 of 1000"));
+    assert.ok(formatTable([], {}, () => {}).includes("empty table"));
+
+    const traceLines: string[] = [];
+    const tr = createTracer(true, 15, (l: string) => traceLines.push(l));
+    for (let i = 0; i < 100; i++) tr("step", i);
+    assert.equal(traceLines.length, 16); // 15 steps + 1 cap notice
+
+    const fastFib = memo((n: number): number => (n <= 1 ? n : fastFib(n - 1) + fastFib(n - 2)));
+    assert.equal(fastFib(35), 9227465);
+
+    assert.throws(() => stop("Halted cleanly"), /Halted cleanly/);
+    const timed = time("sum", () => 1 + 2, () => {});
+    assert.equal(timed, 3);
+  });
 });

@@ -19,10 +19,15 @@ import {
   createNeedsRuntime,
   createQueue,
   createRestClient,
+  createTracer,
   createTree,
   createWebAndMcpRuntime,
   ensures,
-  requires
+  formatTable,
+  memo,
+  requires,
+  stop,
+  time
 } from "./stdlib.js";
 import {
   createCanaryToken,
@@ -147,6 +152,13 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
       requires,
       ensures,
       needs: createNeedsRuntime(perms),
+      table: (rows: unknown[], opts?: Record<string, unknown>) =>
+        formatTable(rows, opts, (line) => stdout.push(line)),
+      trace: createTracer(true, 15, (line) => stdout.push(line)),
+      memo,
+      stop,
+      time: <T>(label: string, fn: () => T) =>
+        time(label, fn, (line) => stdout.push(line)),
       __th_test: () => {},
       ...TH_MATH,
       Decimal,

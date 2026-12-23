@@ -9,7 +9,7 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTree, createWebAndMcpRuntime, ensures, requires } from "./stdlib.js";
+import { createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTracer, createTree, createWebAndMcpRuntime, ensures, formatTable, memo, requires, stop, time } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
 import { buildAdapterBindings, listAdapters } from "./adapters.js";
@@ -623,6 +623,22 @@ if (command === "run" || command === "debug" || command === "test") {
     requires,
     ensures,
     needs: createNeedsRuntime(effectiveCaps),
+    table: (rows: unknown[], opts?: Record<string, unknown>) =>
+      formatTable(rows, opts, (line) => {
+        logs.push(line);
+        console.log(line);
+      }),
+    trace: createTracer(isDebug, 15, (line) => {
+      logs.push(line);
+      console.log(line);
+    }),
+    memo,
+    stop,
+    time: <T>(label: string, fn: () => T) =>
+      time(label, fn, (line) => {
+        logs.push(line);
+        console.log(line);
+      }),
     __th_is_test: isTest,
     __th_test: (name: string, fn: () => void) => {
       if (isTest) recordedTests.push({ name, fn });
