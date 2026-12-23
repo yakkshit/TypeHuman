@@ -29,6 +29,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    - `os.readText(path)` / `os.writeText(path, content)` (requires `allow { fs: "./" }` or `fs: true`)
    - `rest.get(url)` (requires `allow { net: true }`)
    - `requires(cond, msg)` / `ensures(val, check, msg)` (Design-by-Contract preconditions & postconditions)
+   - `needs("fs" | "net" | "exec")` (per-function capability effect check verified against `allow { ... }`)
    - `input(prompt)` (interactive terminal input)
 8. Web & MCP Servers (`allow { net: true }`):
    - `api.route("GET", "/hello", (req) => ({ ok: true }))` and `api.serve(3000)`
@@ -53,6 +54,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
 - `th graph <file.th>` — Emit deterministic Knowledge Graph JSON
 - `th adapters` — List installed language plugins
 - `th edit <file.th>` — Open in terminal editor with auto-template & `th check` on save
+- `th fmt [--check] <file.th>` — Format `.th` source consistently
 - `th play [file.th]` — Launch project-aware Snake & Tetris Arcade
 - `th doctor` — Verify local runtimes (`bun`, `python3`, `rustc`, `go`, `cc`, `c++`, `php`, `Rscript`)
 - `th update` / `th security-fix` — Update CLI/runtime or apply security patches

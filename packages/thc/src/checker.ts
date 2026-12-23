@@ -141,6 +141,36 @@ export function checkSource(fileName: string, sourceText: string): CheckResult {
       functions.push(node.name.text);
     }
 
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "needs"
+    ) {
+      for (const arg of node.arguments) {
+        if (ts.isStringLiteral(arg)) {
+          const cap = arg.text;
+          const { line, character } = sourceFile.getLineAndCharacterOfPosition(
+            arg.getStart(sourceFile)
+          );
+          if (cap !== "fs" && cap !== "net" && cap !== "exec") {
+            diagnostics.push({
+              line: line + 1,
+              column: character + 1,
+              code: "TH021",
+              message: `Unknown capability "${cap}" in needs(). Expected "fs", "net", or "exec".`
+            });
+          } else if (!capabilities[cap]) {
+            diagnostics.push({
+              line: line + 1,
+              column: character + 1,
+              code: "TH020",
+              message: `needs("${cap}") requires allow { ${cap}: true } in the file's capability manifest.`
+            });
+          }
+        }
+      }
+    }
+
     ts.forEachChild(node, visit);
   }
 

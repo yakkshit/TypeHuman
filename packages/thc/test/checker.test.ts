@@ -575,4 +575,29 @@ return { explicitTotal, bareTotal, caught }
     assert.equal(res.bareTotal, 10);
     assert.equal(res.caught, true);
   });
+
+  it("enforces per-function needs() capability declarations at compile time, runtime, and in Knowledge Graph", () => {
+    const { createNeedsRuntime } = require("../src/stdlib.js");
+    const bad = checkSource(
+      "needs_fail.th",
+      `allow { net: false }\nfn fetchUser() {\n  needs("net")\n}\n`
+    );
+    assert.equal(bad.ok, false);
+    assert.ok(bad.diagnostics.some((d) => d.code === "TH020"));
+
+    const goodCode = `allow { net: true }\nfn fetchUser() {\n  needs("net")\n}\n`;
+    const good = checkSource("needs_ok.th", goodCode);
+    assert.equal(good.ok, true);
+
+    const kg = buildKnowledgeGraph("needs_ok.th", goodCode);
+    assert.ok(
+      kg.edges.some(
+        (e) => e.from === "fn:fetchUser" && e.to === "cap:manifest" && e.relation === "enforces"
+      )
+    );
+
+    const runtimeNeeds = createNeedsRuntime({ fs: false, net: true, exec: false });
+    runtimeNeeds("net");
+    assert.throws(() => runtimeNeeds("fs"), /CapabilityError/);
+  });
 });

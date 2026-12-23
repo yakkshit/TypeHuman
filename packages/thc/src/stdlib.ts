@@ -35,6 +35,23 @@ export function ensures<T>(
 }
 
 /**
+ * Per-function capability declaration (`needs("net")`, `needs("fs")`, `needs("exec")`)
+ * inspired by typed effect systems. Verifies the capability is granted by `allow { ... }`.
+ */
+export function createNeedsRuntime(capabilities: CapabilityManifest) {
+  return (...caps: Array<"fs" | "net" | "exec">) => {
+    for (const cap of caps) {
+      if (!capabilities[cap]) {
+        throw new CapabilityError(
+          cap,
+          `needs("${cap}") denied: add \`allow { ${cap}: true }\` to permit this function.`
+        );
+      }
+    }
+  };
+}
+
+/**
  * O(1) amortized FIFO Queue for TypeHuman (.th).
  */
 export class ThQueue<T> {

@@ -9,7 +9,7 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime, ensures, requires } from "./stdlib.js";
+import { createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTree, createWebAndMcpRuntime, ensures, requires } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
 import { buildAdapterBindings, listAdapters } from "./adapters.js";
@@ -217,6 +217,68 @@ if (command === "edit") {
     process.exit(1);
   }
   console.log(`OK ${target} (AST ${check.astHash.slice(0, 12)}) — run: th ${target}`);
+  process.exit(0);
+}
+
+if (command === "fmt") {
+  const checkOnly = args.includes("--check");
+  const fmtTarget = args.slice(1).find((a) => !a.startsWith("-"));
+  if (!fmtTarget) {
+    console.error("Usage: th fmt [--check] <file.th>");
+    process.exit(1);
+  }
+  const fmtPath = path.resolve(process.cwd(), fmtTarget);
+  if (!fs.existsSync(fmtPath)) {
+    console.error(`Error: File not found: ${fmtPath}`);
+    process.exit(1);
+  }
+  const raw = fs.readFileSync(fmtPath, "utf8");
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+  const outLines: string[] = [];
+  let indent = 0;
+  let blankStreak = 0;
+  let inBacktick = false;
+
+  for (const rawLine of lines) {
+    if (inBacktick) {
+      outLines.push(rawLine);
+      const backticks = (rawLine.match(/(?<!\\)`/g) ?? []).length;
+      if (backticks % 2 === 1) inBacktick = false;
+      continue;
+    }
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      blankStreak++;
+      if (blankStreak <= 1 && outLines.length > 0) outLines.push("");
+      continue;
+    }
+    blankStreak = 0;
+    const startsClosing = trimmed.startsWith("}") || trimmed.startsWith("]");
+    const curIndent = Math.max(0, indent - (startsClosing ? 1 : 0));
+    outLines.push(`${"  ".repeat(curIndent)}${trimmed}`);
+
+    const backticks = (trimmed.match(/(?<!\\)`/g) ?? []).length;
+    if (backticks % 2 === 1) {
+      inBacktick = true;
+    } else if (!trimmed.startsWith("//")) {
+      const stripped = trimmed.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/.*$/g, "");
+      const opens = (stripped.match(/[{[]/g) ?? []).length;
+      const closes = (stripped.match(/[}\]]/g) ?? []).length;
+      indent = Math.max(0, indent + opens - closes);
+    }
+  }
+  while (outLines.length > 0 && outLines[outLines.length - 1] === "") outLines.pop();
+  const formatted = `${outLines.join("\n")}\n`;
+  if (checkOnly) {
+    if (formatted !== raw) {
+      console.error(`Needs formatting: ${fmtTarget} (run \`th fmt ${fmtTarget}\`)`);
+      process.exit(1);
+    }
+    console.log(`Formatted OK: ${fmtTarget}`);
+    process.exit(0);
+  }
+  fs.writeFileSync(fmtPath, formatted, "utf8");
+  console.log(`Formatted ${fmtTarget}`);
   process.exit(0);
 }
 
@@ -551,6 +613,7 @@ if (command === "run" || command === "debug" || command === "test") {
     },
     requires,
     ensures,
+    needs: createNeedsRuntime(effectiveCaps),
     __th_is_test: isTest,
     __th_test: (name: string, fn: () => void) => {
       if (isTest) recordedTests.push({ name, fn });

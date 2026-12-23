@@ -119,10 +119,12 @@ export function buildKnowledgeGraph(
       addEdge(fileId, scopeId, "declares");
     }
 
-    // Function-to-function & top-level-to-function calls
+    // Function-to-function calls & per-function `needs(...)` effects
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
       const callee = node.expression.text;
-      if (declaredFns.has(callee)) {
+      if (callee === "needs") {
+        addEdge(scopeId, "cap:manifest", "enforces");
+      } else if (declaredFns.has(callee)) {
         addEdge(scopeId, `fn:${callee}`, "calls");
       }
     }
