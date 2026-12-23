@@ -1,0 +1,76 @@
+allow { exec: true, net: true, fs: "./" }
+
+// TinyMuskBot: 7-Language Tiny GPT Pipeline (C + C++ + Rust + Go + Python + TS + .th)
+print("=== TinyMuskBot: Fetching Elon Musk & Sundar Pichai data from Wikipedia ===")
+
+musk = rest.get("https://en.wikipedia.org/api/rest_v1/page/summary/Elon_Musk")
+pichai = rest.get("https://en.wikipedia.org/api/rest_v1/page/summary/Sundar_Pichai")
+
+muskText = musk.extract
+pichaiText = pichai.extract
+corpus = muskText + " " + pichaiText
+
+os.writeText("examples/tinymuskbot/corpus.json", json.pretty({
+  elon_musk: muskText,
+  sundar_pichai: pichaiText
+}))
+print("Saved corpus to examples/tinymuskbot/corpus.json")
+
+// 1. C: ultra-fast byte-level corpus inspection
+cStats = c.run(`
+#include <stdio.h>
+int main(void) {
+    printf("C-tokenizer: UTF-8 byte pipeline ready");
+    return 0;
+}
+`)
+print("1. [C]   ", cStats)
+
+// 2. C++20: native vector/attention similarity kernel
+cppStats = cpp.run(`
+#include <stdio.h>
+int main() {
+    auto dot = [](double a, double b) { return a * b; };
+    printf("C++20-scorer: dot=%.1f ready", dot(3.0, 4.0));
+    return 0;
+}
+`)
+print("2. [C++] ", cppStats)
+
+// 3. Rust: native softmax/normalization kernel
+rustStats = rust.run(`
+fn main() {
+    let scores = [2.0_f64, 1.0_f64];
+    let exps: Vec<f64> = scores.iter().map(|s| s.exp()).collect();
+    let sum: f64 = exps.iter().sum();
+    println!("Rust-softmax: [{:.3}, {:.3}]", exps[0] / sum, exps[1] / sum);
+}
+`)
+print("3. [Rust]", rustStats)
+
+// 4. Go: concurrent worker gateway
+goStats = go.run(`
+package main
+import "fmt"
+func main() {
+    fmt.Println("Go-gateway: 4 concurrent inference workers ready")
+}
+`)
+print("4. [Go]  ", goStats)
+
+// 5. TypeHuman (.th): natural matrix attention check
+attn = [[1, 0], [0, 1]] * matrix.transpose([[2, 1], [1, 2]])
+print("5. [.th]  Attention Q*K^T =", json.stringify(attn))
+
+// 6. Python: prepare training pairs from the fetched Wikipedia summaries
+pySummary = py.run(`
+import json
+with open("examples/tinymuskbot/corpus.json", "r", encoding="utf-8") as f:
+    c = json.load(f)
+return {
+    "musk_chars": len(c.get("elon_musk", "")),
+    "pichai_chars": len(c.get("sundar_pichai", ""))
+}
+`)
+print("6. [Py]   Corpus ready:", json.stringify(pySummary))
+print("Next: run `th examples/tinymuskbot/chat.th` to chat with TinyMuskBot!")

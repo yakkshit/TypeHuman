@@ -1,0 +1,54 @@
+allow { exec: true, fs: "./", net: true }
+
+// Interactive TinyMuskBot Chat (grounded in fetched Elon Musk & Sundar Pichai corpus)
+py.require(["transformers>=4.40.0", "torch>=2.2.0"])
+
+print("Loading TinyMuskBot (SmolLM2-135M-Instruct + Wikipedia corpus)...")
+
+py.run(`
+import json, os, logging
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+logging.getLogger("transformers").setLevel(logging.ERROR)
+
+from transformers import pipeline
+
+corpus_path = os.path.join("examples", "tinymuskbot", "corpus.json")
+context = ""
+if os.path.exists(corpus_path):
+    with open(corpus_path, "r", encoding="utf-8") as f:
+        c = json.load(f)
+    context = (
+        f"Elon Musk: {c.get('elon_musk', '')[:450]} "
+        f"Sundar Pichai: {c.get('sundar_pichai', '')[:450]}"
+    )
+
+SYSTEM = (
+    "You are TinyMuskBot built with TypeHuman (.th), Rust, C, C++, Go, and Python. "
+    "Answer concisely using these facts: " + context
+)
+
+pipe = pipeline("text-generation", model="HuggingFaceTB/SmolLM2-135M-Instruct", device="cpu")
+print("TinyMuskBot ready! Ask about Elon Musk, Sundar Pichai, or .th. Type 'exit' to quit.")
+print(flush=True)
+
+while True:
+    try:
+        q = input("You: ").strip()
+    except EOFError:
+        break
+    if q in ("exit", "quit", ""):
+        if q in ("exit", "quit"):
+            print("Bye!")
+            break
+        continue
+    out = pipe(
+        [{"role": "system", "content": SYSTEM}, {"role": "user", "content": q}],
+        max_new_tokens=96,
+        do_sample=True,
+        temperature=0.5,
+        repetition_penalty=1.15
+    )
+    print(f"TinyMuskBot: {out[0]['generated_text'][-1]['content']}", flush=True)
+    print(flush=True)
+return "done"
+`)

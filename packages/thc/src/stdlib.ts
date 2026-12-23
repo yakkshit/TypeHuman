@@ -154,15 +154,17 @@ export function createRestClient(capabilities: CapabilityManifest) {
         );
       }
       const out = execFileSync(
-        process.execPath,
-        [
-          "-e",
-          "fetch(process.argv[1]).then(async r => { const t = await r.text(); try { console.log(JSON.stringify(JSON.parse(t))); } catch { console.log(JSON.stringify(t)); } }).catch(e => { console.error(e.message); process.exit(1); });",
-          url
-        ],
-        { encoding: "utf8", timeout: 10000 }
+        "curl",
+        ["-fsSL", "-A", "TypeHuman/0.6.4", url],
+        { encoding: "utf8", timeout: 15000 }
       );
-      return JSON.parse(out.trim() || "null");
+      const trimmed = out.trim();
+      if (!trimmed) return null;
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        return trimmed;
+      }
     }
   };
 }
