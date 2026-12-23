@@ -35,17 +35,16 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    - `mcp.tool("name", "desc", (args) => result)` and `mcp.list()`
 9. Security Manifest (required for fs/net/exec):
    `allow { fs: false, net: false, exec: false }` at top of file.
-10. Polyglot Bridges (`allow { exec: true }`):
+10. Polyglot Bridges (`allow { exec: true }`) — all support `.run()`, `.call()`, and `.import()`:
    - `py.require(["transformers>=4.40.0", "torch>=2.2.0"])` (auto-creates `.typehuman/venv` + `.typehuman/th.lock.json`)
-   - `py.import("math")` / `py.call("math.factorial", 5)` (call any Python stdlib, pip, or local `.py` function directly)
-   - `py.run(code, input)` — Python 3
-   - `rust.run(code)` — Native Rust (`rustc`, cached)
-   - `go.run(code, input)` — Native Go (`go build`, cached)
-   - `c.run(code)` — Native C (`cc`, cached)
-   - `cpp.run(code)` — Native C++20 (`c++`, cached)
-   - `php.run(code, input)` — PHP 8+
-   - `r.run(code, input)` — R (`Rscript`)
-   - `dotnet.run(code)` — C# / .NET (`dotnet-script`)
+   - `py.import("math").factorial(5)` / `py.call("math.factorial", 5)` / `py.run(code, input)` — Python 3
+   - `rust.call("i64::abs", -7)` / `rust.run(code)` — Native Rust (`rustc`, cached)
+   - `go.import("math").Sqrt(16)` / `go.call("math.Sqrt", 16)` / `go.run(code, input)` — Native Go (`go build`, cached)
+   - `c.import("math.h").sqrt(16)` / `c.call("math.h:sqrt", 16)` / `c.run(code)` — Native C (`cc`, cached)
+   - `cpp.import("cmath").sqrt(16)` / `cpp.call("cmath:std::sqrt", 16)` / `cpp.run(code)` — Native C++20 (`c++`, cached)
+   - `php.call("strlen", "hello")` / `php.run(code, input)` — PHP 8+
+   - `r.call("mean", [10, 20, 30])` / `r.run(code, input)` — R (`Rscript`)
+   - `dotnet.call("System.Math.Sqrt", 16)` / `dotnet.run(code)` — C# / .NET (`dotnet-script`)
 
 ## CLI Commands
 - `th <file.th>` — Run a `.th` file

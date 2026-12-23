@@ -12,7 +12,7 @@ import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sa
 import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime, ensures, requires } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
-import { callPythonFunction, importPythonModule, listAdapters, requirePythonPackages } from "./adapters.js";
+import { buildAdapterBindings, listAdapters } from "./adapters.js";
 import {
   createCanaryToken,
   inspectCanary,
@@ -506,58 +506,13 @@ if (command === "run" || command === "debug" || command === "test") {
     console.log(`[th debug] astHash=${compiled.check.astHash.slice(0, 12)}...`);
   }
   const logs: string[] = [];
-  const adapterBindings: Record<string, { run: (code: string, input?: unknown) => unknown; require?: (pkgs: string | string[]) => unknown }> = {};
-  for (const adapter of listAdapters()) {
-    adapterBindings[adapter.name] = {
-      run: (code: string, input: unknown = {}) => {
-        if (!effectiveCaps.exec) {
-          throw new CapabilityError(
-            "exec",
-            `Polyglot bridge \`${adapter.name}.run()\` is disabled. Add \`allow { exec: true }\` to permit it.`
-          );
-        }
-        const t0 = performance.now();
-        const out = adapter.run(code, input, { cacheRoot: baseDir });
-        if (isDebug) {
-          console.log(
-            `[th debug] ${adapter.name}.run completed in ${(performance.now() - t0).toFixed(2)}ms`
-          );
-        }
-        return out;
-      },
-      ...(adapter.name === "py"
-        ? {
-            require: (pkgs: string | string[]) => {
-              if (!effectiveCaps.exec || !effectiveCaps.net) {
-                throw new CapabilityError(
-                  "net",
-                  "py.require() needs `allow { exec: true, net: true }` to create .typehuman/venv and lock packages."
-                );
-              }
-              return requirePythonPackages(pkgs, baseDir);
-            },
-            call: (targetFn: string, ...fnArgs: unknown[]) => {
-              if (!effectiveCaps.exec) {
-                throw new CapabilityError(
-                  "exec",
-                  "py.call() needs `allow { exec: true }`."
-                );
-              }
-              return callPythonFunction(targetFn, fnArgs, baseDir);
-            },
-            import: (modName: string) => {
-              if (!effectiveCaps.exec) {
-                throw new CapabilityError(
-                  "exec",
-                  "py.import() needs `allow { exec: true }`."
-                );
-              }
-              return importPythonModule(modName, baseDir);
-            }
-          }
-        : {})
-    };
-  }
+  const adapterBindings = buildAdapterBindings(
+    effectiveCaps,
+    baseDir,
+    isDebug
+      ? (name, ms) => console.log(`[th debug] ${name}.run completed in ${ms.toFixed(2)}ms`)
+      : undefined
+  );
 
   const recordedTests: Array<{ name: string; fn: () => void }> = [];
   const runtimeGlobals = {

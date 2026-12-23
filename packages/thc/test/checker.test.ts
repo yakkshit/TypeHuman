@@ -533,9 +533,18 @@ print(outer(5))
   });
 
   it("supports py.call() and py.import() for direct Python library functions", () => {
-    const { callPythonFunction, importPythonModule } = require("../src/adapters.js");
+    const { callPythonFunction, importPythonModule, buildAdapterBindings } = require("../src/adapters.js");
     assert.equal(callPythonFunction("math.factorial", [5], process.cwd()), 120);
     const pyMath = importPythonModule("math", process.cwd());
     assert.equal(pyMath.factorial(6), 720);
+
+    const bindings = buildAdapterBindings({ exec: true, net: false }, process.cwd());
+    for (const lang of ["py", "rust", "go", "php", "r", "c", "cpp", "dotnet"]) {
+      assert.equal(typeof bindings[lang].run, "function");
+      assert.equal(typeof bindings[lang].call, "function");
+      assert.equal(typeof bindings[lang].import, "function");
+    }
+    assert.equal(bindings.c.call("math.h:sqrt", 16), 4);
+    assert.equal(bindings.go.import("math").Sqrt(25), 5);
   });
 });

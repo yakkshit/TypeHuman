@@ -160,6 +160,130 @@ return _fn(*_args)
 }
 
 export function importPythonModule(moduleName: string, cacheRoot: string) {
+  return importAdapterModule("py", moduleName, cacheRoot);
+}
+
+function formatScalarArg(val: unknown): string {
+  if (typeof val === "number" || typeof val === "boolean") return String(val);
+  if (typeof val === "string") return JSON.stringify(val);
+  return JSON.stringify(val ?? null);
+}
+
+/**
+ * Uniformly invokes a library or stdlib function in any registered language:
+ * `py.call("math.factorial", 5)`, `php.call("strlen", "hello")`,
+ * `go.call("math.Sqrt", 16)`, `rust.call("i32::abs", -7)`,
+ * `r.call("mean", [10, 20, 30])`, `c.call("math.h:sqrt", 16)`,
+ * `cpp.call("cmath:std::sqrt", 16)`, `dotnet.call("System.Math.Sqrt", 16)`.
+ */
+export function callAdapterFunction(
+  lang: string,
+  target: string,
+  args: unknown[],
+  cacheRoot: string
+): unknown {
+  if (lang === "py") return callPythonFunction(target, args, cacheRoot);
+
+  if (lang === "php") {
+    const code = `
+$args = $data ?? [];
+if (!is_array($args)) $args = [$args];
+return call_user_func_array(${JSON.stringify(target)}, $args);
+`;
+    return runPhp(code, args);
+  }
+
+  if (lang === "r") {
+    const code = `
+args_list <- as.list(data)
+do.call(${JSON.stringify(target)}, args_list)
+`;
+    return runR(code, args);
+  }
+
+  if (lang === "go") {
+    const parts = target.split(".");
+    const pkg = parts.length > 1 ? parts.slice(0, -1).join("/") : "math";
+    const fnName = parts[parts.length - 1];
+    const goArgs = args.map(formatScalarArg).join(", ");
+    const code = `
+package main
+import (
+  "encoding/json"
+  "fmt"
+  "${pkg}"
+)
+func main() {
+  res := ${path.posix.basename(pkg)}.${fnName}(${goArgs})
+  b, _ := json.Marshal(res)
+  fmt.Print(string(b))
+}
+`;
+    const raw = runGo(code, {}, cacheRoot);
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw;
+    }
+  }
+
+  if (lang === "rust") {
+    const rustArgs = args.map((a) => (typeof a === "number" && Number.isInteger(a) ? `${a}_i64` : formatScalarArg(a))).join(", ");
+    const code = `
+fn main() {
+    let res = ${target}(${rustArgs});
+    println!("{:?}", res);
+}
+`;
+    return runRust(code, cacheRoot);
+  }
+
+  if (lang === "c") {
+    const [hdr, fnName] = target.includes(":") ? target.split(":", 2) : ["math.h", target];
+    const cArgs = args.map(formatScalarArg).join(", ");
+    const code = `
+#include <stdio.h>
+#include <${hdr}>
+int main(void) {
+    printf("%g", (double)${fnName}(${cArgs}));
+    return 0;
+}
+`;
+    const out = runC(code, cacheRoot);
+    const num = Number(out);
+    return Number.isNaN(num) ? out : num;
+  }
+
+  if (lang === "cpp") {
+    const [hdr, fnName] = target.includes(":") ? target.split(":", 2) : ["cmath", target];
+    const cppArgs = args.map(formatScalarArg).join(", ");
+    const code = `
+#include <stdio.h>
+#include <${hdr}>
+int main() {
+    printf("%g", (double)${fnName}(${cppArgs}));
+    return 0;
+}
+`;
+    const out = runCpp(code, cacheRoot);
+    const num = Number(out);
+    return Number.isNaN(num) ? out : num;
+  }
+
+  if (lang === "dotnet") {
+    const csArgs = args.map(formatScalarArg).join(", ");
+    const code = `Console.Write(${target}(${csArgs}));`;
+    return runDotnet(code, cacheRoot);
+  }
+
+  throw new Error(`Unsupported language adapter for call(): ${lang}`);
+}
+
+/**
+ * Returns a proxy object so any `.th` file can import and call functions
+ * from any supported language: `goMath = go.import("math"); goMath.Sqrt(16)`
+ */
+export function importAdapterModule(lang: string, moduleName: string, cacheRoot: string) {
   return new Proxy(
     {},
     {
@@ -167,13 +291,75 @@ export function importPythonModule(moduleName: string, cacheRoot: string) {
         if (typeof prop !== "string") return undefined;
         if (prop === "call") {
           return (fnName: string, ...args: unknown[]) =>
-            callPythonFunction(`${moduleName}.${fnName}`, args, cacheRoot);
+            callAdapterFunction(lang, `${moduleName}.${fnName}`, args, cacheRoot);
         }
+        const sep = lang === "rust" ? "::" : lang === "c" || lang === "cpp" ? ":" : ".";
         return (...args: unknown[]) =>
-          callPythonFunction(`${moduleName}.${prop}`, args, cacheRoot);
+          callAdapterFunction(lang, `${moduleName}${sep}${prop}`, args, cacheRoot);
       }
     }
   );
+}
+
+export function buildAdapterBindings(
+  caps: { exec: boolean; net: boolean | string[] },
+  rootDir: string,
+  onTiming?: (adapterName: string, ms: number) => void
+) {
+  const bindings: Record<
+    string,
+    {
+      run: (code: string, input?: unknown) => unknown;
+      call: (target: string, ...args: unknown[]) => unknown;
+      import: (modName: string) => unknown;
+      require?: (pkgs: string | string[]) => unknown;
+    }
+  > = {};
+
+  for (const adapter of listAdapters()) {
+    bindings[adapter.name] = {
+      run: (code: string, input: unknown = {}) => {
+        if (!caps.exec) {
+          throw new Error(
+            `CapabilityError [exec]: Polyglot bridge \`${adapter.name}.run()\` is disabled. Add \`allow { exec: true }\` to permit it.`
+          );
+        }
+        const t0 = performance.now();
+        const out = adapter.run(code, input, { cacheRoot: rootDir });
+        if (onTiming) onTiming(adapter.name, performance.now() - t0);
+        return out;
+      },
+      call: (target: string, ...args: unknown[]) => {
+        if (!caps.exec) {
+          throw new Error(
+            `CapabilityError [exec]: Polyglot bridge \`${adapter.name}.call()\` is disabled. Add \`allow { exec: true }\` to permit it.`
+          );
+        }
+        return callAdapterFunction(adapter.name, target, args, rootDir);
+      },
+      import: (modName: string) => {
+        if (!caps.exec) {
+          throw new Error(
+            `CapabilityError [exec]: Polyglot bridge \`${adapter.name}.import()\` is disabled. Add \`allow { exec: true }\` to permit it.`
+          );
+        }
+        return importAdapterModule(adapter.name, modName, rootDir);
+      },
+      ...(adapter.name === "py"
+        ? {
+            require: (pkgs: string | string[]) => {
+              if (!caps.exec || !caps.net) {
+                throw new Error(
+                  "CapabilityError [net]: py.require() needs `allow { exec: true, net: true }` to create .typehuman/venv and lock packages."
+                );
+              }
+              return requirePythonPackages(pkgs, rootDir);
+            }
+          }
+        : {})
+    };
+  }
+  return bindings;
 }
 
 /**

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import vm from "node:vm";
-import { callPythonFunction, importPythonModule, listAdapters, requirePythonPackages } from "./adapters.js";
+import { buildAdapterBindings, listAdapters } from "./adapters.js";
 import { checkSource } from "./checker.js";
 import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
@@ -125,37 +125,7 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
 
   const perms = compiled.check.capabilities ?? { fs: false, net: false, exec: false };
   const osSandbox = createSandboxedOs(perms, cwd);
-  const adapterBindings: Record<string, { run: (code: string, input?: unknown) => unknown; require?: (pkgs: string | string[]) => unknown }> = {};
-  for (const adapter of listAdapters()) {
-    adapterBindings[adapter.name] = {
-      run: (code: string, input: unknown = {}) => {
-        if (!perms.exec) {
-          throw new Error(
-            `Polyglot bridge \`${adapter.name}.run()\` is disabled. Add \`allow { exec: true }\` to permit it.`
-          );
-        }
-        return adapter.run(code, input, { cacheRoot: cwd });
-      },
-      ...(adapter.name === "py"
-        ? {
-            require: (pkgs: string | string[]) => {
-              if (!perms.exec || !perms.net) {
-                throw new Error("py.require() needs `allow { exec: true, net: true }`.");
-              }
-              return requirePythonPackages(pkgs, cwd);
-            },
-            call: (targetFn: string, ...fnArgs: unknown[]) => {
-              if (!perms.exec) throw new Error("py.call() needs `allow { exec: true }`.");
-              return callPythonFunction(targetFn, fnArgs, cwd);
-            },
-            import: (modName: string) => {
-              if (!perms.exec) throw new Error("py.import() needs `allow { exec: true }`.");
-              return importPythonModule(modName, cwd);
-            }
-          }
-        : {})
-    };
-  }
+  const adapterBindings = buildAdapterBindings(perms, cwd);
 
   const context = vm.createContext(
     {
