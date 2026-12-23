@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink, FileCode2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink } from "lucide-react";
 import { ALL_DOC_SECTIONS } from "@/data/docsRegistry";
 import { loadWikiDoc } from "@/lib/wikiDocs";
 import { DocSidebar } from "@/components/DocSidebar";
-import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { WikiDocClient } from "@/components/WikiDocClient";
 import { InstallTabs } from "@/components/InstallTabs";
 import { ScrollArea } from "@/components/ScrollArea";
 
@@ -56,15 +56,9 @@ export default async function DocSlugPage({
               <span className="text-foreground">{doc.item.label}</span>
             </nav>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                {doc.item.label}
-              </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                <FileCode2 className="h-3 w-3" />
-                {doc.source === "wiki" ? "Live GitHub Wiki" : "Wiki-backed"}
-              </span>
-            </div>
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              {doc.item.label}
+            </h1>
             <p className="mt-2 text-sm text-muted-foreground">{doc.item.summary}</p>
           </div>
 
@@ -74,9 +68,11 @@ export default async function DocSlugPage({
             </div>
           )}
 
-          <article className="min-w-0">
-            <MarkdownRenderer markdown={doc.markdown} />
-          </article>
+          <WikiDocClient
+            rawUrl={doc.rawUrl}
+            initialMarkdown={doc.markdown}
+            initialSource={doc.source}
+          />
 
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs">
             <a
