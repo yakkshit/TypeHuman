@@ -4,6 +4,9 @@
 
 > **Project Charter & AI Verification Spec:** Read [doc.md](./doc.md) before contributing or using an AI agent on this repository.
 
+> [!WARNING]
+> **TypeHuman is in early beta (`v0.6.6`) and will evolve rapidly, with no backward-compatibility guarantee before `1.0`.** Some polyglot adapters and sandbox edge cases are still being hardened, and cryptography/provenance implementations are not yet third-party audited. **Do not use TypeHuman in mission-critical production systems yet** — try it in local tools, prototypes, benchmarks, and non-critical workflows, and report any bugs in [Issues](https://github.com/yakkshit/TypeHuman/issues).
+
 ---
 
 ## Why TypeHuman?
@@ -71,6 +74,30 @@ th update
 # Update only to the latest security & bug-fix patch (same minor version)
 th update --security
 ```
+
+### Publishing a `.th` Package
+
+TypeHuman packages can be distributed and consumed in three ways today:
+
+1. **Publish to npm (recommended for JS/TS & Next.js consumers):**
+   Compile your `.th` module to TypeScript or TSX, then publish it as a standard npm package:
+   ```bash
+   # Compile your .th entry file to TypeScript (or --target=tsx for React)
+   th build mypkg.th --target=ts
+
+   # Publish to npm (include the generated .th.ts/.js + .th source)
+   npm publish --access public
+   ```
+   Consumers can then `npm install your-pkg` and import the compiled helpers directly.
+
+2. **Share `.th` modules directly via `th.json` + `use`:**
+   Initialize a manifest with `th init` (`th.json`), expose your `.th` entry file in a Git repository or npm tarball, and import it in another `.th` file with `use`:
+   ```th
+   use { calcTotal } from "./mypkg.th"
+   ```
+
+3. **Python / Polyglot consumers:**
+   Include your `.th` source alongside a `pyproject.toml` or `requirements.txt` (`th run` / `py.import()` automatically manages `.th` Python dependencies).
 
 ## Documentation
 
