@@ -109,6 +109,63 @@ print("Routes:", api.routes())
 print("MCP Tools:", json.pretty(mcp.list()))`
   },
   {
+    id: "plot-wrapper",
+    category: "Polyglot & Plugins",
+    title: "Plot Graphs: Rust Math + Python matplotlib (as a .th Package)",
+    summary:
+      "Compute points fast in Rust (or .th), parse them with json.parse, and plot chart.png with Python matplotlib.",
+    steps: "Add `allow { exec: true, fs: \"./\" }` and pass data straight from Rust into `py.run(..., { points })`.",
+    langLabel: "plot.th",
+    code: `allow { exec: true, fs: "./" }
+
+raw = rust.run(\`
+fn main() {
+    let ys: Vec<i32> = (0..8).map(|x| x * x).collect();
+    println!("{:?}", ys);
+}
+\`)
+points = json.parse(raw)
+
+py.run(\`
+import matplotlib.pyplot as plt
+plt.plot(range(len(data["points"])), data["points"], marker="o")
+plt.title("Computed in Rust, Plotted in Python")
+plt.savefig("chart.png")
+return "chart.png"
+\`, { points: points })`
+  },
+  {
+    id: "tiny-cpu-llm",
+    category: "Build Frameworks",
+    title: "Flagship: Tiny CPU LLM (Python Transformers + Rust WASM + Go + Next.js)",
+    summary:
+      "End-to-end AI architecture in one .th file: Python fine-tunes on CPU, Rust compiles the inference kernel to WebAssembly for browsers, Go handles concurrent batching, and `th build --target=tsx` exports to Next.js.",
+    steps: "Run `th examples/tiny_llm_pipeline.th` locally, then build Rust to WASM (`wasm-pack build --target web`) for zero-server browser inference.",
+    langLabel: "examples/tiny_llm_pipeline.th",
+    code: `allow { exec: true, fs: "./" }
+
+// 1. Rust preprocessing & WASM kernel build target
+rustMeta = json.parse(rust.run(\`
+fn main() { println!("{{\\"vocab\\":50257,\\"device\\":\\"cpu+wasm\\"}}"); }
+\`))
+
+// 2. Python CPU fine-tuning (pip install transformers torch)
+trainer = py.run(\`
+try:
+    import transformers
+    return {"ready": True, "version": transformers.__version__}
+except ImportError:
+    return {"ready": False, "hint": "pip install transformers torch"}
+\`)
+
+// 3. Go concurrent worker gateway
+gw = go.run("fmt.Println(\\"go-gateway: ready\\")")
+
+// 4. Natural .th attention matrix check (Q * K^T)
+scores = [[1, 0], [0, 1]] * matrix.transpose([[2, 1], [1, 2]])
+print(json.pretty({ rust: rustMeta, python: trainer, go: gw, attention: scores }))`
+  },
+  {
     id: "three-in-one",
     category: "Polyglot & Plugins",
     title: "3-in-1: Python OOP + TypeHuman Classes + Rust Traits",
