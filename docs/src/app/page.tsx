@@ -16,6 +16,7 @@ import {
 import { HeroTerminal } from "@/components/HeroTerminal";
 import { ArchitectureGraph } from "@/components/ArchitectureGraph";
 import { MigrationVectorGraph } from "@/components/MigrationVectorGraph";
+import { WhyThSimulator } from "@/components/WhyThSimulator";
 import { ScrollArea } from "@/components/ScrollArea";
 import { MotionReveal } from "@/components/MotionReveal";
 
@@ -240,6 +241,10 @@ export default function HomePage() {
 
         <MotionReveal>
           <MigrationVectorGraph />
+        </MotionReveal>
+
+        <MotionReveal>
+          <WhyThSimulator />
         </MotionReveal>
 
         <div className="overflow-hidden rounded-xl border border-border bg-card">
