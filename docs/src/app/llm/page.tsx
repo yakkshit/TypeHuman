@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "Machine-readable TypeHuman (.th) specification for AI coding agents, LLMs, and deterministic toolchains."
 };
 
-const LLM_SPEC = `# TypeHuman (.th) — AI Agent Spec (v0.6.5)
+const LLM_SPEC = `# TypeHuman (.th) — AI Agent Spec (v0.6.6)
 
 1. Variables: x = 10 (or let/const; never var; no semicolons needed)
 2. Functions: fn solve(x: float) -> float { return x * 2 }
