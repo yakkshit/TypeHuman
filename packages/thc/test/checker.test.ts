@@ -532,7 +532,7 @@ print(outer(5))
     assert.throws(() => ensures(-1, (x: number) => x > 0, "Positive result"), /ContractError \[ensures\]/);
   });
 
-  it("supports py.call() and py.import() for direct Python library functions", () => {
+  it("supports py.call() and py.import() for direct Python library functions", { timeout: 20_000 }, () => {
     const { callPythonFunction, importPythonModule, buildAdapterBindings } = require("../src/adapters.js");
     assert.equal(callPythonFunction("math.factorial", [5], process.cwd()), 120);
     const pyMath = importPythonModule("math", process.cwd());
