@@ -9,7 +9,7 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createBTree, createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTracer, createTree, createWatch, createWebAndMcpRuntime, ensures, formatTable, memo, requires, runParallel, stop, time } from "./stdlib.js";
+import { createBTree, createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTracer, createTree, createWatch, createWebAndMcpRuntime, ensures, formatTable, inspectWeights, memo, requires, runParallel, stop, time } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
 import { buildAdapterBindings, listAdapters } from "./adapters.js";
@@ -536,6 +536,9 @@ if (command === "check") {
     for (const d of result.diagnostics) {
       console.error(`${target}:${d.line}:${d.column} [${d.code}] ${d.message}`);
     }
+    console.error(
+      `\nNeed help or hit a compiler bug? Discuss or open an issue: https://github.com/yakkshit/TypeHuman/discussions`
+    );
     process.exit(1);
   }
   console.log(`OK ${target}`);
@@ -656,6 +659,7 @@ if (command === "run" || command === "debug" || command === "test") {
     Graph: createGraph,
     watch: createWatch,
     parallel: runParallel,
+    inspectWeights,
     ...createWebAndMcpRuntime(effectiveCaps),
     trap: {
       canary: createCanaryToken,

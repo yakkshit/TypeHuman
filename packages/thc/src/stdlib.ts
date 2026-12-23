@@ -250,6 +250,7 @@ export interface ThTreeNode<T> {
   addChild: (childOrVal: T | ThTreeNode<T>) => ThTreeNode<T>;
   bfs: () => T[];
   dfs: () => T[];
+  render: () => string;
 }
 
 export function createTree<T>(value: T): ThTreeNode<T> {
@@ -282,6 +283,17 @@ export function createTree<T>(value: T): ThTreeNode<T> {
       };
       visit(node);
       return out;
+    },
+    render(): string {
+      const renderRec = (n: ThTreeNode<T>, prefix = "", isTail = true): string[] => {
+        const lines = [`${prefix}${isTail ? "└── " : "├── "}${String(n.value)}`];
+        const nextPrefix = `${prefix}${isTail ? "    " : "│   "}`;
+        n.children.forEach((c, idx) => {
+          lines.push(...renderRec(c, nextPrefix, idx === n.children.length - 1));
+        });
+        return lines;
+      };
+      return renderRec(node).join("\n");
     }
   };
   return node;
@@ -340,6 +352,19 @@ export function createGraph(directed = false) {
         }
       }
       return null;
+    },
+    render(): string {
+      const lines: string[] = [];
+      const arrow = directed ? "──▶" : "───";
+      for (const [node, edges] of adj.entries()) {
+        if (edges.length === 0) {
+          lines.push(`[${node}]`);
+        } else {
+          const targets = edges.map((e) => `${arrow} ${e.to}`).join(", ");
+          lines.push(`[${node}] ${targets}`);
+        }
+      }
+      return lines.join("\n");
     }
   };
 }
@@ -591,4 +616,42 @@ export async function runParallel<T extends readonly (() => unknown)[]>(
   tasks: T
 ): Promise<unknown[]> {
   return Promise.all(tasks.map((fn) => Promise.resolve().then(fn)));
+}
+
+/**
+ * Inspects model weights with optional human-readable labels, flags dead/prunable
+ * weights (|w| < deadThreshold), and ranks the most influential weights.
+ */
+export function inspectWeights(
+  weights: number[],
+  labels: string[] = [],
+  deadThreshold = 0.01
+) {
+  if (!Array.isArray(weights) || weights.length === 0) {
+    throw new TypeError("inspectWeights() expects a non-empty number array.");
+  }
+  const deadIndices: number[] = [];
+  let sumSq = 0;
+  const entries = weights.map((w, i) => {
+    const abs = Math.abs(w);
+    sumSq += w * w;
+    if (abs < deadThreshold) deadIndices.push(i);
+    return {
+      index: i,
+      label: labels[i] ?? `w[${i}]`,
+      weight: w,
+      abs,
+      status: abs < deadThreshold ? "DEAD (prunable)" : "ACTIVE"
+    };
+  });
+  const topInfluential = [...entries].sort((a, b) => b.abs - a.abs).slice(0, 5);
+  return {
+    total: weights.length,
+    activeCount: weights.length - deadIndices.length,
+    deadCount: deadIndices.length,
+    sparsityPct: Number(((deadIndices.length / weights.length) * 100).toFixed(1)),
+    l2Norm: Number(Math.sqrt(sumSq).toFixed(4)),
+    deadIndices,
+    topInfluential
+  };
 }

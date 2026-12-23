@@ -68,6 +68,18 @@ export function checkSource(fileName: string, sourceText: string): CheckResult {
   const functions: string[] = [];
   const normalizedTokens: string[] = [];
 
+  // Friendly beginner hint if Python `def name():` is used instead of `fn name() {`
+  const pyDefMatch = /^\s*def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*:/m.exec(sourceText);
+  if (pyDefMatch) {
+    const lineIdx = sourceText.slice(0, pyDefMatch.index).split("\n").length;
+    diagnostics.push({
+      line: lineIdx,
+      column: 1,
+      code: "TH023",
+      message: `Python-style 'def ${pyDefMatch[1]}(...):' is not used in .th. Did you mean: fn ${pyDefMatch[1]}(${pyDefMatch[2]}) { ... }?`
+    });
+  }
+
   function visit(node: ts.Node): void {
     normalizedTokens.push(ts.SyntaxKind[node.kind]);
 

@@ -658,4 +658,26 @@ return { explicitTotal, bareTotal, caught }
     assert.equal(race.ok, false);
     assert.ok(race.diagnostics.some((d) => d.code === "TH022"));
   });
+
+  it("supports Graph.render(), Tree.render(), inspectWeights(), and TH023 Python def hint", () => {
+    const { inspectWeights } = require("../src/stdlib.js");
+    const t = createTree("root");
+    t.addChild("left");
+    t.addChild("right");
+    assert.ok(t.render().includes("└── root"));
+    assert.ok(t.render().includes("├── left"));
+
+    const g = createGraph(true);
+    g.addEdge("A", "B");
+    assert.ok(g.render().includes("[A] ──▶ B"));
+
+    const report = inspectWeights([0.5754, 0.0002, -0.31], ["trend_slope", "noise", "bias"], 0.01);
+    assert.equal(report.deadCount, 1);
+    assert.deepEqual(report.deadIndices, [1]);
+    assert.equal(report.topInfluential[0].label, "trend_slope");
+
+    const pyHint = checkSource("py_style.th", `def greet(x):\n  return x\n`);
+    assert.equal(pyHint.ok, false);
+    assert.ok(pyHint.diagnostics.some((d) => d.code === "TH023"));
+  });
 });
