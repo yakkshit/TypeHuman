@@ -13,7 +13,8 @@ logging.getLogger("transformers").setLevel(logging.ERROR)
 
 from transformers import pipeline
 pipe = pipeline("text-generation", model="HuggingFaceTB/SmolLM2-135M-Instruct", device="cpu")
-print("Ready! Type 'exit' to quit.\n", flush=True)
+print("Ready! Type 'exit' to quit.", flush=True)
+print(flush=True)
 
 while True:
     try:
@@ -33,6 +34,7 @@ while True:
         repetition_penalty=1.15
     )
     reply = out[0]["generated_text"][-1]["content"]
-    print(f"TinyLLM: {reply}\n", flush=True)
+    print(f"TinyLLM: {reply}", flush=True)
+    print(flush=True)
 return "done"
 `)
