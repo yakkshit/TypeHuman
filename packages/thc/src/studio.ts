@@ -830,6 +830,14 @@ export function startIdeServer(port = 4321): void {
     res.end("Not Found");
   });
 
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE" && port < 4350) {
+      startIdeServer(port + 1);
+      return;
+    }
+    throw err;
+  });
+
   server.listen(port, "127.0.0.1", () => {
     const url = `http://127.0.0.1:${port}`;
     console.log(`TypeHuman Studio App running at ${url}`);
