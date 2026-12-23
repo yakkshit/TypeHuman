@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a compiler, runtime, CLI, or extension bug in TypeHuman (.th)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: TypeHuman Version (`th --version`)
+      placeholder: e.g., v0.6.6
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - macOS (Apple Silicon / Intel)
+        - Linux
+        - Windows
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal `.th` Reproduction
+      placeholder: Paste the smallest `.th` file that triggers the issue...
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Actual Output / Error
+      render: shell
+    validations:
+      required: true

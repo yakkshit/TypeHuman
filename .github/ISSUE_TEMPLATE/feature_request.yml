@@ -1,31 +1,27 @@
-name: Feature / Syntax Proposal (Community Upvote)
-description: Propose a new TypeHuman (.th) syntax, stdlib, ML/AI, or polyglot feature. Most-upvoted proposals are prioritized!
+name: Feature Request
+description: Propose a human-first syntax improvement, math helper, or tooling feature
 title: "[Feature]: "
-labels: ["enhancement", "community-vote"]
+labels: ["enhancement"]
 body:
-  - type: markdown
+  - type: textarea
+    id: problem
     attributes:
-      value: |
-        Welcome to TypeHuman (.th) — evolving together in the AI era!
-        React with 👍 on existing proposals to upvote them.
-  - type: input
-    id: summary
-    attributes:
-      label: Feature or Syntax Idea
-      placeholder: e.g. Native tensor slicing or Julia adapter
+      label: What problem does this solve?
+      placeholder: Describe the confusion or boilerplate you ran into...
     validations:
       required: true
   - type: textarea
     id: syntax
     attributes:
-      label: Proposed Human-Readable Syntax
-      placeholder: |
-        // Show how a beginner or non-developer would write it
+      label: Proposed `.th` Syntax / Example
+      placeholder: Show what the code would look like in `.th`...
+      render: ts
     validations:
       required: true
-  - type: textarea
-    id: why
+  - type: checkboxes
+    id: principles
     attributes:
-      label: Why this helps humans, AI, or data/ML workflows
-    validations:
-      required: true
+      label: TypeHuman Design Check
+      options:
+        - label: Keeps `.th` simple for humans (no cryptic syntax)
+        - label: Deterministic & safe under `allow { fs, net, exec }`

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Community Discussions & Q&A
+    url: https://github.com/yakkshit/TypeHuman/discussions
+    about: Ask questions, vote on features, or share what you built with .th
+  - name: Security Vulnerability (Private)
+    url: https://github.com/yakkshit/TypeHuman/security/advisories/new
+    about: Report sandbox, signing, or FFI security issues privately
