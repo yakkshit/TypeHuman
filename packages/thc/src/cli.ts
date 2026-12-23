@@ -12,7 +12,7 @@ import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sa
 import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime, ensures, requires } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
-import { listAdapters, requirePythonPackages } from "./adapters.js";
+import { callPythonFunction, importPythonModule, listAdapters, requirePythonPackages } from "./adapters.js";
 import {
   createCanaryToken,
   inspectCanary,
@@ -248,6 +248,18 @@ if (command === "play") {
   return;
 }
 
+async function playMascotAnimation(frames: string[], finalLine: string): Promise<void> {
+  if (!process.stdout.isTTY) {
+    console.log(finalLine);
+    return;
+  }
+  for (const frame of frames) {
+    process.stdout.write(`\r${frame}   `);
+    await new Promise((r) => setTimeout(r, 75));
+  }
+  process.stdout.write(`\r${finalLine}\n`);
+}
+
 if (command === "update" || command === "upgrade") {
   const CURRENT_VERSION = "0.6.5";
   const securityOnly =
@@ -264,6 +276,15 @@ if (command === "update" || command === "upgrade") {
   };
 
   try {
+    await playMascotAnimation(
+      [
+        "🐹 ⠋ Checking TypeHuman registry...",
+        "🐹 ⠙ Checking TypeHuman registry...",
+        "🐹 ⠹ Checking TypeHuman registry...",
+        "🐹 ⠸ Checking TypeHuman registry..."
+      ],
+      "🐹 Checked TypeHuman npm registry."
+    );
     const res = await fetch("https://registry.npmjs.org/typehuman");
     if (!res.ok) throw new Error(`Registry returned HTTP ${res.status}`);
     const data = (await res.json()) as {
@@ -451,7 +472,14 @@ if (command === "check") {
   console.log(`AST Hash (sha256): ${result.astHash}`);
   console.log(`Functions: ${result.functions.join(", ") || "(none)"}`);
   for (const tip of collectSmartTips(target, source)) {
-    console.log(tip);
+    if (tip.startsWith("🐿️")) {
+      await playMascotAnimation(
+        ["🐿️    ·", " 🐿️   ·", "  🐿️  ·", "   🐿️💨"],
+        tip
+      );
+    } else {
+      console.log(tip);
+    }
   }
   process.exit(0);
 }
@@ -507,6 +535,24 @@ if (command === "run" || command === "debug" || command === "test") {
                 );
               }
               return requirePythonPackages(pkgs, baseDir);
+            },
+            call: (targetFn: string, ...fnArgs: unknown[]) => {
+              if (!effectiveCaps.exec) {
+                throw new CapabilityError(
+                  "exec",
+                  "py.call() needs `allow { exec: true }`."
+                );
+              }
+              return callPythonFunction(targetFn, fnArgs, baseDir);
+            },
+            import: (modName: string) => {
+              if (!effectiveCaps.exec) {
+                throw new CapabilityError(
+                  "exec",
+                  "py.import() needs `allow { exec: true }`."
+                );
+              }
+              return importPythonModule(modName, baseDir);
             }
           }
         : {})

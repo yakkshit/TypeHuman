@@ -19,8 +19,8 @@ const LLM_SPEC = `# TypeHuman (.th) — AI Agent Spec (v0.6.5)
 6. Math Symbols: π (PI), τ (TAU), ∑ (sum), ∫ (integrate), ∂ (deriv), √ (sqrt), dot(a,b), ≠, ≤, ≥
 7. Sandbox: allow { fs: false, net: false, exec: false }
 8. Data & Web: queue(), list(), tree(), graph(), json, fs, rest.get(), api.route(), mcp.tool()
-9. Polyglot: py.require([...]), py.run(...), rust.run(...), go.run(...), c.run(...), cpp.run(...), php.run(...), r.run(...), dotnet.run(...)
-10. CLI: th <file.th>, th check, th debug, th graph, th adapters, th doctor, th update, th verify`;
+9. Polyglot: py.require([...]), py.import("math"), py.call("math.factorial", 5), py.run(...), rust.run(...), go.run(...), c.run(...), cpp.run(...), php.run(...), r.run(...), dotnet.run(...)
+10. Contracts & CLI: requires(cond, msg), ensures(val, fn, msg), th <file.th>, th edit, th play, th check, th debug, th graph, th adapters, th doctor, th update, th verify`;
 
 export default function LlmPage() {
   return (

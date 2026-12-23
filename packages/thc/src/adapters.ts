@@ -133,6 +133,50 @@ with open(os.environ["TH_PY_OUT"], "w", encoding="utf-8") as _f:
 }
 
 /**
+ * Directly invokes a Python library or local module function, e.g.
+ * `py.call("math.factorial", 5)` or `py.import("math").factorial(5)`.
+ */
+export function callPythonFunction(
+  target: string,
+  args: unknown[],
+  cacheRoot: string
+): unknown {
+  const parts = target.split(".");
+  if (parts.length < 2) {
+    throw new Error(`py.call() expects "module.function", got "${target}"`);
+  }
+  const fnName = parts.pop()!;
+  const modName = parts.join(".");
+  const code = `
+import importlib, sys, os
+if os.getcwd() not in sys.path:
+    sys.path.insert(0, os.getcwd())
+_mod = importlib.import_module(${JSON.stringify(modName)})
+_fn = getattr(_mod, ${JSON.stringify(fnName)})
+_args = data if isinstance(data, list) else []
+return _fn(*_args)
+`;
+  return runPython(code, args, cacheRoot);
+}
+
+export function importPythonModule(moduleName: string, cacheRoot: string) {
+  return new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        if (typeof prop !== "string") return undefined;
+        if (prop === "call") {
+          return (fnName: string, ...args: unknown[]) =>
+            callPythonFunction(`${moduleName}.${fnName}`, args, cacheRoot);
+        }
+        return (...args: unknown[]) =>
+          callPythonFunction(`${moduleName}.${prop}`, args, cacheRoot);
+      }
+    }
+  );
+}
+
+/**
  * Polyglot Rust adapter: compiles a native Rust snippet (cached by SHA-256)
  * using `rustc` and executes it natively.
  */

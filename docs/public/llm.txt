@@ -37,6 +37,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    `allow { fs: false, net: false, exec: false }` at top of file.
 10. Polyglot Bridges (`allow { exec: true }`):
    - `py.require(["transformers>=4.40.0", "torch>=2.2.0"])` (auto-creates `.typehuman/venv` + `.typehuman/th.lock.json`)
+   - `py.import("math")` / `py.call("math.factorial", 5)` (call any Python stdlib, pip, or local `.py` function directly)
    - `py.run(code, input)` — Python 3
    - `rust.run(code)` — Native Rust (`rustc`, cached)
    - `go.run(code, input)` — Native Go (`go build`, cached)

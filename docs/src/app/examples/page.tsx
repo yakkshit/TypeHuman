@@ -16,6 +16,21 @@ interface ExampleRecipe {
 
 const RECIPES: ExampleRecipe[] = [
   {
+    id: "prod-fullstack",
+    category: "New Project",
+    title: "Production Demo: Full-Stack Web App + Realtime Benchmark",
+    summary:
+      "Serves HTML (GET /), REST API, MCP tools, Design-by-Contract (requires/ensures), and a live native vs Python benchmark.",
+    steps: "Run `th examples/fullstack-app/server.th` (or `th examples/fullstack-app/benchmark.th`).",
+    langLabel: "examples/fullstack-app/server.th",
+    code: `allow { fs: "./", net: true, exec: false }
+
+pyMath = py.import("math") // direct Python function import (when exec: true)
+requires(10 > 0, "Amount must be positive")
+api.route("GET", "/", () => os.readText("examples/fullstack-app/public/index.html"))
+api.serve(8080)`
+  },
+  {
     id: "prod-tinymuskbot",
     category: "Polyglot & Plugins",
     title: "Production Demo: 7-Language Tiny GPT (TinyMuskBot)",

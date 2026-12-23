@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import vm from "node:vm";
-import { listAdapters, requirePythonPackages } from "./adapters.js";
+import { callPythonFunction, importPythonModule, listAdapters, requirePythonPackages } from "./adapters.js";
 import { checkSource } from "./checker.js";
 import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
@@ -143,6 +143,14 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
                 throw new Error("py.require() needs `allow { exec: true, net: true }`.");
               }
               return requirePythonPackages(pkgs, cwd);
+            },
+            call: (targetFn: string, ...fnArgs: unknown[]) => {
+              if (!perms.exec) throw new Error("py.call() needs `allow { exec: true }`.");
+              return callPythonFunction(targetFn, fnArgs, cwd);
+            },
+            import: (modName: string) => {
+              if (!perms.exec) throw new Error("py.import() needs `allow { exec: true }`.");
+              return importPythonModule(modName, cwd);
             }
           }
         : {})
