@@ -276,6 +276,18 @@ int main() {
     return runDotnet(code, cacheRoot);
   }
 
+  if (lang === "zig") {
+    const zigArgs = args.map(formatScalarArg).join(", ");
+    const code = `
+const std = @import("std");
+pub fn main() !void {
+    const out = std.${target}(${zigArgs});
+    std.debug.print("{}", .{out});
+}
+`;
+    return runZig(code, cacheRoot);
+  }
+
   throw new Error(`Unsupported language adapter for call(): ${lang}`);
 }
 
@@ -546,6 +558,27 @@ export function runDotnet(code: string, cacheRoot: string): string {
   }
 }
 
+export function runZig(code: string, cacheRoot: string): string {
+  const hash = crypto.createHash("sha256").update(code).digest("hex");
+  const cacheDir = path.join(cacheRoot, ".th-cache", "zig");
+  fs.mkdirSync(cacheDir, { recursive: true });
+  pruneCacheDir(cacheDir);
+
+  const srcPath = path.join(cacheDir, `${hash}.zig`);
+  const binPath = path.join(cacheDir, hash);
+  try {
+    if (!fs.existsSync(binPath)) {
+      fs.writeFileSync(srcPath, code, "utf8");
+      execFileSync("zig", ["build-exe", srcPath, `-femit-bin=${binPath}`, "-O", "ReleaseFast"], {
+        stdio: "pipe"
+      });
+    }
+    return execFileSync(binPath, [], { encoding: "utf8" }).trim();
+  } catch (err) {
+    wrapSpawnError("Zig (zig)", "Install Zig (https://ziglang.org) to use `zig.run()`.", err);
+  }
+}
+
 const ADAPTER_REGISTRY = new Map<string, LanguageAdapter>();
 
 export function registerAdapter(adapter: LanguageAdapter): void {
@@ -607,4 +640,10 @@ registerAdapter({
   name: "dotnet",
   description: "C# / .NET script adapter (dotnet-script)",
   run: (code, _input, ctx) => runDotnet(code, ctx.cacheRoot)
+});
+
+registerAdapter({
+  name: "zig",
+  description: "Native Zig adapter (cached via zig build-exe)",
+  run: (code, _input, ctx) => runZig(code, ctx.cacheRoot)
 });

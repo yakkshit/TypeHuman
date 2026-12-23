@@ -768,4 +768,15 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
       kg.edges.some((e) => e.from === "var:p" && e.to === "var:user" && e.relation === "points_to")
     );
   });
+
+  it("registers native Zig adapter (zig.run, zig.call, zig.import) with exec capability gate", () => {
+    const { buildAdapterBindings } = require("../src/adapters.js");
+    assert.ok(listAdapters().some((a) => a.name === "zig"));
+    const blocked = buildAdapterBindings({ exec: false, net: false }, process.cwd());
+    assert.throws(() => blocked.zig.run(`const std = @import("std");`), /CapabilityError/);
+    const enabled = buildAdapterBindings({ exec: true, net: false }, process.cwd());
+    assert.equal(typeof enabled.zig.run, "function");
+    assert.equal(typeof enabled.zig.call, "function");
+    assert.equal(typeof enabled.zig.import, "function");
+  });
 });

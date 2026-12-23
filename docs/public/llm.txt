@@ -49,6 +49,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    - `php.call("strlen", "hello")` / `php.run(code, input)` — PHP 8+
    - `r.call("mean", [10, 20, 30])` / `r.run(code, input)` — R (`Rscript`)
    - `dotnet.call("System.Math.Sqrt", 16)` / `dotnet.run(code)` — C# / .NET (`dotnet-script`)
+   - `zig.run(code)` / `zig.call("math.sqrt", 16)` — Native Zig (`zig build-exe`, cached)
 
 ## CLI Commands
 - `th <file.th>` — Run a `.th` file
