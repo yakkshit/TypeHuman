@@ -1,7 +1,7 @@
 allow { exec: true, fs: "./", net: true }
 
-// Interactive Terminal Chat with a Tiny CPU LLM (SmolLM2-135M-Instruct)
-// First-time setup: pip install transformers torch
+// Auto-installs into isolated .typehuman/venv & locks exact versions in .typehuman/th.lock.json!
+py.require(["transformers>=4.40.0", "torch>=2.2.0"])
 
 print("Loading Tiny CPU LLM (HuggingFaceTB/SmolLM2-135M-Instruct)...")
 print("Type 'exit' to quit.\n")

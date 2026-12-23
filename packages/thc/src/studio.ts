@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import vm from "node:vm";
-import { listAdapters } from "./adapters.js";
+import { listAdapters, requirePythonPackages } from "./adapters.js";
 import { checkSource } from "./checker.js";
 import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
@@ -122,7 +122,7 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
 
   const perms = compiled.check.capabilities ?? { fs: false, net: false, exec: false };
   const osSandbox = createSandboxedOs(perms, cwd);
-  const adapterBindings: Record<string, { run: (code: string, input?: unknown) => unknown }> = {};
+  const adapterBindings: Record<string, { run: (code: string, input?: unknown) => unknown; require?: (pkgs: string | string[]) => unknown }> = {};
   for (const adapter of listAdapters()) {
     adapterBindings[adapter.name] = {
       run: (code: string, input: unknown = {}) => {
@@ -132,7 +132,17 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
           );
         }
         return adapter.run(code, input, { cacheRoot: cwd });
-      }
+      },
+      ...(adapter.name === "py"
+        ? {
+            require: (pkgs: string | string[]) => {
+              if (!perms.exec || !perms.net) {
+                throw new Error("py.require() needs `allow { exec: true, net: true }`.");
+              }
+              return requirePythonPackages(pkgs, cwd);
+            }
+          }
+        : {})
     };
   }
 

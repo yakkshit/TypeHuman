@@ -39,11 +39,62 @@ function pruneCacheDir(cacheDir: string, maxFiles = 50): void {
   }
 }
 
+export function getProjectPythonBin(cacheRoot: string): string {
+  const venvPy = path.join(cacheRoot, ".typehuman", "venv", "bin", "python3");
+  const venvWin = path.join(cacheRoot, ".typehuman", "venv", "Scripts", "python.exe");
+  if (fs.existsSync(venvPy)) return venvPy;
+  if (fs.existsSync(venvWin)) return venvWin;
+  return "python3";
+}
+
+export function requirePythonPackages(
+  pkgs: string | string[],
+  cacheRoot: string
+): { venv: string; packages: string[]; lockFile: string } {
+  const list = (Array.isArray(pkgs) ? pkgs : [pkgs]).map((p) => p.trim()).filter(Boolean);
+  const thDir = path.join(cacheRoot, ".typehuman");
+  const venvDir = path.join(thDir, "venv");
+  const lockPath = path.join(thDir, "th.lock.json");
+  fs.mkdirSync(thDir, { recursive: true });
+
+  if (!fs.existsSync(venvDir)) {
+    execFileSync("python3", ["-m", "venv", venvDir], { stdio: "inherit" });
+  }
+  const pyBin = getProjectPythonBin(cacheRoot);
+
+  const existingLock: { python?: Record<string, string> } = fs.existsSync(lockPath)
+    ? JSON.parse(fs.readFileSync(lockPath, "utf8"))
+    : {};
+  const locked = existingLock.python ?? {};
+  const missing = list.filter((spec) => {
+    const pkgName = spec.split(/[<>=!~[]/)[0].trim();
+    return !locked[pkgName];
+  });
+
+  if (missing.length > 0) {
+    execFileSync(pyBin, ["-m", "pip", "install", "--quiet", ...missing], {
+      stdio: "inherit"
+    });
+    const freeze = execFileSync(pyBin, ["-m", "pip", "freeze"], { encoding: "utf8" });
+    for (const line of freeze.split("\n")) {
+      const [name, ver] = line.trim().split("==");
+      if (name && ver) locked[name] = ver;
+    }
+    fs.writeFileSync(
+      lockPath,
+      JSON.stringify({ ...existingLock, python: locked }, null, 2),
+      "utf8"
+    );
+  }
+
+  return { venv: venvDir, packages: list, lockFile: lockPath };
+}
+
 /**
  * Polyglot Python adapter: executes Python code with structured JSON input
- * and returns parsed JSON output.
+ * and returns parsed JSON output (automatically uses .typehuman/venv if present).
  */
-export function runPython(code: string, input: unknown = {}): unknown {
+export function runPython(code: string, input: unknown = {}, cacheRoot = process.cwd()): unknown {
   const wrapper = `
 import json, sys
 _input = json.loads(sys.stdin.read() or "{}")
@@ -56,7 +107,8 @@ _out = _th_user(_input)
 print(json.dumps(_out))
 `;
   try {
-    const stdout = execFileSync("python3", ["-c", wrapper], {
+    const pyBin = getProjectPythonBin(cacheRoot);
+    const stdout = execFileSync(pyBin, ["-c", wrapper], {
       input: JSON.stringify(input),
       encoding: "utf8"
     });
@@ -268,8 +320,8 @@ export function listAdapters(): LanguageAdapter[] {
 // Built-in core language plugins
 registerAdapter({
   name: "py",
-  description: "Python 3 ML & data adapter (JSON IPC)",
-  run: (code, input) => runPython(code, input)
+  description: "Python 3 ML & data adapter (isolated .typehuman/venv + JSON IPC)",
+  run: (code, input, ctx) => runPython(code, input, ctx.cacheRoot)
 });
 
 registerAdapter({

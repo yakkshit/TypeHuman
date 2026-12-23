@@ -21,3 +21,4 @@ docs/.next-build/
 .DS_Store
 .env
 .env.local
+.typehuman/venv/

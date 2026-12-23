@@ -11,7 +11,7 @@ import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
 import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
-import { listAdapters } from "./adapters.js";
+import { listAdapters, requirePythonPackages } from "./adapters.js";
 import {
   createCanaryToken,
   inspectCanary,
@@ -375,7 +375,7 @@ if (command === "run" || command === "debug" || command === "test") {
     console.log(`[th debug] astHash=${compiled.check.astHash.slice(0, 12)}...`);
   }
   const logs: string[] = [];
-  const adapterBindings: Record<string, { run: (code: string, input?: unknown) => unknown }> = {};
+  const adapterBindings: Record<string, { run: (code: string, input?: unknown) => unknown; require?: (pkgs: string | string[]) => unknown }> = {};
   for (const adapter of listAdapters()) {
     adapterBindings[adapter.name] = {
       run: (code: string, input: unknown = {}) => {
@@ -393,7 +393,20 @@ if (command === "run" || command === "debug" || command === "test") {
           );
         }
         return out;
-      }
+      },
+      ...(adapter.name === "py"
+        ? {
+            require: (pkgs: string | string[]) => {
+              if (!effectiveCaps.exec || !effectiveCaps.net) {
+                throw new CapabilityError(
+                  "net",
+                  "py.require() needs `allow { exec: true, net: true }` to create .typehuman/venv and lock packages."
+                );
+              }
+              return requirePythonPackages(pkgs, baseDir);
+            }
+          }
+        : {})
     };
   }
 
