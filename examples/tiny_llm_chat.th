@@ -1,0 +1,32 @@
+allow { exec: true, fs: "./", net: true }
+
+// Interactive Terminal Chat with a Tiny CPU LLM (SmolLM2-135M-Instruct)
+// First-time setup: pip install transformers torch
+
+print("Loading Tiny CPU LLM (HuggingFaceTB/SmolLM2-135M-Instruct)...")
+print("Type 'exit' to quit.\n")
+
+while (true) {
+  prompt = input("You: ")
+  if (prompt == "exit" || prompt == "quit" || prompt == "") {
+    print("Bye!")
+    break
+  }
+
+  reply = py.run(`
+try:
+    from transformers import pipeline
+except ImportError:
+    return "Install dependencies first: pip install transformers torch"
+
+if not hasattr(py_chat_state, "pipe") if "py_chat_state" in globals() else True:
+    pass
+
+pipe = pipeline("text-generation", model="HuggingFaceTB/SmolLM2-135M-Instruct", device="cpu")
+out = pipe(data["prompt"], max_new_tokens=80, do_sample=True, temperature=0.7)
+return out[0]["generated_text"]
+`, { prompt: prompt })
+
+  print("TinyLLM:", reply)
+  print("")
+}
