@@ -11,6 +11,7 @@ import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
 import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
+import { extractProjectDeck, startPlayServer } from "./play.js";
 import { listAdapters, requirePythonPackages } from "./adapters.js";
 import {
   createCanaryToken,
@@ -222,6 +223,28 @@ if (command === "edit") {
 if (command === "ide" || command === "playground" || command === "studio") {
   const port = Number(target) || 4321;
   startIdeServer(port);
+  return;
+}
+
+if (command === "play") {
+  const candidate =
+    target && !target.startsWith("--")
+      ? target
+      : fs.existsSync("main.th")
+        ? "main.th"
+        : fs.existsSync("examples/hello.th")
+          ? "examples/hello.th"
+          : "arcade.th";
+  const resolvedPlay = path.resolve(process.cwd(), candidate);
+  const playSource = fs.existsSync(resolvedPlay)
+    ? fs.readFileSync(resolvedPlay, "utf8")
+    : `allow { fs: false, net: false, exec: false }\n\nfn solve(x: float) -> float {\n  return π * x * x\n}\nprint(solve(3))\n`;
+  if (args.includes("--json")) {
+    console.log(JSON.stringify(extractProjectDeck(candidate, playSource), null, 2));
+    process.exit(0);
+  }
+  const port = Number(args.find((a) => /^\d+$/.test(a))) || 4322;
+  startPlayServer(candidate, playSource, port);
   return;
 }
 

@@ -11,6 +11,7 @@ import { dec } from "../src/decimal.js";
 import { TH_MATH } from "../src/math.js";
 import { createSandboxedOs, CapabilityError } from "../src/sandbox.js";
 import { buildKnowledgeGraph } from "../src/graph.js";
+import { extractProjectDeck, renderPlayHtml } from "../src/play.js";
 import { registerAdapter, listAdapters } from "../src/adapters.js";
 import { generateKeyPair, signAstHash, verifyAstSignature } from "../src/provenance.js";
 
@@ -505,5 +506,18 @@ print(outer(5))
         (e) => e.from === "file:main.th" && e.to === "fn:outer" && e.relation === "calls"
       )
     );
+  });
+
+  it("extracts project deck and renders th play Snake & Tetris arcade HTML", () => {
+    const deck = extractProjectDeck(
+      "demo.th",
+      `allow { exec: true }\nfn score(x: int) -> int { return x * 2 }\nprint(py.run("return 1", {}))`
+    );
+    assert.ok(deck.functions.includes("score"));
+    assert.ok(deck.bridges.includes("py.run"));
+    const html = renderPlayHtml(deck);
+    assert.ok(html.includes("TypeHuman Arcade"));
+    assert.ok(html.includes("Snake (.th)"));
+    assert.ok(html.includes("Tetris (.th)"));
   });
 });
