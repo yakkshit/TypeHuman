@@ -58,8 +58,9 @@ export function formatFriendlyRuntimeError(
   lineOffset = 0
 ): string {
   const e = err instanceof Error ? err : new Error(String(err));
-  const lineMatch = e.stack?.match(/:(\d+):\d+/);
-  const lineNo = lineMatch ? Math.max(1, Number(lineMatch[1]) - lineOffset) : null;
+  const escapedFile = fileName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const fileLineMatch = e.stack?.match(new RegExp(`${escapedFile}:(\\d+):\\d+`));
+  const lineNo = fileLineMatch ? Math.max(1, Number(fileLineMatch[1]) - lineOffset) : null;
   const lines = source.split("\n");
   const srcLine = lineNo && lineNo <= lines.length ? lines[lineNo - 1] : null;
 

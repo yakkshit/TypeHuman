@@ -474,8 +474,7 @@ if (command === "run" || command === "debug" || command === "test") {
       codeGeneration: { strings: false, wasm: false }
     });
     vm.runInContext(compiled.jsCode, hardenedCtx, {
-      filename: resolved,
-      timeout: 10000
+      filename: resolved
     });
     if (isTest) {
       let passed = 0;
