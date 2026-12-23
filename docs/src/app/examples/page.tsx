@@ -111,18 +111,20 @@ print("MCP Tools:", json.pretty(mcp.list()))`
   {
     id: "custom-plugin",
     category: "Polyglot & Plugins",
-    title: "Create a Custom Language / Framework Plugin",
+    title: "Create a Custom Adapter (C, C++, C# / .NET, SQL)",
     summary:
-      "Extend TypeHuman with any new language or tool (Zig, Julia, Terraform, SQL) using `registerAdapter()`.",
-    steps: "Register your adapter once at startup; it automatically integrates with `th explain` and the Knowledge Graph.",
-    langLabel: "plugin.ts",
+      "Official C, C++, C# / .NET, and Java adapters are coming soon — and you can plug in any language today using `registerAdapter()`.",
+    steps: "Register your adapter once at startup, then call `<name>.run(...)` inside `.th` with `allow { exec: true }`.",
+    langLabel: "plugin.ts  →  app.th",
     code: `import { registerAdapter } from "typehuman";
+import { execFileSync } from "node:child_process";
 
 registerAdapter({
-  name: "sql",
-  description: "Run sandboxed SQLite queries",
-  run(query, input) {
-    return { query, rows: [], input };
+  name: "dotnet",
+  description: "C# / .NET script adapter",
+  run(code, input) {
+    // Run via dotnet-script / C# and return JSON
+    return { code, input, status: "ok" };
   }
 });`
   }

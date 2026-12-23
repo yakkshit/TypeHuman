@@ -279,26 +279,34 @@ print("MCP:", mcp.call("double", { x: 21 }))`}</code>
           {/* 9. Polyglot & Namespaced Imports */}
           <section id="polyglot" className="scroll-mt-20 space-y-4">
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-              9. Polyglot Plugins &amp; Namespaced <code>use</code>
+              9. Polyglot Plugins, Custom Adapters &amp; Namespaced <code>use</code>
             </h2>
             <p className="text-sm text-muted-foreground">
-              Call Python, Rust, Go, and PHP from <code>.th</code> (requires{" "}
-              <code>allow &#123; exec: true &#125;</code>), or import{" "}
-              <code>.th</code> into Next.js via{" "}
-              <code>th build file.th --target=ts</code>. Use namespaced imports
-              to prevent symbol collisions:
+              <strong>Built-in today:</strong> Python (<code>py.run</code>),
+              Rust (<code>rust.run</code>), Go (<code>go.run</code>), PHP (
+              <code>php.run</code>), and R (<code>r.run</code>) — gated by{" "}
+              <code>allow &#123; exec: true &#125;</code>.{" "}
+              <strong>Coming soon:</strong> C, C++, C# / .NET, Java, Swift, and
+              Julia. You can also register any custom language adapter in 10
+              lines using <code>registerAdapter()</code>:
             </p>
             <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
               <code>{`allow { exec: true }
 
-// Namespaced imports (zero symbol collisions)
-// use math from "my-th-math"
-// print(math.triple(4))
-
+// Built-in polyglot adapters
 pyOut   = py.run("return sum(data['n'])", { n: [1, 2, 3] })
+rOut    = r.run("mean(c(10, 20, 30))")
 rustOut = rust.run("println!(\\"from rust\\");")
 goOut   = go.run("fmt.Println(\\"from go\\")")
-print(pyOut, rustOut, goOut)`}</code>
+
+// Create your own adapter (e.g. C++ / C# / .NET) in TypeScript:
+// import { registerAdapter } from "typehuman";
+// registerAdapter({
+//   name: "cpp",
+//   description: "C++20 native adapter via g++",
+//   run(code, input) { /* compile, cache, and return output */ }
+// });
+// Then use \`cpp.run(...)\` directly inside any .th file!`}</code>
             </pre>
           </section>
 
