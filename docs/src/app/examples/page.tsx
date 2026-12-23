@@ -1,0 +1,264 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Check, Copy, ArrowRight, Layers, Code2, Cpu, Terminal, Blocks } from "lucide-react";
+
+interface ExampleRecipe {
+  id: string;
+  category: "New Project" | "Existing Frameworks" | "Build Frameworks" | "Polyglot & Plugins";
+  title: string;
+  summary: string;
+  steps: string;
+  code: string;
+  langLabel: string;
+}
+
+const RECIPES: ExampleRecipe[] = [
+  {
+    id: "new-project",
+    category: "New Project",
+    title: "Start a New TypeHuman (.th) Project",
+    summary:
+      "Initialize a project in 10 seconds with math, matrices, loops, json, and interactive terminal input.",
+    steps: "Run `th init`, edit `main.th`, and run `th main.th` (or click ▶ in VS Code / Cursor / Antigravity).",
+    langLabel: "main.th",
+    code: `allow { fs: false, net: false }
+
+name = input("Your name: ")
+a = [[1, 2], [3, 4]]
+b = [[5, 6], [7, 8]]
+
+print("Hello,", name)
+print("Matrix A * B =", json.pretty(a * b))
+
+for (item of [10, 20, 30]) {
+  print("Item:", item)
+}`
+  },
+  {
+    id: "nextjs-tsx",
+    category: "Existing Frameworks",
+    title: "Integrate into Next.js / React (.tsx & .ts)",
+    summary:
+      "Compile deterministic .th business math or UI helpers directly into Next.js Client Components (.th.tsx) or Server Actions (.th.ts).",
+    steps: "Run `th build pricing.th --target=tsx` (or `--target=ts`), then import it in `app/page.tsx`.",
+    langLabel: "pricing.th  →  app/page.tsx",
+    code: `// 1. pricing.th
+fn calcTotal(price: decimal, qty: int) -> decimal {
+  return dec(price).mul(qty)
+}
+
+// 2. Compile to Next.js Client Component or TS module:
+// $ th build pricing.th --target=tsx
+// $ th build pricing.th --target=ts
+
+// 3. Import in app/page.tsx:
+// import Pricing, { calcTotal } from "./pricing.th";`
+  },
+  {
+    id: "python-django",
+    category: "Existing Frameworks",
+    title: "Use inside Python / Django / FastAPI",
+    summary:
+      "Install the Python package (`pip install typehuman`) to execute verified .th workflows from Django views or FastAPI routes.",
+    steps: "Install with `pip install typehuman`, then call `typehuman.run(...)` or `typehuman.check(...)`.",
+    langLabel: "views.py",
+    code: `import typehuman
+
+def checkout_summary(request):
+    result = typehuman.run("billing/calculate.th")
+    return {"status": "ok", "output": result}`
+  },
+  {
+    id: "polyglot-bridge",
+    category: "Polyglot & Plugins",
+    title: "Combine Python, Rust, Go & PHP in One .th File",
+    summary:
+      "Use your favorite language libraries (Python math/ML, Rust speed, Go concurrency, PHP web) without writing glue code.",
+    steps: "Declare `allow { exec: true }` at the top of your `.th` file and call `py.run`, `rust.run`, `go.run`, or `php.run`.",
+    langLabel: "polyglot.th",
+    code: `allow { exec: true }
+
+pyOut = py.run("import math; return math.sin(math.pi / 2)")
+rustOut = rust.run("println!(\\"Fast Rust output!\\");")
+goOut = go.run("package main\\nimport \\"fmt\\"\\nfunc main() { fmt.Println(\\"Go ready\\") }")
+
+print(pyOut, rustOut, goOut)`
+  },
+  {
+    id: "build-framework",
+    category: "Build Frameworks",
+    title: "Build a REST API, Queue Worker & MCP Server Framework",
+    summary:
+      "Build your own backend framework or AI agent server on top of TypeHuman's built-in `api.route`, `Queue`, `List`, and `mcp.tool`.",
+    steps: "Declare `allow { net: true }` when serving HTTP traffic via `api.serve(4000)`.",
+    langLabel: "framework.th",
+    code: `allow { net: true }
+
+jobs = Queue(["email:welcome", "invoice:pdf"])
+api.route("GET", "/health", (req) => {
+  return { ok: true, pending: jobs.size() }
+})
+
+mcp.tool("multiply_matrices", "Multiply two 2D matrices", (args) => {
+  return args.a * args.b
+})
+
+print("Routes:", api.routes())
+print("MCP Tools:", json.pretty(mcp.list()))`
+  },
+  {
+    id: "custom-plugin",
+    category: "Polyglot & Plugins",
+    title: "Create a Custom Language / Framework Plugin",
+    summary:
+      "Extend TypeHuman with any new language or tool (Zig, Julia, Terraform, SQL) using `registerAdapter()`.",
+    steps: "Register your adapter once at startup; it automatically integrates with `th explain` and the Knowledge Graph.",
+    langLabel: "plugin.ts",
+    code: `import { registerAdapter } from "typehuman";
+
+registerAdapter({
+  name: "sql",
+  description: "Run sandboxed SQLite queries",
+  run(query, input) {
+    return { query, rows: [], input };
+  }
+});`
+  }
+];
+
+const CATEGORIES = [
+  "All",
+  "New Project",
+  "Existing Frameworks",
+  "Build Frameworks",
+  "Polyglot & Plugins"
+] as const;
+
+export default function ExamplesPage() {
+  const [filter, setFilter] = useState<(typeof CATEGORIES)[number]>("All");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const visible =
+    filter === "All" ? RECIPES : RECIPES.filter((r) => r.category === filter);
+
+  function copyCode(id: string, text: string) {
+    navigator.clipboard?.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1500);
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 space-y-10">
+      <div className="space-y-3 border-b border-border pb-8">
+        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
+          <Blocks className="h-3.5 w-3.5" />
+          Integrations &amp; Framework Cookbook
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          TypeHuman (<code>.th</code>) Examples
+        </h1>
+        <p className="max-w-2xl text-sm sm:text-base text-muted-foreground">
+          Learn how to start a new <code>.th</code> project, drop TypeHuman into
+          existing Next.js, Python, Rust, Go, or PHP apps, or build your own
+          frameworks and language plugins on top of it.
+        </p>
+
+        <div className="flex flex-wrap gap-2 pt-3">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setFilter(cat)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                filter === cat
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {visible.map((rec) => (
+          <article
+            key={rec.id}
+            className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
+          >
+            <div className="space-y-2 border-b border-border p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  {rec.category === "New Project" && <Terminal className="h-3 w-3" />}
+                  {rec.category === "Existing Frameworks" && <Code2 className="h-3 w-3" />}
+                  {rec.category === "Build Frameworks" && <Layers className="h-3 w-3" />}
+                  {rec.category === "Polyglot & Plugins" && <Cpu className="h-3 w-3" />}
+                  {rec.category}
+                </span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {rec.langLabel}
+                </span>
+              </div>
+              <h2 className="text-lg font-semibold text-card-foreground">
+                {rec.title}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                {rec.summary}
+              </p>
+              <p className="text-xs font-mono text-foreground/80">
+                {rec.steps}
+              </p>
+            </div>
+
+            <div className="relative flex-1 bg-background">
+              <button
+                type="button"
+                onClick={() => copyCode(rec.id, rec.code)}
+                className="absolute right-3 top-3 inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-1 text-[11px] font-mono text-muted-foreground hover:text-foreground"
+              >
+                {copiedId === rec.id ? (
+                  <Check className="h-3 w-3" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                {copiedId === rec.id ? "Copied" : "Copy"}
+              </button>
+              <pre className="shadcn-scroll h-full overflow-x-auto p-4 pr-20 font-mono text-xs text-foreground">
+                <code>{rec.code}</code>
+              </pre>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-muted/40 p-6 sm:flex-row sm:items-center">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">
+            Want to test these live?
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Open the browser Playground or read the full Reference Docs.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/playground"
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Open Playground
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/doc"
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground hover:bg-accent"
+          >
+            Read Docs
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

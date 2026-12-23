@@ -57,6 +57,7 @@ export const DOC_GROUPS: DocNavGroup[] = [
 export const ALL_DOC_SECTIONS = DOC_GROUPS.flatMap((g) => g.items);
 
 export const EXTRA_SEARCH_ROUTES = [
+  { title: "Examples & Framework Cookbook (/examples)", category: "Examples", href: "/examples", keywords: "examples nextjs django python rust go framework plugin" },
   { title: "Math & Vector Symbols Palette (π, ∑, ∫, ∂, √, dot)", category: "Math", href: "/symbols", keywords: "pi sigma integral deriv sqrt dot symbols copy" },
   { title: "Interactive .th Playground", category: "Tools", href: "/playground", keywords: "playground run browser test matrix" },
   { title: "LLM & Agent Specification (/llm)", category: "AI Agents", href: "/llm", keywords: "llm llms.txt agent prompt spec" }

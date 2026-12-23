@@ -38,6 +38,9 @@ export function Navbar() {
             <Link href="/doc" className="transition-colors hover:text-foreground">
               Docs
             </Link>
+            <Link href="/examples" className="transition-colors hover:text-foreground">
+              Examples
+            </Link>
             <Link href="/#why-th" className="transition-colors hover:text-foreground">
               Why .th
             </Link>
