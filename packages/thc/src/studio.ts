@@ -19,7 +19,9 @@ import {
   createQueue,
   createRestClient,
   createTree,
-  createWebAndMcpRuntime
+  createWebAndMcpRuntime,
+  ensures,
+  requires
 } from "./stdlib.js";
 import {
   createCanaryToken,
@@ -163,6 +165,8 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
       assert: (cond: unknown, message = "Assertion failed") => {
         if (!cond) throw new Error(message);
       },
+      requires,
+      ensures,
       __th_test: () => {},
       ...TH_MATH,
       Decimal,

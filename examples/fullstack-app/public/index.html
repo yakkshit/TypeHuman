@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypeHuman (.th) — Contract-Verified Ledger</title>
+  <style>
+    :root { --bg: #09090b; --card: #111115; --border: #27272a; --fg: #fafafa; --muted: #a1a1aa; --green: #22c55e; --cyan: #06b6d4; --red: #ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--fg); padding: 24px; max-width: 960px; margin-inline: auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .pill { font-family: ui-monospace, monospace; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--cyan); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .bal { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--green); }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+    select, input, button { font-family: ui-monospace, monospace; font-size: 13px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: #050507; color: var(--fg); }
+    button { background: var(--fg); color: var(--bg); font-weight: 600; cursor: pointer; }
+    #status { margin-top: 10px; font-family: ui-monospace, monospace; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-family: ui-monospace, monospace; font-size: 12px; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 style="margin:0;font-size:22px;">TypeHuman (.th) Contract-Verified Ledger</h1>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px;">Exact base-10 <code>dec()</code> + <code>requires()</code>/<code>ensures()</code> contracts + <code>Graph()</code> + MCP</div>
+    </div>
+    <span class="pill">Powered by .th</span>
+  </header>
+
+  <div class="grid" id="balances"></div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <h2 style="margin:0 0 12px;font-size:15px;">Execute Contract-Verified Transfer</h2>
+    <form id="txForm">
+      <label>From
+        <select id="from"><option value="treasury">treasury</option><option value="alice">alice</option><option value="bob">bob</option></select>
+      </label>
+      <label>To
+        <select id="to"><option value="alice">alice</option><option value="bob">bob</option><option value="treasury">treasury</option></select>
+      </label>
+      <label>Amount (USD)
+        <input id="amount" value="25.50" placeholder="25.50" />
+      </label>
+      <button type="submit">Send Transfer</button>
+    </form>
+    <div id="status"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2 style="margin:0 0 8px;font-size:15px;">Recent Transfers</h2>
+      <table><thead><tr><th>From</th><th>To</th><th>Amount</th></tr></thead><tbody id="txBody"></tbody></table>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 8px;font-size:15px;">Graph &amp; MCP Tools</h2>
+      <pre id="meta" style="font-size:12px;color:var(--muted);white-space:pre-wrap;"></pre>
+    </div>
+  </div>
+
+  <script>
+    async function refresh() {
+      const [ledgerRes, mcpRes] = await Promise.all([fetch("/api/ledger"), fetch("/api/mcp")]);
+      const data = await ledgerRes.json();
+      const mcp = await mcpRes.json();
+      const balEl = document.getElementById("balances");
+      balEl.innerHTML = Object.entries(data.state.accounts).map(([k, v]) =>
+        `<div class="card"><div style="font-size:12px;color:var(--muted);text-transform:uppercase;">${k}</div><div class="bal">$${v}</div></div>`
+      ).join("");
+      document.getElementById("txBody").innerHTML = data.state.transfers.slice(0, 8).map((t) =>
+        `<tr><td>${t.from}</td><td>${t.to}</td><td>$${t.amount}</td></tr>`
+      ).join("") || `<tr><td colspan="3" style="color:var(--muted)">No transfers yet</td></tr>`;
+      document.getElementById("meta").textContent = JSON.stringify({ graph: data.graph, mcpTools: mcp.tools }, null, 2);
+    }
+
+    document.getElementById("txForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = document.getElementById("status");
+      const res = await fetch("/api/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: document.getElementById("from").value,
+          to: document.getElementById("to").value,
+          amount: document.getElementById("amount").value
+        })
+      });
+      const out = await res.json();
+      if (!res.ok || out.error) {
+        status.style.color = "var(--red)";
+        status.textContent = out.error || "Transfer failed";
+      } else {
+        status.style.color = "var(--green)";
+        status.textContent = `Verified transfer $${out.transfer.amount} (${out.transfer.from} -> ${out.transfer.to})`;
+        refresh();
+      }
+    });
+
+    refresh();
+  </script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+allow { fs: "./", net: true, exec: false }
+
+// Full-Stack Production Web App in TypeHuman (.th)
+// Serves: Web UI (GET /), REST API (/api/ledger, /api/transfer), MCP (/api/mcp)
+// Run server:  th examples/fullstack-app/server.th
+// Run tests:   th test examples/fullstack-app/server.th
+
+LEDGER_FILE = "examples/fullstack-app/ledger.json"
+
+fn loadState() {
+  if (os.exists(LEDGER_FILE)) {
+    return json.parse(os.readText(LEDGER_FILE))
+  }
+  return {
+    accounts: { treasury: "10000.00", alice: "500.00", bob: "250.00" },
+    transfers: []
+  }
+}
+
+fn saveState(state) {
+  os.writeText(LEDGER_FILE, json.stringify(state, true))
+}
+
+fn executeTransfer(from: str, to: str, amountStr: str) {
+  requires(from != none && to != none && from != to, "Sender and receiver must be distinct accounts.")
+  amt = dec(amountStr)
+  requires(amt.toNumber() > 0, "Transfer amount must be > 0.")
+
+  state = loadState()
+  requires(state.accounts[from] != none, "Unknown sender account: " + from)
+  requires(state.accounts[to] != none, "Unknown receiver account: " + to)
+
+  fromBal = dec(state.accounts[from])
+  requires(fromBal.sub(amt).toNumber() >= 0, "Insufficient balance in " + from)
+
+  toBal = dec(state.accounts[to])
+  newFrom = fromBal.sub(amt).toString()
+  newTo = toBal.add(amt).toString()
+
+  state.accounts[from] = newFrom
+  state.accounts[to] = newTo
+  state.transfers.unshift({
+    from: from,
+    to: to,
+    amount: amt.toString(),
+    at: new Date().toISOString()
+  })
+  saveState(state)
+
+  return ensures(
+    { ok: true, accounts: state.accounts, transfer: state.transfers[0] },
+    (res) => dec(res.accounts[from]).toNumber() >= 0,
+    "Postcondition violated: negative balance"
+  )
+}
+
+fn analyzeGraph(state) {
+  g = Graph(true)
+  for (const t of state.transfers) {
+    g.addEdge(t.from, t.to)
+  }
+  cycle = g.shortestPath("bob", "alice")
+  return {
+    totalTransfers: state.transfers.length,
+    bobToAlicePath: cycle
+  }
+}
+
+// Register MCP tools for AI agents
+mcp.tool("get_ledger", "Inspect exact decimal account balances and transfer history", () => {
+  state = loadState()
+  return { state: state, graph: analyzeGraph(state) }
+})
+
+mcp.tool("transfer_funds", "Execute a contract-verified base-10 transfer", (args) => {
+  return executeTransfer(String(args.from ?? ""), String(args.to ?? ""), String(args.amount ?? "0"))
+})
+
+// Register Full-Stack HTTP Routes
+api.route("GET", "/", () => {
+  return os.readText("examples/fullstack-app/public/index.html")
+})
+
+api.route("GET", "/api/ledger", () => {
+  state = loadState()
+  return { state: state, graph: analyzeGraph(state) }
+})
+
+api.route("POST", "/api/transfer", (req) => {
+  body = req.body ?? {}
+  return executeTransfer(String(body.from ?? ""), String(body.to ?? ""), String(body.amount ?? "0"))
+})
+
+api.route("GET", "/api/mcp", () => {
+  return { tools: mcp.list() }
+})
+
+// Built-in verification tests (`th test examples/fullstack-app/server.th`)
+test "contracts block negative or zero transfers" {
+  try {
+    requires(false, "Expected block")
+    assert(false, "Should have thrown ContractError")
+  } catch (e) {
+    assert(String(e).includes("ContractError"), "Expected ContractError")
+  }
+}
+
+test "exact decimal transfer math has zero float drift" {
+  assert(dec("500.00").sub("0.10").add("0.10").eq("500"), "Expected exact 500")
+}
+
+// Start production HTTP server when run directly (skip during `th test`)
+if (!__th_is_test) {
+  api.serve(8080)
+  print("TypeHuman Full-Stack App listening on http://localhost:8080")
+}

@@ -3,6 +3,37 @@ import http from "node:http";
 import { CapabilityManifest } from "./preprocessor.js";
 import { CapabilityError } from "./sandbox.js";
 
+export class ContractError extends Error {
+  constructor(kind: "requires" | "ensures", message: string) {
+    super(`ContractError [${kind}]: ${message}`);
+    this.name = "ContractError";
+  }
+}
+
+/**
+ * Runtime-enforced precondition inspired by Design-by-Contract.
+ */
+export function requires(condition: unknown, message = "Precondition failed"): void {
+  if (!condition) {
+    throw new ContractError("requires", message);
+  }
+}
+
+/**
+ * Runtime-enforced postcondition that validates and returns `value`.
+ */
+export function ensures<T>(
+  value: T,
+  check: boolean | ((v: T) => boolean),
+  message = "Postcondition failed"
+): T {
+  const ok = typeof check === "function" ? check(value) : Boolean(check);
+  if (!ok) {
+    throw new ContractError("ensures", message);
+  }
+  return value;
+}
+
 /**
  * O(1) amortized FIFO Queue for TypeHuman (.th).
  */
@@ -111,9 +142,22 @@ export function createWebAndMcpRuntime(capabilities: CapabilityManifest) {
             body = rawBody;
           }
           const query = Object.fromEntries(url.searchParams.entries());
-          const out = match.handler({ body, query });
-          res.writeHead(200, { "Content-Type": "application/json" });
-          res.end(JSON.stringify(out));
+          try {
+            const out = match.handler({ body, query });
+            if (typeof out === "string" && /^\s*(<!doctype|<html)/i.test(out)) {
+              res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+              res.end(out);
+            } else if (out && typeof out === "object" && "html" in out && typeof (out as { html: unknown }).html === "string") {
+              res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+              res.end((out as { html: string }).html);
+            } else {
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(out));
+            }
+          } catch (err) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+          }
         });
       });
       server.listen(port);

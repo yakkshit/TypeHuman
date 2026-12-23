@@ -445,12 +445,25 @@ export function startPlayServer(fileName: string, source: string, port = 4322): 
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(html);
   });
-  server.listen(port, "127.0.0.1", () => {
-    const url = `http://127.0.0.1:${port}`;
+
+  const onListening = () => {
+    const addr = server.address();
+    const actualPort = typeof addr === "object" && addr ? addr.port : port;
+    const url = `http://127.0.0.1:${actualPort}`;
     console.log(`TypeHuman (.th) Arcade running at ${url}`);
     console.log(`Loaded project: ${deck.file} (functions=${deck.functions.length}, bridges=${deck.bridges.length})`);
     console.log("Games: Snake (.th) & Tetris (.th) — Press Ctrl+C to exit.");
     openBrowserBestEffort(url);
+  };
+
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      server.listen(0, "127.0.0.1", onListening);
+    } else {
+      throw err;
+    }
   });
+
+  server.listen(port, "127.0.0.1", onListening);
   return server;
 }

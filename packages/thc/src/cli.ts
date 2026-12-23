@@ -9,7 +9,7 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime } from "./stdlib.js";
+import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime, ensures, requires } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
 import { listAdapters, requirePythonPackages } from "./adapters.js";
@@ -520,6 +520,9 @@ if (command === "run" || command === "debug" || command === "test") {
     assert: (cond: unknown, message = "Assertion failed") => {
       if (!cond) throw new Error(message);
     },
+    requires,
+    ensures,
+    __th_is_test: isTest,
     __th_test: (name: string, fn: () => void) => {
       if (isTest) recordedTests.push({ name, fn });
     },

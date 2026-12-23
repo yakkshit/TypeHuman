@@ -520,4 +520,13 @@ print(outer(5))
     assert.ok(html.includes("Snake (.th)"));
     assert.ok(html.includes("Tetris (.th)"));
   });
+
+  it("enforces requires() and ensures() Design-by-Contract primitives", () => {
+    const { requires, ensures } = require("../src/stdlib.js");
+    requires(2 + 2 === 4, "Math works");
+    assert.throws(() => requires(false, "Must be positive"), /ContractError \[requires\]/);
+    const val = ensures(10, (x: number) => x > 0, "Positive result");
+    assert.equal(val, 10);
+    assert.throws(() => ensures(-1, (x: number) => x > 0, "Positive result"), /ContractError \[ensures\]/);
+  });
 });
