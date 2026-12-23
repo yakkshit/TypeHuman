@@ -22,11 +22,11 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    - `≠` (`!=`), `≤` (`<=`), `≥` (`>=`)
    - `dec("0.1").add("0.2")` (exact base-10 decimal math)
 7. Data Structures & Built-ins:
-   - `queue([1, 2])` (`enqueue`, `dequeue`, `peek`, `size`)
-   - `list([1, 2])` (`push`, `append`, `pop`, `get`, `size`, `map`, `filter`)
-   - `tree(root)` & `graph()` (BFS/DFS/shortest-path/connected components)
-   - `json.parse(str)` / `json.stringify(val, pretty)`
-   - `fs.read(path)` / `fs.write(path, content)` (requires `allow { fs: true }`)
+   - `Queue([1, 2])` (`enqueue`, `dequeue`, `peek`, `size`)
+   - `List([1, 2])` (`push`, `append`, `pop`, `get`, `size`, `map`, `filter`)
+   - `Tree(root)` & `Graph(directed)` (`addEdge`, `neighbors`, `bfs`, `shortestPath`)
+   - `json.parse(str)` / `json.stringify(val, pretty)` / `json.pretty(val)`
+   - `os.readText(path)` / `os.writeText(path, content)` (requires `allow { fs: "./" }` or `fs: true`)
    - `rest.get(url)` (requires `allow { net: true }`)
    - `input(prompt)` (interactive terminal input)
 8. Web & MCP Servers (`allow { net: true }`):

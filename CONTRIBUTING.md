@@ -1,31 +1,54 @@
 # Contributing to TypeHuman (`.th`)
 
-Thank you for helping build TypeHuman!
+You don't need to read the entire language spec to contribute. Pick a path below and ship in 5 minutes.
 
-## Before You Start
-
-1. Read [doc.md](./doc.md) — especially **Section 5 (Verification Checklist)**.
-2. Keep the language **simple for humans** and **deterministic for compilers**. Never introduce legacy JS/PHP traps (`var`/`let`/`const` splits, `==` vs `===`, silent type coercion).
-
-## Development Setup
+## 1. Quick Local Setup
 
 ```bash
 git clone https://github.com/yakkshit/TypeHuman.git
 cd TypeHuman
 bun install
-bun test
+bun run build && bun test
 ```
 
-## Branching Structure
+## 2. Add a Language Adapter (in ~20 Lines)
 
-- `main` — Production-ready releases only (protected by PR + `pr-merge-gate` CI).
-- `dev` — Integration branch for upcoming features before merging into `main`.
-- `feat/<name>` — New language features, adapters, or CLI commands (branch from `dev`).
-- `fix/<name>` — Bug fixes (branch from `dev` or `main`).
-- `docs/<name>` — Documentation and playground updates.
+Want to add **Zig**, **Ruby**, **Lua**, **Java**, or **Elixir**?
 
-## Pull Request Rules
+1. Open [`packages/thc/src/adapters.ts`](packages/thc/src/adapters.ts).
+2. Add a runner function and register it with `registerAdapter(...)`:
+   ```ts
+   registerAdapter({
+     name: "zig",
+     description: "Native Zig adapter (zig run)",
+     run: (code, _input, ctx) => runZig(code, ctx.cacheRoot)
+   });
+   ```
+3. Add a unit test in [`packages/thc/test/checker.test.ts`](packages/thc/test/checker.test.ts) and run `bun test`.
+4. Open a PR to `main` (every PR runs `pr-merge-gate` CI automatically).
 
-- Every PR should include tests for any compiler or CLI changes.
-- Verify that `bun run build` and `bun test` pass locally.
-- Follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
+## 3. Add a Production Demo
+
+1. Create `examples/<demo-name>/main.th` and `examples/<demo-name>/README.md`.
+2. Run it end-to-end:
+   ```bash
+   bun run compile
+   ./bin/th examples/<demo-name>/main.th
+   ./bin/th check examples/<demo-name>/main.th
+   ```
+
+## 4. Co-Maintainers Wanted
+
+We are actively inviting **1–2 early co-maintainers** to own:
+- **Polyglot Adapters & Packaging** (`packages/thc/src/adapters.ts`, `th.lock.json`)
+- **Security Sandbox & Audits** (`allow { fs, net, exec }`, Ed25519 provenance, `@typehuman/honeypot`)
+- **Independent Deployments & Docs** (Docker/Vercel/GitHub Pages, `docs/`)
+
+Comment on any `good first issue` or open a PR to join!
+
+## Pull Request Checklist
+
+- [ ] `bun run build` passes
+- [ ] `bun test` passes (zero skipped/failing tests)
+- [ ] Added tests for any compiler, adapter, or sandbox change
+- [ ] Follows the [Code of Conduct](./CODE_OF_CONDUCT.md)

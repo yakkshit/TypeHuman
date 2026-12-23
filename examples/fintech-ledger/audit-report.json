@@ -1,0 +1,11 @@
+{
+  "totalVolumeUSD": "345.25",
+  "exactCheck": true,
+  "circularFlowDetected": true,
+  "cyclePath": [
+    "acct_bob",
+    "acct_carol",
+    "acct_alice"
+  ],
+  "reachableAccounts": 4
+}

@@ -1,0 +1,25 @@
+name: Good First Issue — Package or Production Demo
+description: Propose or claim a reusable .th package or end-to-end production demo
+title: "[Package/Demo]: Add <name>"
+labels: ["good first issue", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ship a real, clone-and-run `.th` demo in `examples/<name>/` or a reusable package.
+  - type: input
+    id: package_name
+    attributes:
+      label: Package or Demo Name
+      placeholder: e.g., examples/sqlite-rag or @typehuman/csv
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      value: |
+        - [ ] End-to-end runnable `main.th` + `README.md`
+        - [ ] Explicit `allow { fs, net, exec }` capability manifest
+        - [ ] Verified with `th check` and `th <file.th>`
+        - [ ] `bun test` passes

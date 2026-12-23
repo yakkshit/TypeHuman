@@ -1,0 +1,43 @@
+allow { fs: "./", net: false, exec: false }
+
+// Production Demo: Exact-Decimal Financial Ledger & Fraud Ring Detector
+// Run: th examples/fintech-ledger/main.th
+
+// 1. Exact base-10 accounting (avoids 0.1 + 0.2 == 0.30000000000000004)
+txs = [
+  { from: "acct_alice", to: "acct_bob", amount: "100.10" },
+  { from: "acct_bob", to: "acct_carol", amount: "100.20" },
+  { from: "acct_carol", to: "acct_alice", amount: "99.95" },
+  { from: "acct_alice", to: "acct_vendor", amount: "45.00" }
+]
+
+txGraph = Graph(true)
+totalVolume = txs.reduce((acc, tx) => {
+  txGraph.addEdge(tx.from, tx.to)
+  return acc.add(tx.amount)
+}, dec("0"))
+
+// 2. Detect circular money-flow paths (BFS reachability from bob back to alice)
+pathBack = txGraph.shortestPath("acct_bob", "acct_alice")
+reachable = txGraph.bfs("acct_alice")
+
+report = {
+  totalVolumeUSD: totalVolume.toString(),
+  exactCheck: dec("0.1").add("0.2").eq("0.3"),
+  circularFlowDetected: pathBack != none,
+  cyclePath: pathBack,
+  reachableAccounts: reachable.length
+}
+
+os.writeText("examples/fintech-ledger/audit-report.json", json.stringify(report, true))
+
+print("=== TypeHuman Fintech Ledger & Fraud Graph ===")
+print("Total volume (exact USD):", report.totalVolumeUSD)
+print("0.1 + 0.2 == 0.3?", report.exactCheck)
+print("Circular flow path:", report.cyclePath)
+print("Saved audit report to examples/fintech-ledger/audit-report.json")
+
+test "exact decimal ledger never drifts" {
+  assert(dec("100.10").add("100.20").eq("200.30"), "Expected exact 200.30")
+  assert(pathBack != none, "Expected cycle detection")
+}

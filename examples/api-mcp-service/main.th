@@ -1,0 +1,71 @@
+allow { fs: false, net: true, exec: false }
+
+// Production Demo: REST API + MCP Tool Server with Exact Decimal Pricing
+// Run: th examples/api-mcp-service/main.th
+
+// 1. Define exact-decimal SKU catalog (no IEEE-754 float drift)
+catalog = {
+  "pro-plan": { name: "Pro Plan", price: "29.99" },
+  "team-seat": { name: "Team Seat", price: "12.50" }
+}
+
+orderQueue = Queue([])
+
+// 2. Register MCP tools for AI agents
+mcp.tool("quote_order", "Calculate exact total with tax for an item and qty", (args) => {
+  const sku = args.sku ?? "pro-plan"
+  const qty = args.qty ?? 1
+  const item = catalog[sku]
+  if (!item) {
+    return { error: "Unknown SKU: " + sku }
+  }
+  const subtotal = dec(item.price).mul(String(qty))
+  const tax = subtotal.mul("0.0825")
+  const total = subtotal.add(tax)
+  return {
+    sku: sku,
+    qty: qty,
+    subtotal: subtotal.toString(),
+    tax: tax.toString(),
+    total: total.toString()
+  }
+})
+
+mcp.tool("enqueue_order", "Push a validated order onto the FIFO queue", (args) => {
+  const order = mcp.call("quote_order", args)
+  if (order.error) return order
+  orderQueue.enqueue(order)
+  return { queued: true, queueSize: orderQueue.size(), order: order }
+})
+
+// 3. Register REST API endpoints
+api.route("GET", "/health", () => ({
+  status: "ok",
+  service: "typehuman-commerce-mcp",
+  mcpTools: mcp.list().length
+}))
+
+api.route("GET", "/mcp/tools", () => ({
+  tools: mcp.list()
+}))
+
+api.route("POST", "/orders", (req) => {
+  body = req.body ?? {}
+  return mcp.call("enqueue_order", body)
+})
+
+// 4. End-to-end self-verification (runs immediately so CI & clones can test)
+print("=== TypeHuman REST + MCP Service Demo ===")
+print("Registered routes:", api.routes())
+print("Registered MCP tools:", mcp.list())
+
+q1 = mcp.call("enqueue_order", { sku: "pro-plan", qty: 2 })
+q2 = mcp.call("enqueue_order", { sku: "team-seat", qty: 3 })
+print("Queued order 1:", json.stringify(q1.order))
+print("Queued order 2:", json.stringify(q2.order))
+print("Next in FIFO queue:", json.stringify(orderQueue.dequeue()))
+print("Remaining queue size:", orderQueue.size())
+
+// To start the live HTTP server on port 3000, uncomment:
+// api.serve(3000)
+// print("Listening on http://localhost:3000")

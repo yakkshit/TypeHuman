@@ -1,0 +1,25 @@
+name: Good First Issue — Language Adapter
+description: Propose or claim a new language adapter for TypeHuman (.th)
+title: "[Adapter]: Add <language> adapter"
+labels: ["good first issue", "adapter"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Add a new language bridge to `packages/thc/src/adapters.ts` using `registerAdapter({ name, description, run })`.
+  - type: input
+    id: language
+    attributes:
+      label: Target Language / Runtime
+      placeholder: e.g., Zig (zig), Ruby (ruby), Lua (luajit)
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Acceptance Criteria
+      value: |
+        - [ ] Implement `run<Lang>(code, input, ctx)` in `packages/thc/src/adapters.ts`
+        - [ ] Register adapter via `registerAdapter(...)`
+        - [ ] Add `allow { exec: true }` capability check & `ENOENT` install hint
+        - [ ] Add test in `packages/thc/test/checker.test.ts` and verify `bun test` passes
