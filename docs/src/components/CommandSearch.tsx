@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, FileText, Terminal, ArrowRight, X } from "lucide-react";
 
+import { DOC_GROUPS, EXTRA_SEARCH_ROUTES } from "@/data/docsRegistry";
+
 interface SearchItem {
   title: string;
   category: string;
@@ -12,19 +14,15 @@ interface SearchItem {
 }
 
 const SEARCH_ITEMS: SearchItem[] = [
-  { title: "Installation (npm, bun, pip, macOS .dmg, Windows)", category: "Get Started", href: "/doc#install", keywords: "install npm bun pip dmg windows wsl exe" },
-  { title: "How Variables Work (x = 10, const/let inference)", category: "Language Core", href: "/doc#variables", keywords: "var let const variable memory scope architecture" },
-  { title: "Functions & Types (fn, int, float, decimal, str, bool)", category: "Language Core", href: "/doc#functions", keywords: "fn return types int float decimal" },
-  { title: "Exact Math (decimal) vs Science Math (float)", category: "Language Core", href: "/doc#math", keywords: "decimal float 0.1 0.2 dec div" },
-  { title: "Strict Equality (==) & none", category: "Language Core", href: "/doc#equality", keywords: "equality == === null undefined none" },
-  { title: "Math & Vector Symbols Palette (π, ∑, ∫, ∂, √, dot)", category: "Math", href: "/symbols", keywords: "pi sigma integral deriv sqrt dot symbols copy" },
-  { title: "Lists, Queues, REST APIs & MCP Tools", category: "Stdlib & Frameworks", href: "/doc#frameworks", keywords: "list queue rest api mcp tool server" },
-  { title: "Polyglot Plugins (py, rust, go, php) & Inbound SDKs", category: "Polyglot", href: "/doc#polyglot", keywords: "python rust go php java nextjs django" },
-  { title: "OS Sandbox (allow { fs, net, exec }) & permissions.json", category: "Security", href: "/doc#security", keywords: "allow sandbox fs net exec permissions glob" },
-  { title: "Cryptographic Human Signatures (th keygen, sign, verify)", category: "Security", href: "/doc#provenance", keywords: "sign verify keygen ed25519 human ai" },
-  { title: "Anti-Scraping Honeypot (trap.canary & trap.challenge)", category: "Security", href: "/doc#honeypot", keywords: "trap canary challenge honeypot pow" },
-  { title: "Interactive .th Playground", category: "Tools", href: "/playground", keywords: "playground run browser test" },
-  { title: "LLM & Agent Specification (/llm)", category: "AI Agents", href: "/llm", keywords: "llm llms.txt agent prompt spec" }
+  ...DOC_GROUPS.flatMap((grp) =>
+    grp.items.map((item) => ({
+      title: item.label,
+      category: grp.group,
+      href: `/doc#${item.id}`,
+      keywords: item.keywords
+    }))
+  ),
+  ...EXTRA_SEARCH_ROUTES
 ];
 
 export function CommandSearch() {

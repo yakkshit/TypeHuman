@@ -5,43 +5,10 @@ import { useState } from "react";
 import { ArrowRight, ChevronRight, Menu, X } from "lucide-react";
 import { ScrollArea } from "@/components/ScrollArea";
 import { InstallTabs } from "@/components/InstallTabs";
+import { ALL_DOC_SECTIONS, DOC_GROUPS } from "@/data/docsRegistry";
 
-const NAV_GROUPS = [
-  {
-    group: "Get Started",
-    items: [
-      { id: "install", label: "Installation" },
-      { id: "quickstart", label: "First Program" }
-    ]
-  },
-  {
-    group: "Language & Variables",
-    items: [
-      { id: "variables", label: "Variables & Architecture" },
-      { id: "functions", label: "Functions & Types" },
-      { id: "math", label: "Exact Decimal vs Float" },
-      { id: "equality", label: "Strict == & none" },
-      { id: "symbols", label: "Math & Vector Symbols" }
-    ]
-  },
-  {
-    group: "Frameworks & Polyglot",
-    items: [
-      { id: "frameworks", label: "Lists, Queues, REST & MCP" },
-      { id: "polyglot", label: "Polyglot & Namespaced use" }
-    ]
-  },
-  {
-    group: "Security & Provenance",
-    items: [
-      { id: "security", label: "OS Sandbox (allow)" },
-      { id: "provenance", label: "Human Signing (th sign)" },
-      { id: "honeypot", label: "Honeypot (trap)" }
-    ]
-  }
-];
-
-const ALL_SECTIONS = NAV_GROUPS.flatMap((g) => g.items);
+const NAV_GROUPS = DOC_GROUPS;
+const ALL_SECTIONS = ALL_DOC_SECTIONS;
 
 export default function DocPage() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -384,6 +351,105 @@ th explain examples/hello.th`}</code>
               <code>{`decoy = trap.canary("th_canary")
 challenge = trap.challenge(4)
 print(challenge.prompt)`}</code>
+            </pre>
+          </section>
+
+          {/* 13. Loops, Conditionals & Switch */}
+          <section id="control-flow" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              13. Loops, Conditionals &amp; Switch
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Use <code>if / else if / else</code>, <code>switch / case</code>,{" "}
+              <code>for</code>, <code>for (item of list)</code>, and{" "}
+              <code>while</code> with optional semicolons:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`if (score >= 90) {
+  print("A")
+} else {
+  print("B")
+}
+
+switch (role) {
+  case "admin":
+    print("Full access")
+    break
+  default:
+    print("Standard")
+}
+
+for (item of [10, 20, 30]) {
+  print(item)
+}`}</code>
+            </pre>
+          </section>
+
+          {/* 14. Matrices & Vectors */}
+          <section id="matrices" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              14. Natural Matrices &amp; Vectors (<code>a * b</code>)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Multiply, add, subtract, and scale matrices and vectors directly
+              with <code>*</code>, <code>+</code>, <code>-</code>, and{" "}
+              <code>·</code> — or call <code>matrix.transpose()</code>,{" "}
+              <code>matrix.det()</code>, and <code>matrix.identity(n)</code>:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`a = [[1, 2], [3, 4]]
+b = [[5, 6], [7, 8]]
+
+print(a * b)           // [[19, 22], [43, 50]]
+print(2 * a)           // [[2, 4], [6, 8]]
+print([1, 2] · [3, 4]) // 11 (dot product)`}</code>
+            </pre>
+          </section>
+
+          {/* 15. JSON & Terminal input() */}
+          <section id="json-input" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              15. Built-in <code>json</code> &amp; Terminal <code>input()</code>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Parse/serialize JSON cleanly and read interactive user input from
+              the terminal in one line:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`name = input("Your name: ")
+payload = json.pretty({ user: name, active: true })
+print(payload)
+parsed = json.parse(payload)`}</code>
+            </pre>
+          </section>
+
+          {/* 16. Next.js & React (.tsx) */}
+          <section id="nextjs" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              16. Next.js &amp; React Components (<code>--target=tsx</code>)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Compile any <code>.th</code> file into an importable TypeScript
+              module or Next.js Client Component (<code>.th.tsx</code>):
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`th build calc.th --target=ts   # emits calc.th.ts
+th build card.th --target=tsx  # emits "use client" Next.js calc.th.tsx`}</code>
+            </pre>
+          </section>
+
+          {/* 17. Updates, IDE & Doctor */}
+          <section id="updates" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              17. Single-Command Updates &amp; Local Studio IDE
+            </h2>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`th --version         # verify CLI version
+th doctor            # check CLI, TypeHuman.app, VS Code ext, Python/Rust/Go
+th ide               # launch local browser IDE + terminal runner
+th repl              # interactive terminal playground
+th update            # update to latest feature release
+th update --security # update only to latest security patch`}</code>
             </pre>
           </section>
 

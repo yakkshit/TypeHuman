@@ -5,11 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "./checker.js";
-import { compileSource, compileToTypeScriptModule } from "./compiler.js";
+import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createList, createQueue, createWebAndMcpRuntime } from "./stdlib.js";
+import { createJsonRuntime, createList, createQueue, createWebAndMcpRuntime } from "./stdlib.js";
 import { runRepl, startIdeServer } from "./studio.js";
 import { listAdapters } from "./adapters.js";
 import {
@@ -438,6 +438,7 @@ if (command === "run" || command === "debug" || command === "test") {
     dec,
     Decimal,
     os: createSandboxedOs(effectiveCaps, baseDir),
+    json: createJsonRuntime(),
     Queue: createQueue,
     List: createList,
     ...createWebAndMcpRuntime(effectiveCaps),
@@ -510,18 +511,22 @@ if (command === "run" || command === "debug" || command === "test") {
 }
 
 if (command === "build") {
-  if (targetFlag !== "ts") {
-    console.error(`Unsupported build target "${targetFlag}". Supported: --target=ts`);
+  if (targetFlag !== "ts" && targetFlag !== "tsx") {
+    console.error(`Unsupported build target "${targetFlag}". Supported: --target=ts, --target=tsx`);
     process.exit(1);
   }
-  const compiled = compileToTypeScriptModule(resolved, source);
+  const compiled =
+    targetFlag === "tsx"
+      ? compileToTsxComponent(resolved, source)
+      : compileToTypeScriptModule(resolved, source);
   if (!compiled.check.ok) {
     for (const d of compiled.check.diagnostics) {
       console.error(`${target}:${d.line}:${d.column} [${d.code}] ${d.message}`);
     }
     process.exit(1);
   }
-  const outPath = resolved.replace(/\.th$/, ".th.ts");
+  const ext = targetFlag === "tsx" ? ".th.tsx" : ".th.ts";
+  const outPath = resolved.replace(/\.th$/, ext);
   fs.writeFileSync(outPath, compiled.tsCode, "utf8");
   console.log(`Built ${target} -> ${path.relative(baseDir, outPath)}`);
   process.exit(0);

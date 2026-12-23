@@ -214,3 +214,17 @@ export function compileToTypeScriptModule(fileName: string, sourceText: string):
   const exported = res.tsCode.replace(/^function\s+/gm, "export function ");
   return { ...res, tsCode: exported };
 }
+
+/**
+ * Emits a Next.js / React Client Component (.tsx) wrapping compiled TypeHuman logic.
+ */
+export function compileToTsxComponent(fileName: string, sourceText: string): CompileResult {
+  const res = compileToTypeScriptModule(fileName, sourceText);
+  if (!res.check.ok) return res;
+  const baseName = path
+    .basename(fileName, ".th")
+    .replace(/[^A-Za-z0-9]+(.)/g, (_m, c: string) => c.toUpperCase())
+    .replace(/^[a-z]/, (c) => c.toUpperCase()) || "TypeHumanWidget";
+  const tsxCode = `"use client";\n\nimport React from "react";\n\n${res.tsCode}\n\nexport default function ${baseName}() {\n  return (\n    <div className="rounded-xl border p-4 font-mono text-sm">\n      TypeHuman (${baseName}) module ready.\n    </div>\n  );\n}\n`;
+  return { ...res, tsCode: tsxCode };
+}

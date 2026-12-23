@@ -141,3 +141,17 @@ export function createWebAndMcpRuntime(capabilities: CapabilityManifest) {
 
   return { api, mcp };
 }
+
+export function createJsonRuntime() {
+  return {
+    parse: (text: string): unknown => {
+      if (typeof text !== "string") {
+        throw new TypeError("json.parse(text) expects a JSON string.");
+      }
+      return JSON.parse(text);
+    },
+    stringify: (value: unknown, pretty = false): string =>
+      JSON.stringify(value, null, pretty ? 2 : undefined),
+    pretty: (value: unknown): string => JSON.stringify(value, null, 2)
+  };
+}
