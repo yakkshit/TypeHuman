@@ -481,4 +481,29 @@ out
     g.addEdge("B", "C");
     assert.deepEqual(g.shortestPath("A", "C"), ["A", "B", "C"]);
   });
+
+  it("connects function-to-function calls and file-to-file imports in Knowledge Graph", () => {
+    const code = `
+use helper from "./math_utils.th"
+fn inner(x: int) -> int { return x + 1 }
+fn outer(x: int) -> int { return inner(x) }
+print(outer(5))
+`;
+    const kg = buildKnowledgeGraph("main.th", code);
+    assert.ok(
+      kg.edges.some(
+        (e) => e.from === "file:main.th" && e.to === "file:./math_utils.th" && e.relation === "imports"
+      )
+    );
+    assert.ok(
+      kg.edges.some(
+        (e) => e.from === "fn:outer" && e.to === "fn:inner" && e.relation === "calls"
+      )
+    );
+    assert.ok(
+      kg.edges.some(
+        (e) => e.from === "file:main.th" && e.to === "fn:outer" && e.relation === "calls"
+      )
+    );
+  });
 });

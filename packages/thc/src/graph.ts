@@ -13,7 +13,7 @@ export interface GraphNode {
 export interface GraphEdge {
   from: string;
   to: string;
-  relation: "declares" | "enforces" | "calls";
+  relation: "declares" | "enforces" | "calls" | "imports";
 }
 
 export interface KnowledgeGraph {
@@ -52,6 +52,45 @@ export function buildKnowledgeGraph(
   ];
 
   const seenBridges = new Set<string>();
+  const seenFiles = new Set<string>([fileId]);
+  const seenEdges = new Set<string>([`${fileId}->cap:manifest:enforces`]);
+  const declaredFns = new Set<string>();
+
+  function addEdge(from: string, to: string, relation: GraphEdge["relation"]): void {
+    const key = `${from}->${to}:${relation}`;
+    if (!seenEdges.has(key)) {
+      seenEdges.add(key);
+      edges.push({ from, to, relation });
+    }
+  }
+
+  // Pass 1: collect all declared function names & file imports (both `use` and ES `import`)
+  const useRegex = /^\s*use\s+(?:[A-Za-z_][A-Za-z0-9_]*\s+from\s+)?["']([^"']+)["']/gm;
+  let useMatch: RegExpExecArray | null;
+  while ((useMatch = useRegex.exec(sourceText)) !== null) {
+    const targetMod = useMatch[1];
+    const targetId = `file:${targetMod}`;
+    if (!seenFiles.has(targetId)) {
+      seenFiles.add(targetId);
+      nodes.push({ id: targetId, kind: "file", label: targetMod });
+    }
+    addEdge(fileId, targetId, "imports");
+  }
+
+  ts.forEachChild(sf, (child) => {
+    if (ts.isFunctionDeclaration(child) && child.name) {
+      declaredFns.add(child.name.text);
+    }
+    if (ts.isImportDeclaration(child) && ts.isStringLiteral(child.moduleSpecifier)) {
+      const targetMod = child.moduleSpecifier.text;
+      const targetId = `file:${targetMod}`;
+      if (!seenFiles.has(targetId)) {
+        seenFiles.add(targetId);
+        nodes.push({ id: targetId, kind: "file", label: targetMod });
+      }
+      addEdge(fileId, targetId, "imports");
+    }
+  });
 
   function visit(node: ts.Node, currentFnId: string): void {
     let scopeId = currentFnId;
@@ -77,13 +116,27 @@ export function buildKnowledgeGraph(
           estimatedSpace: spaceHint
         }
       });
-      edges.push({ from: fileId, to: scopeId, relation: "declares" });
+      addEdge(fileId, scopeId, "declares");
+    }
+
+    // Function-to-function & top-level-to-function calls
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const callee = node.expression.text;
+      if (declaredFns.has(callee)) {
+        addEdge(scopeId, `fn:${callee}`, "calls");
+      }
     }
 
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const receiver = node.expression.expression.getText(sf);
       const method = node.expression.name.text;
-      if (receiver === "os" || getAdapter(receiver)) {
+      if (
+        receiver === "os" ||
+        receiver === "rest" ||
+        receiver === "api" ||
+        receiver === "mcp" ||
+        getAdapter(receiver)
+      ) {
         const bridgeId = `bridge:${receiver}.${method}`;
         if (!seenBridges.has(bridgeId)) {
           seenBridges.add(bridgeId);
@@ -94,7 +147,7 @@ export function buildKnowledgeGraph(
             meta: { target: receiver }
           });
         }
-        edges.push({ from: scopeId, to: bridgeId, relation: "calls" });
+        addEdge(scopeId, bridgeId, "calls");
       }
     }
 
