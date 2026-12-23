@@ -37,9 +37,13 @@ Want to add **Zig**, **Ruby**, **Lua**, **Java**, or **Elixir**?
    ./bin/th check examples/<demo-name>/main.th
    ```
 
-## 4. Co-Maintainers Wanted
+## 4. Governance: AI Multiplies Maintainers, Never Replaces Them
 
-We are actively inviting **1–2 early co-maintainers** to own:
+- **AI Assists:** Triage issues, draft tests, suggest patches, and scan for bugs.
+- **Humans Own:** Merge decisions, security accountability, roadmap calls, and final judgment.
+- That matches TypeHuman’s core design: **AI stays a tool, never the owner.**
+
+We are actively inviting **1–2 early human co-maintainers** to own:
 - **Polyglot Adapters & Packaging** (`packages/thc/src/adapters.ts`, `th.lock.json`)
 - **Security Sandbox & Audits** (`allow { fs, net, exec }`, Ed25519 provenance, `@typehuman/honeypot`)
 - **Independent Deployments & Docs** (Docker/Vercel/GitHub Pages, `docs/`)

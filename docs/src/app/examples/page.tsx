@@ -16,6 +16,72 @@ interface ExampleRecipe {
 
 const RECIPES: ExampleRecipe[] = [
   {
+    id: "prod-tinymuskbot",
+    category: "Polyglot & Plugins",
+    title: "Production Demo: 7-Language Tiny GPT (TinyMuskBot)",
+    summary:
+      "Fetches live Wikipedia data for Elon Musk & Sundar Pichai and runs C, C++20, Rust, Go, Python, TS, and .th matrix attention in one file.",
+    steps: "Clone the repo and run `th examples/tinymuskbot/main.th` (or `th examples/tinymuskbot/chat.th` for interactive LLM Q&A).",
+    langLabel: "examples/tinymuskbot/main.th",
+    code: `allow { exec: true, net: true, fs: "./" }
+
+musk = rest.get("https://en.wikipedia.org/api/rest_v1/page/summary/Elon_Musk")
+pichai = rest.get("https://en.wikipedia.org/api/rest_v1/page/summary/Sundar_Pichai")
+
+cStats = c.run('#include <stdio.h>\\nint main(void){printf("C-tokenizer ready");return 0;}')
+rustSoftmax = rust.run('fn main(){println!("[0.731, 0.269]");}')
+attention = matrix([[1, 0], [0, 1]]).mul([[2, 1], [1, 2]])`
+  },
+  {
+    id: "prod-api-mcp",
+    category: "New Project",
+    title: "Production Demo: REST API + MCP Tool Server",
+    summary:
+      "Self-contained microservice combining REST routes, AI-agent MCP tools, a FIFO Queue, and exact base-10 decimal pricing.",
+    steps: "Run `th examples/api-mcp-service/main.th` (uncomment `api.serve(3000)` to bind live HTTP).",
+    langLabel: "examples/api-mcp-service/main.th",
+    code: `allow { fs: false, net: true, exec: false }
+
+orderQueue = Queue([])
+mcp.tool("quote_order", "Exact total with tax", (args) => {
+  const subtotal = dec("29.99").mul(String(args.qty ?? 1))
+  return { total: subtotal.add(subtotal.mul("0.0825")).toString() }
+})
+api.route("GET", "/health", () => ({ status: "ok" }))`
+  },
+  {
+    id: "prod-fintech-ledger",
+    category: "New Project",
+    title: "Production Demo: Exact-Decimal Fintech Ledger & Fraud Graph",
+    summary:
+      "Zero-drift base-10 accounting (no 0.1 + 0.2 float bug), Graph cycle detection for circular money flow, JSON audit log, and built-in tests.",
+    steps: "Run `th examples/fintech-ledger/main.th`.",
+    langLabel: "examples/fintech-ledger/main.th",
+    code: `allow { fs: "./", net: false, exec: false }
+
+txGraph = Graph(true)
+txGraph.addEdge("acct_alice", "acct_bob")
+txGraph.addEdge("acct_bob", "acct_carol")
+txGraph.addEdge("acct_carol", "acct_alice")
+
+print("Cycle:", txGraph.shortestPath("acct_bob", "acct_alice"))
+print("0.1 + 0.2 == 0.3?", dec("0.1").add("0.2").eq("0.3"))`
+  },
+  {
+    id: "prod-data-matrix",
+    category: "Polyglot & Plugins",
+    title: "Production Demo: Scientific Computing & Polyglot Matrix",
+    summary:
+      "Combines native calculus (∫, ∂), vector dot(), matrix.mul/det, Rust L2 norm, and Python statistics in one deterministic file.",
+    steps: "Run `th examples/data-science-matrix/main.th`.",
+    langLabel: "examples/data-science-matrix/main.th",
+    code: `allow { fs: false, net: false, exec: true }
+
+fn f(x: float) -> float { return x * x }
+print("∫ x² dx [0..3]:", ∫(f, 0, 3))
+print("det([[2,1],[1,3]]):", matrix.det([[2, 1], [1, 3]]))`
+  },
+  {
     id: "new-project",
     category: "New Project",
     title: "Start a New TypeHuman (.th) Project",
