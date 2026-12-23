@@ -189,6 +189,7 @@ export function preprocessThSource(
     .replace(/≠/g, "!=")
     .replace(/≤/g, "<=")
     .replace(/≥/g, ">=")
+    .replace(/·/g, "*")
     .replace(/∑\s*\(/g, "sum(")
     .replace(/∫\s*\(/g, "integrate(")
     .replace(/∂\s*\(/g, "deriv(")

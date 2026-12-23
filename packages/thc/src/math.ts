@@ -137,6 +137,70 @@ export const TH_MATH = {
     return TH_MATH.matrix.mul(a, b);
   },
 
+  add(a: unknown, b: unknown): unknown {
+    if (typeof a === "number" && typeof b === "number") return a + b;
+    if (typeof a === "string" || typeof b === "string") return String(a) + String(b);
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (Array.isArray(a[0]) && Array.isArray(b[0])) {
+        return TH_MATH.matrix.add(a as number[][], b as number[][]);
+      }
+      assertDenseNumberArray(a, "Vector +");
+      assertDenseNumberArray(b, "Vector +");
+      if (a.length !== b.length) {
+        throw new RangeError(`Vector dimension mismatch in +: ${a.length} vs ${b.length}.`);
+      }
+      return a.map((v, i) => v + b[i]);
+    }
+    return (a as number) + (b as number);
+  },
+
+  sub(a: unknown, b: unknown): unknown {
+    if (typeof a === "number" && typeof b === "number") return a - b;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (Array.isArray(a[0]) && Array.isArray(b[0])) {
+        assertMatrix(a, "Matrix -");
+        assertMatrix(b, "Matrix -");
+        if (a.length !== b.length || a[0].length !== b[0].length) {
+          throw new RangeError(
+            `Matrix dimension mismatch in -: (${a.length}x${a[0].length}) - (${b.length}x${b[0].length}).`
+          );
+        }
+        return a.map((row, i) => row.map((v, j) => v - b[i][j]));
+      }
+      assertDenseNumberArray(a, "Vector -");
+      assertDenseNumberArray(b, "Vector -");
+      if (a.length !== b.length) {
+        throw new RangeError(`Vector dimension mismatch in -: ${a.length} vs ${b.length}.`);
+      }
+      return a.map((v, i) => v - b[i]);
+    }
+    return (a as number) - (b as number);
+  },
+
+  mul(a: unknown, b: unknown): unknown {
+    if (typeof a === "number" && typeof b === "number") return a * b;
+    // Scalar * Matrix or Vector
+    if (typeof a === "number" && Array.isArray(b)) {
+      if (Array.isArray(b[0])) {
+        assertMatrix(b, "Scalar * Matrix");
+        return b.map((row) => row.map((v) => a * v));
+      }
+      assertDenseNumberArray(b, "Scalar * Vector");
+      return b.map((v) => a * v);
+    }
+    if (Array.isArray(a) && typeof b === "number") {
+      return TH_MATH.mul(b, a);
+    }
+    // Matrix * Matrix or Vector * Vector (dot product)
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (Array.isArray(a[0]) && Array.isArray(b[0])) {
+        return TH_MATH.matrix.mul(a as number[][], b as number[][]);
+      }
+      return TH_MATH.dot(a as number[], b as number[]);
+    }
+    return (a as number) * (b as number);
+  },
+
   /** Numeric definite integral via Composite Simpson's rule (n = 1000). */
   integrate(fn: (x: number) => number, a: number, b: number): number {
     if (typeof fn !== "function") {

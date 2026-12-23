@@ -394,4 +394,39 @@ test "double works" {
     assert.equal(TH_MATH.matrix.det(a), -2);
     assert.throws(() => TH_MATH.matrix.mul([[1, 2]], [[1, 2]]), /dimension mismatch/i);
   });
+
+  it("supports natural a * b, a + b, a - b, and a · b operators on matrices and vectors", () => {
+    const code = `
+a = [[1, 2], [3, 4]]
+b = [[5, 6], [7, 8]]
+prod = a * b
+sumM = a + b
+scaled = 2 * a
+v1 = [1, 2, 3]
+v2 = [4, 5, 6]
+vdot = v1 · v2
+vsum = v1 + v2
+out = [prod, sumM, scaled, vdot, vsum]
+out
+`;
+    const compiled = compileSource("mat_ops.th", code);
+    assert.equal(compiled.check.ok, true);
+    const out = JSON.parse(
+      JSON.stringify(vm.runInNewContext(compiled.jsCode, {}))
+    ) as unknown[];
+    assert.deepEqual(out[0], [
+      [19, 22],
+      [43, 50]
+    ]);
+    assert.deepEqual(out[1], [
+      [6, 8],
+      [10, 12]
+    ]);
+    assert.deepEqual(out[2], [
+      [2, 4],
+      [6, 8]
+    ]);
+    assert.equal(out[3], 32);
+    assert.deepEqual(out[4], [5, 7, 9]);
+  });
 });
