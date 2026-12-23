@@ -480,3 +480,115 @@ export function time<T>(
   logFn(`⏱️ ${label} took ${(performance.now() - t0).toFixed(2)}ms`);
   return res;
 }
+
+/**
+ * Reactive cell: triggers `onChange(newVal, oldVal)` whenever `.set(val)` updates it.
+ * Example: `bal = watch(10, (v) => { if (v < 5) alertLow(v) })`
+ */
+export function createWatch<T>(
+  initialValue: T,
+  onChange: (newVal: T, oldVal: T) => void
+) {
+  let current = initialValue;
+  return {
+    get: () => current,
+    get value() {
+      return current;
+    },
+    set(next: T): T {
+      const prev = current;
+      current = next;
+      if (next !== prev) onChange(next, prev);
+      return current;
+    }
+  };
+}
+
+/**
+ * Balanced Search Tree (B-Tree) with visual ASCII rendering (`render()`).
+ */
+export function createBTree(minDegree = 2) {
+  const t = Math.max(2, Math.floor(minDegree));
+  interface BNode {
+    keys: number[];
+    children: BNode[];
+    leaf: boolean;
+  }
+  let root: BNode = { keys: [], children: [], leaf: true };
+
+  function splitChild(parent: BNode, i: number) {
+    const y = parent.children[i];
+    const z: BNode = { keys: y.keys.splice(t), children: [], leaf: y.leaf };
+    const mid = y.keys.pop()!;
+    if (!y.leaf) z.children = y.children.splice(t);
+    parent.children.splice(i + 1, 0, z);
+    parent.keys.splice(i, 0, mid);
+  }
+
+  function insertNonFull(node: BNode, k: number) {
+    let i = node.keys.length - 1;
+    if (node.leaf) {
+      while (i >= 0 && k < node.keys[i]) i--;
+      node.keys.splice(i + 1, 0, k);
+    } else {
+      while (i >= 0 && k < node.keys[i]) i--;
+      i++;
+      if (node.children[i].keys.length === 2 * t - 1) {
+        splitChild(node, i);
+        if (k > node.keys[i]) i++;
+      }
+      insertNonFull(node.children[i], k);
+    }
+  }
+
+  function searchNode(node: BNode, k: number): boolean {
+    let i = 0;
+    while (i < node.keys.length && k > node.keys[i]) i++;
+    if (i < node.keys.length && node.keys[i] === k) return true;
+    return node.leaf ? false : searchNode(node.children[i], k);
+  }
+
+  function collectInOrder(node: BNode, out: number[]) {
+    for (let i = 0; i < node.keys.length; i++) {
+      if (!node.leaf) collectInOrder(node.children[i], out);
+      out.push(node.keys[i]);
+    }
+    if (!node.leaf) collectInOrder(node.children[node.keys.length], out);
+  }
+
+  function renderNode(node: BNode, prefix = "", isTail = true): string[] {
+    const lines = [`${prefix}${isTail ? "└── " : "├── "}[${node.keys.join(" | ")}]`];
+    const nextPrefix = `${prefix}${isTail ? "    " : "│   "}`;
+    node.children.forEach((c, idx) => {
+      lines.push(...renderNode(c, nextPrefix, idx === node.children.length - 1));
+    });
+    return lines;
+  }
+
+  return {
+    insert(k: number) {
+      if (root.keys.length === 2 * t - 1) {
+        const s: BNode = { keys: [], children: [root], leaf: false };
+        root = s;
+        splitChild(s, 0);
+      }
+      insertNonFull(root, k);
+    },
+    search: (k: number) => searchNode(root, k),
+    inOrder: () => {
+      const out: number[] = [];
+      collectInOrder(root, out);
+      return out;
+    },
+    render: () => renderNode(root).join("\n")
+  };
+}
+
+/**
+ * Runs independent tasks concurrently and returns their results in order.
+ */
+export async function runParallel<T extends readonly (() => unknown)[]>(
+  tasks: T
+): Promise<unknown[]> {
+  return Promise.all(tasks.map((fn) => Promise.resolve().then(fn)));
+}

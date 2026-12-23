@@ -9,7 +9,7 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTracer, createTree, createWebAndMcpRuntime, ensures, formatTable, memo, requires, stop, time } from "./stdlib.js";
+import { createBTree, createGraph, createJsonRuntime, createList, createNeedsRuntime, createQueue, createRestClient, createTracer, createTree, createWatch, createWebAndMcpRuntime, ensures, formatTable, memo, requires, runParallel, stop, time } from "./stdlib.js";
 import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { extractProjectDeck, startPlayServer } from "./play.js";
 import { buildAdapterBindings, listAdapters } from "./adapters.js";
@@ -652,7 +652,10 @@ if (command === "run" || command === "debug" || command === "test") {
     Queue: createQueue,
     List: createList,
     Tree: createTree,
+    BTree: createBTree,
     Graph: createGraph,
+    watch: createWatch,
+    parallel: runParallel,
     ...createWebAndMcpRuntime(effectiveCaps),
     trap: {
       canary: createCanaryToken,

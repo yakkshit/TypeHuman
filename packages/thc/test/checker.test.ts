@@ -628,4 +628,34 @@ return { explicitTotal, bareTotal, caught }
     const timed = time("sum", () => 1 + 2, () => {});
     assert.equal(timed, 3);
   });
+
+  it("supports watch() threshold triggers, BTree() visual rendering, parallel(), and TH022 data-race checks", async () => {
+    const { createWatch, createBTree, runParallel } = require("../src/stdlib.js");
+
+    let triggered = false;
+    const bal = createWatch(10, (v: number) => {
+      if (v < 5) triggered = true;
+    });
+    bal.set(7);
+    assert.equal(triggered, false);
+    bal.set(3);
+    assert.equal(triggered, true);
+
+    const bt = createBTree(2);
+    for (const k of [10, 20, 5, 6, 12, 30, 7, 17]) bt.insert(k);
+    assert.equal(bt.search(12), true);
+    assert.equal(bt.search(99), false);
+    assert.deepEqual(bt.inOrder(), [5, 6, 7, 10, 12, 17, 20, 30]);
+    assert.ok(bt.render().includes("["));
+
+    const par = await runParallel([() => 2 + 3, () => 4 * 5]);
+    assert.deepEqual(par, [5, 20]);
+
+    const race = checkSource(
+      "race.th",
+      `parallel([() => { a = 1 + 2 }, () => { b = a + 3 }])`
+    );
+    assert.equal(race.ok, false);
+    assert.ok(race.diagnostics.some((d) => d.code === "TH022"));
+  });
 });

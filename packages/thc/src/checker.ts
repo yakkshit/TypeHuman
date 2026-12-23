@@ -171,6 +171,60 @@ export function checkSource(fileName: string, sourceText: string): CheckResult {
       }
     }
 
+    // Detect Read-After-Write / Write-After-Write hazards inside `parallel([...])`
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "parallel" &&
+      node.arguments.length === 1 &&
+      ts.isArrayLiteralExpression(node.arguments[0])
+    ) {
+      const branchWrites = new Map<string, number>();
+      const tasks = node.arguments[0].elements;
+      tasks.forEach((task, idx) => {
+        const reads = new Set<string>();
+        const writes = new Set<string>();
+        const scanTask = (n: ts.Node) => {
+          if (
+            ts.isBinaryExpression(n) &&
+            n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isIdentifier(n.left)
+          ) {
+            writes.add(n.left.text);
+            ts.forEachChild(n.right, scanTask);
+            return;
+          }
+          if (ts.isIdentifier(n)) reads.add(n.text);
+          ts.forEachChild(n, scanTask);
+        };
+        scanTask(task);
+        for (const r of reads) {
+          const writerIdx = branchWrites.get(r);
+          if (writerIdx !== undefined && writerIdx !== idx) {
+            const { line, character } = sourceFile.getLineAndCharacterOfPosition(task.getStart(sourceFile));
+            diagnostics.push({
+              line: line + 1,
+              column: character + 1,
+              code: "TH022",
+              message: `Data-race hazard in parallel(): branch ${idx + 1} reads "${r}" written by branch ${writerIdx + 1}. Run dependent steps sequentially.`
+            });
+          }
+        }
+        for (const w of writes) {
+          if (branchWrites.has(w)) {
+            const { line, character } = sourceFile.getLineAndCharacterOfPosition(task.getStart(sourceFile));
+            diagnostics.push({
+              line: line + 1,
+              column: character + 1,
+              code: "TH022",
+              message: `Write-Write conflict in parallel(): multiple branches write "${w}".`
+            });
+          }
+          branchWrites.set(w, idx);
+        }
+      });
+    }
+
     ts.forEachChild(node, visit);
   }
 

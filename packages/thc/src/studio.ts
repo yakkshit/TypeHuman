@@ -13,6 +13,7 @@ import { buildKnowledgeGraph, KnowledgeGraph } from "./graph.js";
 import { TH_MATH } from "./math.js";
 import { createSandboxedOs } from "./sandbox.js";
 import {
+  createBTree,
   createGraph,
   createJsonRuntime,
   createList,
@@ -21,11 +22,13 @@ import {
   createRestClient,
   createTracer,
   createTree,
+  createWatch,
   createWebAndMcpRuntime,
   ensures,
   formatTable,
   memo,
   requires,
+  runParallel,
   stop,
   time
 } from "./stdlib.js";
@@ -166,7 +169,10 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
       List: createList,
       Queue: createQueue,
       Tree: createTree,
+      BTree: createBTree,
       Graph: createGraph,
+      watch: createWatch,
+      parallel: runParallel,
       ...createWebAndMcpRuntime(perms),
       rest: createRestClient(perms),
       json: createJsonRuntime(),

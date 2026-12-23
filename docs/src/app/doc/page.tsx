@@ -528,6 +528,33 @@ th fmt --check main.th                # CI-ready formatting check`}</code>
             </pre>
           </section>
 
+          {/* 21. Watch, BTree & Race-Checked Parallel */}
+          <section id="watch-btree-parallel" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              21. Reactive <code>watch()</code>, Visual <code>BTree()</code> &amp; Race-Safe <code>parallel()</code>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Trigger alerts on threshold changes, visualize balanced B-Trees in the terminal, inspect large tables by row offset (e.g. row 255), and run independent tasks in parallel with compile-time <code>TH022</code> data-race detection:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`// 1. Threshold trigger
+bal = watch(10, (v) => { if (v < 5) print("Low balance!", v) })
+bal.set(3)
+
+// 2. Visual B-Tree
+bt = BTree(2)
+for (const k of [10, 20, 5, 6, 12]) bt.insert(k)
+print(bt.render())
+
+// 3. Bounded table (jump to row 255) & memoized recursion
+// table(users, { offset: 254, limit: 5 })
+fastFib = memo((n: int) -> int { return n <= 1 ? n : fastFib(n - 1) + fastFib(n - 2) })
+
+// 4. Race-checked parallel execution (TH022 blocks shared write->read races!)
+// results = await parallel([() => py.call("math.factorial", 5), () => go.import("math").Sqrt(25)])`}</code>
+            </pre>
+          </section>
+
           {/* CTA */}
           <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-muted/40 p-6 sm:flex-row sm:items-center">
             <div>
