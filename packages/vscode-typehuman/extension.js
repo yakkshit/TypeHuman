@@ -1,5 +1,8 @@
 const vscode = require("vscode");
 const { execFile } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 
 const TH_SUGGESTIONS = [
   {
@@ -134,10 +137,31 @@ function activate(context) {
   });
 
   const diagnostics = vscode.languages.createDiagnosticCollection("typehuman");
+  let debounceTimer = null;
+
+  function checkViaTempOrFile(doc, callback) {
+    const filePath = doc.isDirty || doc.isUntitled
+      ? path.join(os.tmpdir(), `th-live-${Date.now()}.th`)
+      : doc.fileName;
+    const cleanup = doc.isDirty || doc.isUntitled;
+    if (cleanup) {
+      try {
+        fs.writeFileSync(filePath, doc.getText(), "utf8");
+      } catch {
+        return;
+      }
+    }
+    execFile("th", ["check", "--json", filePath], (_err, stdout) => {
+      if (cleanup) {
+        try { fs.unlinkSync(filePath); } catch {}
+      }
+      callback(stdout);
+    });
+  }
 
   function refreshDiagnostics(doc) {
-    if (doc.languageId !== "typehuman" || doc.isUntitled) return;
-    execFile("th", ["check", "--json", doc.fileName], (err, stdout) => {
+    if (doc.languageId !== "typehuman") return;
+    checkViaTempOrFile(doc, (stdout) => {
       const raw = stdout && stdout.trim();
       if (!raw) {
         diagnostics.delete(doc.uri);
@@ -161,6 +185,41 @@ function activate(context) {
       }
     });
   }
+
+  const hoverProvider = vscode.languages.registerHoverProvider("typehuman", {
+    provideHover(doc, position) {
+      const wordRange = doc.getWordRangeAtPosition(position);
+      if (!wordRange) return null;
+      const word = doc.getText(wordRange);
+      return new Promise((resolve) => {
+        execFile("th", ["graph", doc.fileName], (err, stdout) => {
+          if (err || !stdout) {
+            resolve(null);
+            return;
+          }
+          try {
+            const graph = JSON.parse(stdout);
+            const matched = (graph.nodes || []).find((n) => n.label === word || n.id.endsWith(`:${word}`));
+            const caps = graph.capabilities || { fs: false, net: false, exec: false };
+            const md = new vscode.MarkdownString();
+            if (matched) {
+              md.appendMarkdown(`**TypeHuman Knowledge Graph — \`${matched.label}\`** (${matched.kind})\n\n`);
+              if (matched.meta) {
+                md.appendMarkdown(`- Time: \`${matched.meta.estimatedTime || "O(1)"}\` · Space: \`${matched.meta.estimatedSpace || "O(1)"}\`\n`);
+              }
+            } else {
+              md.appendMarkdown(`**TypeHuman (\`.th\`) — \`${word}\`**\n\n`);
+            }
+            md.appendMarkdown(`- Sandbox: \`fs=${JSON.stringify(caps.fs)}, net=${caps.net}, exec=${caps.exec}\`\n`);
+            md.appendMarkdown(`- Connected nodes: \`${(graph.nodes || []).length}\` · Edges: \`${(graph.edges || []).length}\``);
+            resolve(new vscode.Hover(md, wordRange));
+          } catch {
+            resolve(null);
+          }
+        });
+      });
+    }
+  });
 
   function getOrCreateTerminal() {
     const existing = vscode.window.terminals.find((t) => t.name === "TypeHuman");
@@ -200,12 +259,18 @@ function activate(context) {
 
   context.subscriptions.push(
     provider,
+    hoverProvider,
     diagnostics,
     runCmd,
     checkCmd,
     ideCmd,
     vscode.workspace.onDidOpenTextDocument(refreshDiagnostics),
-    vscode.workspace.onDidSaveTextDocument(refreshDiagnostics)
+    vscode.workspace.onDidSaveTextDocument(refreshDiagnostics),
+    vscode.workspace.onDidChangeTextDocument((e) => {
+      if (e.document.languageId !== "typehuman") return;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => refreshDiagnostics(e.document), 250);
+    })
   );
 }
 

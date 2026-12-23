@@ -161,6 +161,37 @@ echo json_encode($fn($data));
   }
 }
 
+/**
+ * Polyglot R adapter: executes an R snippet via `Rscript` and returns JSON output.
+ */
+export function runR(code: string, input: unknown = {}): unknown {
+  const escapedInput = JSON.stringify(input ?? {});
+  const script = [
+    `data <- ${JSON.stringify(escapedInput)}`,
+    `res <- eval(parse(text = ${JSON.stringify(code)}))`,
+    `if (requireNamespace("jsonlite", quietly = TRUE)) {`,
+    `  cat(jsonlite::toJSON(res, auto_unbox = TRUE))`,
+    `} else {`,
+    `  cat(paste(res, collapse = " "))`,
+    `}`
+  ].join("\n");
+
+  try {
+    const stdout = execFileSync("Rscript", ["-e", script], {
+      encoding: "utf8"
+    });
+    const trimmed = stdout.trim();
+    if (!trimmed) return null;
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      return trimmed;
+    }
+  } catch (err) {
+    wrapSpawnError("R (Rscript)", "Install R (https://www.r-project.org) to use `r.run()`.", err);
+  }
+}
+
 const ADAPTER_REGISTRY = new Map<string, LanguageAdapter>();
 
 export function registerAdapter(adapter: LanguageAdapter): void {
@@ -198,4 +229,10 @@ registerAdapter({
   name: "php",
   description: "PHP 8+ adapter (JSON IPC)",
   run: (code, input) => runPhp(code, input)
+});
+
+registerAdapter({
+  name: "r",
+  description: "R statistical & data science adapter (Rscript)",
+  run: (code, input) => runR(code, input)
 });

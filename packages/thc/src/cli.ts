@@ -9,7 +9,7 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createJsonRuntime, createList, createQueue, createWebAndMcpRuntime } from "./stdlib.js";
+import { createGraph, createJsonRuntime, createList, createQueue, createTree, createWebAndMcpRuntime } from "./stdlib.js";
 import { runRepl, startIdeServer } from "./studio.js";
 import { listAdapters } from "./adapters.js";
 import {
@@ -270,6 +270,7 @@ if (command === "doctor") {
   console.log(`  ${probe("rustc", ["--version"]) ? "✓" : "✗"} Rust (rust.run): ${probe("rustc", ["--version"]) ?? "not found"}`);
   console.log(`  ${probe("go", ["version"]) ? "✓" : "✗"} Go (go.run):     ${probe("go", ["version"]) ?? "not found"}`);
   console.log(`  ${probe("php", ["--version"]) ? "✓" : "✗"} PHP (php.run):   ${probe("php", ["--version"]) ?? "not found"}`);
+  console.log(`  ${probe("Rscript", ["--version"]) ? "✓" : "✗"} R (r.run):       ${probe("Rscript", ["--version"]) ?? "not found"}`);
   console.log(`  ${keyExists ? "✓" : "○"} Human Key:     ${keyExists ? "configured in ~/.typehuman/keys" : "not created yet (run `th keygen`)"}`);
   process.exit(0);
 }
@@ -441,6 +442,8 @@ if (command === "run" || command === "debug" || command === "test") {
     json: createJsonRuntime(),
     Queue: createQueue,
     List: createList,
+    Tree: createTree,
+    Graph: createGraph,
     ...createWebAndMcpRuntime(effectiveCaps),
     trap: {
       canary: createCanaryToken,

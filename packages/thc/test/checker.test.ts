@@ -6,7 +6,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "../src/checker.js";
 import { compileSource, compileToTypeScriptModule } from "../src/compiler.js";
-import { createList, createQueue, createWebAndMcpRuntime } from "../src/stdlib.js";
+import { createGraph, createList, createQueue, createTree, createWebAndMcpRuntime } from "../src/stdlib.js";
 import { dec } from "../src/decimal.js";
 import { TH_MATH } from "../src/math.js";
 import { createSandboxedOs, CapabilityError } from "../src/sandbox.js";
@@ -464,5 +464,21 @@ out
       [19, 22],
       [43, 50]
     ]);
+  });
+
+  it("includes R adapter and Tree / Graph data structures", () => {
+    assert.ok(listAdapters().some((a) => a.name === "r"));
+
+    const root = createTree("root");
+    const left = root.addChild("left");
+    root.addChild("right");
+    left.addChild("leaf");
+    assert.deepEqual(root.bfs(), ["root", "left", "right", "leaf"]);
+    assert.deepEqual(root.dfs(), ["root", "left", "leaf", "right"]);
+
+    const g = createGraph(false);
+    g.addEdge("A", "B");
+    g.addEdge("B", "C");
+    assert.deepEqual(g.shortestPath("A", "C"), ["A", "B", "C"]);
   });
 });

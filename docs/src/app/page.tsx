@@ -102,7 +102,7 @@ export default function HomePage() {
     <main>
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-border">
-        <div className="pointer-events-none absolute inset-0 bg-grid-subtle opacity-40 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-grid-subtle opacity-40 mask-[radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
         <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-24">
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
@@ -244,7 +244,7 @@ export default function HomePage() {
 
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           <ScrollArea maxHeight="max-h-[480px]">
-            <table className="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm">
+            <table className="w-full min-w-170 border-collapse text-left text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/50 text-muted-foreground">
                   <th className="px-4 py-3 font-medium">Capability</th>

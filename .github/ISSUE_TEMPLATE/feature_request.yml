@@ -1,0 +1,31 @@
+name: Feature / Syntax Proposal (Community Upvote)
+description: Propose a new TypeHuman (.th) syntax, stdlib, ML/AI, or polyglot feature. Most-upvoted proposals are prioritized!
+title: "[Feature]: "
+labels: ["enhancement", "community-vote"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Welcome to TypeHuman (.th) — evolving together in the AI era!
+        React with 👍 on existing proposals to upvote them.
+  - type: input
+    id: summary
+    attributes:
+      label: Feature or Syntax Idea
+      placeholder: e.g. Native tensor slicing or Julia adapter
+    validations:
+      required: true
+  - type: textarea
+    id: syntax
+    attributes:
+      label: Proposed Human-Readable Syntax
+      placeholder: |
+        // Show how a beginner or non-developer would write it
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this helps humans, AI, or data/ML workflows
+    validations:
+      required: true

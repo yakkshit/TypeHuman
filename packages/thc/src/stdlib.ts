@@ -156,3 +156,103 @@ export function createJsonRuntime() {
     pretty: (value: unknown): string => JSON.stringify(value, null, 2)
   };
 }
+
+export interface ThTreeNode<T> {
+  value: T;
+  children: ThTreeNode<T>[];
+  addChild: (childOrVal: T | ThTreeNode<T>) => ThTreeNode<T>;
+  bfs: () => T[];
+  dfs: () => T[];
+}
+
+export function createTree<T>(value: T): ThTreeNode<T> {
+  const node: ThTreeNode<T> = {
+    value,
+    children: [],
+    addChild(childOrVal: T | ThTreeNode<T>): ThTreeNode<T> {
+      const child =
+        childOrVal && typeof childOrVal === "object" && "children" in childOrVal
+          ? (childOrVal as ThTreeNode<T>)
+          : createTree(childOrVal as T);
+      node.children.push(child);
+      return child;
+    },
+    bfs(): T[] {
+      const out: T[] = [];
+      const q = [node];
+      while (q.length > 0) {
+        const cur = q.shift()!;
+        out.push(cur.value);
+        for (const c of cur.children) q.push(c);
+      }
+      return out;
+    },
+    dfs(): T[] {
+      const out: T[] = [];
+      const visit = (n: typeof node) => {
+        out.push(n.value);
+        for (const c of n.children) visit(c);
+      };
+      visit(node);
+      return out;
+    }
+  };
+  return node;
+}
+
+export function createGraph(directed = false) {
+  const adj = new Map<string, Array<{ to: string; weight: number }>>();
+  const ensure = (n: string) => {
+    if (!adj.has(n)) adj.set(n, []);
+  };
+  return {
+    addEdge(u: string, v: string, weight = 1) {
+      ensure(u);
+      ensure(v);
+      adj.get(u)!.push({ to: v, weight });
+      if (!directed) adj.get(v)!.push({ to: u, weight });
+    },
+    neighbors: (u: string) => (adj.get(u) ?? []).map((e) => e.to),
+    bfs(start: string): string[] {
+      if (!adj.has(start)) return [];
+      const seen = new Set<string>([start]);
+      const q = [start];
+      const out: string[] = [];
+      while (q.length > 0) {
+        const cur = q.shift()!;
+        out.push(cur);
+        for (const edge of adj.get(cur) ?? []) {
+          if (!seen.has(edge.to)) {
+            seen.add(edge.to);
+            q.push(edge.to);
+          }
+        }
+      }
+      return out;
+    },
+    shortestPath(start: string, end: string): string[] | null {
+      if (!adj.has(start) || !adj.has(end)) return null;
+      const prev = new Map<string, string | null>([[start, null]]);
+      const q = [start];
+      while (q.length > 0) {
+        const cur = q.shift()!;
+        if (cur === end) {
+          const pathOut: string[] = [];
+          let step: string | null = end;
+          while (step !== null) {
+            pathOut.unshift(step);
+            step = prev.get(step) ?? null;
+          }
+          return pathOut;
+        }
+        for (const edge of adj.get(cur) ?? []) {
+          if (!prev.has(edge.to)) {
+            prev.set(edge.to, cur);
+            q.push(edge.to);
+          }
+        }
+      }
+      return null;
+    }
+  };
+}

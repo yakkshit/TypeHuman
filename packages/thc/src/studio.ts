@@ -10,7 +10,7 @@ import { dec, Decimal } from "./decimal.js";
 import { buildKnowledgeGraph } from "./graph.js";
 import { TH_MATH } from "./math.js";
 import { createSandboxedOs } from "./sandbox.js";
-import { createJsonRuntime, createList, createQueue, createWebAndMcpRuntime } from "./stdlib.js";
+import { createGraph, createJsonRuntime, createList, createQueue, createTree, createWebAndMcpRuntime } from "./stdlib.js";
 import { createCanaryToken, inspectCanary, createMathChallenge, verifyMathChallenge } from "@typehuman/honeypot";
 
 export interface ExecResult {
@@ -72,6 +72,8 @@ export function executeThSnippet(source: string, fileName = "playground.th"): Ex
       dec,
       List: createList,
       Queue: createQueue,
+      Tree: createTree,
+      Graph: createGraph,
       ...createWebAndMcpRuntime(perms),
       json: createJsonRuntime(),
       trap: {

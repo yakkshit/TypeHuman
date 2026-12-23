@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { BrandLogo } from "@/components/BrandLogo";
+import { DocsAssistant } from "@/components/DocsAssistant";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
@@ -95,6 +96,7 @@ export default function RootLayout({
             <span>Zero Legacy Traps · AST Provenance</span>
           </div>
         </footer>
+        <DocsAssistant />
       </body>
     </html>
   );
