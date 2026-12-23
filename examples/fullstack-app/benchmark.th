@@ -1,0 +1,43 @@
+allow { fs: false, net: false, exec: true }
+
+// Real-Time Benchmark: TypeHuman (.th) Native vs Python Subprocess vs Rust
+// Run: th examples/fullstack-app/benchmark.th
+
+arr = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+iterations = 5000
+
+// 1. Native .th math (∑ + dec)
+fn benchNative(xs, n) {
+  let out = 0
+  for (let i = 0; i < n; i++) {
+    if (i == n - 1) return ∑(xs)
+    out = ∑(xs)
+  }
+  return out
+}
+t0 = Date.now()
+thSum = benchNative(arr, iterations)
+thMs = Math.max(0.1, Date.now() - t0)
+
+// 2. Python bridge (includes subprocess + JSON IPC)
+t1 = Date.now()
+pyOut = py.run("return sum(data['arr'])", { arr: arr })
+pyMs = Math.max(0.1, Date.now() - t1)
+
+// 3. Rust bridge (compiled binary cached after first run)
+t2 = Date.now()
+rustOut = rust.run(`
+fn main() {
+    let s: i32 = [1,2,3,4,5,6,7,8,9,10].iter().sum();
+    println!("{}", s);
+}
+`)
+rustMs = Math.max(0.1, Date.now() - t2)
+
+speedupVsPy = Math.round((pyMs / thMs) * 10) / 10
+
+print("=== TypeHuman Real-Time Benchmark ===")
+print("1. [.th Native]  5,000x ∑(arr):", thMs.toFixed(2), "ms (result=" + thSum + ")")
+print("2. [Python IPC]  1x sum(arr):   ", pyMs.toFixed(2), "ms (result=" + pyOut + ")")
+print("3. [Rust Native] 1x sum(arr):   ", rustMs.toFixed(2), "ms (result=" + rustOut + ")")
+print("Verdict: .th native is ~" + speedupVsPy + "x faster than spawning Python for small math!")

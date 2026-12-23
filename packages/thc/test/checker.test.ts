@@ -517,8 +517,10 @@ print(outer(5))
     assert.ok(deck.bridges.includes("py.run"));
     const html = renderPlayHtml(deck);
     assert.ok(html.includes("TypeHuman Arcade"));
-    assert.ok(html.includes("Snake (.th)"));
-    assert.ok(html.includes("Tetris (.th)"));
+    assert.ok(html.includes("Snake"));
+    assert.ok(html.includes("Tetris"));
+    assert.ok(html.includes("Snakes &amp; Ladders"));
+    assert.ok(html.includes("Polyglot Race"));
   });
 
   it("enforces requires() and ensures() Design-by-Contract primitives", () => {

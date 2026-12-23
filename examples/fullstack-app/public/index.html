@@ -61,6 +61,14 @@
     </div>
   </div>
 
+  <div class="card" style="margin-top:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h2 style="margin:0;font-size:15px;">Realtime Benchmark (.th Native vs Exact Decimal)</h2>
+      <button type="button" id="benchBtn">Run Live Benchmark</button>
+    </div>
+    <pre id="benchOut" style="font-size:12px;color:var(--cyan);margin-top:10px;white-space:pre-wrap;">Click "Run Live Benchmark" to measure server latency in real time.</pre>
+  </div>
+
   <script>
     async function refresh() {
       const [ledgerRes, mcpRes] = await Promise.all([fetch("/api/ledger"), fetch("/api/mcp")]);
@@ -95,8 +103,24 @@
       } else {
         status.style.color = "var(--green)";
         status.textContent = `Verified transfer $${out.transfer.amount} (${out.transfer.from} -> ${out.transfer.to})`;
-        refresh();
+        document.getElementById("benchBtn").addEventListener("click", async () => {
+      const out = document.getElementById("benchOut");
+      out.textContent = "Running benchmark...";
+      const res = await fetch("/api/benchmark");
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2);
+    });
+
+    refresh();
       }
+    });
+
+    document.getElementById("benchBtn").addEventListener("click", async () => {
+      const out = document.getElementById("benchOut");
+      out.textContent = "Running benchmark...";
+      const res = await fetch("/api/benchmark");
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2);
     });
 
     refresh();

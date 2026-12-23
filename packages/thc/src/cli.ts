@@ -396,6 +396,31 @@ if (!fs.existsSync(resolved)) {
 
 const source = fs.readFileSync(resolved, "utf8");
 
+function collectSmartTips(fileName: string, sourceText: string): string[] {
+  const tips: string[] = [];
+  try {
+    const kg = buildKnowledgeGraph(fileName, sourceText);
+    for (const node of kg.nodes) {
+      if (node.kind === "function" && node.meta?.estimatedTime) {
+        const t = String(node.meta.estimatedTime);
+        if (/O\(n\^[2-9]/.test(t)) {
+          tips.push(
+            `🐿️💩 Squirrel alert! fn ${node.label}() looks like ${t} — consider optimizing or offloading heavy loops to rust.run() / c.run().`
+          );
+        }
+      }
+    }
+  } catch {
+    // Best-effort tips
+  }
+  if (/py\.run\s*\([^)]*(?:\bsum\s*\(|math\.sqrt\s*\(|np\.dot\s*\()/s.test(sourceText)) {
+    tips.push(
+      `💡 Tip: .th already has native ∑(), √(), dot(), and matrix.mul() built in — use them directly to skip Python subprocess overhead!`
+    );
+  }
+  return tips;
+}
+
 if (command === "check") {
   const result = checkSource(resolved, source);
   if (jsonFlag) {
@@ -425,6 +450,9 @@ if (command === "check") {
   console.log(`Capabilities: ${JSON.stringify(result.capabilities)}`);
   console.log(`AST Hash (sha256): ${result.astHash}`);
   console.log(`Functions: ${result.functions.join(", ") || "(none)"}`);
+  for (const tip of collectSmartTips(target, source)) {
+    console.log(tip);
+  }
   process.exit(0);
 }
 

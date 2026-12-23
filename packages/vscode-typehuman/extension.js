@@ -257,17 +257,62 @@ function activate(context) {
     runInTerminal("ide");
   });
 
+  const bridgeDecorationType = vscode.window.createTextEditorDecorationType({
+    after: {
+      margin: "0 0 0 12px",
+      color: new vscode.ThemeColor("editorCodeLens.foreground")
+    }
+  });
+
+  const BRIDGE_BADGES = [
+    [/\bpy\.(run|require)\b/, "🐍 Python"],
+    [/\brust\.run\b/, "🦀 Rust"],
+    [/\bgo\.run\b/, "🐹 Go"],
+    [/\bcpp\.run\b/, "⚡ C++20"],
+    [/\bc\.run\b/, "⚡ C"],
+    [/\bphp\.run\b/, "🐘 PHP"],
+    [/\br\.run\b/, "📊 R"],
+    [/\bdotnet\.run\b/, "💎 .NET"]
+  ];
+
+  function updateBridgeDecorations(editor) {
+    if (!editor || editor.document.languageId !== "typehuman") return;
+    const decorations = [];
+    for (let i = 0; i < editor.document.lineCount; i++) {
+      const line = editor.document.lineAt(i);
+      for (const [regex, badge] of BRIDGE_BADGES) {
+        if (regex.test(line.text)) {
+          decorations.push({
+            range: new vscode.Range(i, line.text.length, i, line.text.length),
+            renderOptions: { after: { contentText: `  ${badge}` } }
+          });
+          break;
+        }
+      }
+    }
+    editor.setDecorations(bridgeDecorationType, decorations);
+  }
+
+  if (vscode.window.activeTextEditor) {
+    updateBridgeDecorations(vscode.window.activeTextEditor);
+  }
+
   context.subscriptions.push(
     provider,
     hoverProvider,
     diagnostics,
+    bridgeDecorationType,
     runCmd,
     checkCmd,
     ideCmd,
+    vscode.window.onDidChangeActiveTextEditor(updateBridgeDecorations),
     vscode.workspace.onDidOpenTextDocument(refreshDiagnostics),
     vscode.workspace.onDidSaveTextDocument(refreshDiagnostics),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (e.document.languageId !== "typehuman") return;
+      if (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document === e.document) {
+        updateBridgeDecorations(vscode.window.activeTextEditor);
+      }
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => refreshDiagnostics(e.document), 250);
     })

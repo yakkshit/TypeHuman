@@ -95,6 +95,31 @@ api.route("GET", "/api/mcp", () => {
   return { tools: mcp.list() }
 })
 
+api.route("GET", "/api/benchmark", () => {
+  arr = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  t0 = Date.now()
+  let nativeTotal = 0
+  for (let i = 0; i < 10000; i++) {
+    nativeTotal = ∑(arr)
+  }
+  nativeMs = Math.max(0.1, Date.now() - t0)
+
+  t1 = Date.now()
+  let decResult = dec("0")
+  for (let i = 0; i < 1000; i++) {
+    decResult = dec("19.99").mul("3").add("0.03")
+  }
+  decMs = Math.max(0.1, Date.now() - t1)
+
+  return {
+    nativeSum10kMs: Number(nativeMs.toFixed(3)),
+    exactDecimal1kMs: Number(decMs.toFixed(3)),
+    nativeTotal: nativeTotal,
+    exactDecimalSample: decResult.toString(),
+    improved: nativeMs < 50
+  }
+})
+
 // Built-in verification tests (`th test examples/fullstack-app/server.th`)
 test "contracts block negative or zero transfers" {
   try {
