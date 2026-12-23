@@ -109,6 +109,46 @@ print("Routes:", api.routes())
 print("MCP Tools:", json.pretty(mcp.list()))`
   },
   {
+    id: "three-in-one",
+    category: "Polyglot & Plugins",
+    title: "3-in-1: Python OOP + TypeHuman Classes + Rust Traits",
+    summary:
+      "Run Python ABC classes, native .th OOP NotificationCenter, and Rust Traits together inside a single .th file.",
+    steps: "Declare `allow { exec: true }` and orchestrate `rust.run(...)`, `py.run(...)`, and `.th` classes seamlessly.",
+    langLabel: "orchestrate.th",
+    code: `allow { exec: true }
+
+// 1. Rust Trait & Struct (compiled natively)
+rustClock = rust.run(\`
+trait Clock { fn now_ms(&self) -> u64; }
+struct FixedClock(u64);
+impl Clock for FixedClock { fn now_ms(&self) -> u64 { self.0 } }
+fn main() { println!("clock={}", FixedClock(1000).now_ms()); }
+\`)
+
+// 2. Python ABC + Subclasses
+pyItems = py.run(\`
+from abc import ABC, abstractmethod
+class Item(ABC):
+    def __init__(self, name): self.name = name
+    @abstractmethod
+    def use(self): ...
+class Potion(Item):
+    def use(self): return f"Drank {self.name} (+25 HP)"
+return [Potion("Minor Vial").use()]
+\`)
+
+// 3. TypeHuman (.th) Class broadcasts both
+class BannerChannel {
+  constructor(id: str) { this.id = id }
+  fn deliver(msg: str) -> str { return "[" + this.id + "] " + msg }
+}
+
+ch = new BannerChannel("top-bar")
+print(ch.deliver(rustClock))
+print(ch.deliver(pyItems[0]))`
+  },
+  {
     id: "custom-plugin",
     category: "Polyglot & Plugins",
     title: "Create a Custom Adapter (C, C++, C# / .NET, SQL)",

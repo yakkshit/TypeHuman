@@ -82,7 +82,9 @@ export function runRust(rustMainBody: string, cacheRoot: string): string {
   try {
     if (!fs.existsSync(binPath)) {
       pruneCacheDir(cacheDir);
-      const fullSrc = `fn main() {\n${rustMainBody}\n}\n`;
+      const fullSrc = /\bfn\s+main\s*\(/.test(rustMainBody)
+        ? rustMainBody
+        : `fn main() {\n${rustMainBody}\n}\n`;
       fs.writeFileSync(srcPath, fullSrc, "utf8");
       execFileSync("rustc", ["-O", srcPath, "-o", binPath], {
         encoding: "utf8"
@@ -113,7 +115,9 @@ export function runGo(
   try {
     if (!fs.existsSync(binPath)) {
       pruneCacheDir(cacheDir);
-      const fullSrc = `package main
+      const fullSrc = /^\s*package\s+main\b/m.test(goMainBody)
+        ? goMainBody
+        : `package main
 
 import (
 	"fmt"
@@ -192,6 +196,61 @@ export function runR(code: string, input: unknown = {}): unknown {
   }
 }
 
+export function runC(code: string, cacheRoot: string): string {
+  const hash = crypto.createHash("sha256").update(code).digest("hex");
+  const cacheDir = path.join(cacheRoot, ".th-cache", "c");
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const srcPath = path.join(cacheDir, `${hash}.c`);
+  const binPath = path.join(cacheDir, hash);
+  try {
+    if (!fs.existsSync(binPath)) {
+      pruneCacheDir(cacheDir);
+      const fullSrc = /\bint\s+main\s*\(/.test(code)
+        ? code
+        : `#include <stdio.h>\nint main(void) {\n${code}\nreturn 0;\n}\n`;
+      fs.writeFileSync(srcPath, fullSrc, "utf8");
+      execFileSync("cc", ["-O2", srcPath, "-o", binPath], { encoding: "utf8" });
+    }
+    return execFileSync(binPath, [], { encoding: "utf8" }).trim();
+  } catch (err) {
+    wrapSpawnError("C compiler (cc)", "Install Xcode Command Line Tools or gcc to use `c.run()`.", err);
+  }
+}
+
+export function runCpp(code: string, cacheRoot: string): string {
+  const hash = crypto.createHash("sha256").update(code).digest("hex");
+  const cacheDir = path.join(cacheRoot, ".th-cache", "cpp");
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const srcPath = path.join(cacheDir, `${hash}.cpp`);
+  const binPath = path.join(cacheDir, hash);
+  try {
+    if (!fs.existsSync(binPath)) {
+      pruneCacheDir(cacheDir);
+      const fullSrc = /\bint\s+main\s*\(/.test(code)
+        ? code
+        : `#include <iostream>\nint main() {\n${code}\nreturn 0;\n}\n`;
+      fs.writeFileSync(srcPath, fullSrc, "utf8");
+      execFileSync("c++", ["-std=c++20", "-O2", srcPath, "-o", binPath], { encoding: "utf8" });
+    }
+    return execFileSync(binPath, [], { encoding: "utf8" }).trim();
+  } catch (err) {
+    wrapSpawnError("C++ compiler (c++)", "Install Xcode Command Line Tools or g++ to use `cpp.run()`.", err);
+  }
+}
+
+export function runDotnet(code: string, cacheRoot: string): string {
+  const hash = crypto.createHash("sha256").update(code).digest("hex");
+  const cacheDir = path.join(cacheRoot, ".th-cache", "dotnet");
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const srcPath = path.join(cacheDir, `${hash}.csx`);
+  try {
+    fs.writeFileSync(srcPath, code, "utf8");
+    return execFileSync("dotnet-script", [srcPath], { encoding: "utf8" }).trim();
+  } catch (err) {
+    wrapSpawnError("C# / .NET (dotnet-script)", "Install .NET SDK + `dotnet tool install -g dotnet-script` to use `dotnet.run()`.", err);
+  }
+}
+
 const ADAPTER_REGISTRY = new Map<string, LanguageAdapter>();
 
 export function registerAdapter(adapter: LanguageAdapter): void {
@@ -235,4 +294,22 @@ registerAdapter({
   name: "r",
   description: "R statistical & data science adapter (Rscript)",
   run: (code, input) => runR(code, input)
+});
+
+registerAdapter({
+  name: "c",
+  description: "Native C adapter (cached via cc)",
+  run: (code, _input, ctx) => runC(code, ctx.cacheRoot)
+});
+
+registerAdapter({
+  name: "cpp",
+  description: "Native C++20 adapter (cached via c++)",
+  run: (code, _input, ctx) => runCpp(code, ctx.cacheRoot)
+});
+
+registerAdapter({
+  name: "dotnet",
+  description: "C# / .NET script adapter (dotnet-script)",
+  run: (code, _input, ctx) => runDotnet(code, ctx.cacheRoot)
 });

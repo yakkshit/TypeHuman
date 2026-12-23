@@ -469,6 +469,52 @@ mcp.tool("double", "Double x", (args) => args.x * 2)
 print("Routes:", json.stringify(api.routes()))
 print("MCP call:", mcp.call("double", { x: 21 }))
 \`
+  },
+  {
+    name: "7. 3-in-1 (Python + .th + Rust)",
+    code: \`allow { exec: true }
+
+// 1. Rust TokenBucket rate limiter (native speed)
+rustRes = rust.run(\\\`
+trait Clock { fn now_ms(&self) -> u64; }
+struct FixedClock(u64);
+impl Clock for FixedClock { fn now_ms(&self) -> u64 { self.0 } }
+fn main() {
+    let clk = FixedClock(1000);
+    println!("rust_clock={}", clk.now_ms());
+}
+\\\`)
+
+// 2. Python OOP Backpack (ABC + Potion + Scroll)
+pyItems = py.run(\\\`
+from abc import ABC, abstractmethod
+class Item(ABC):
+    def __init__(self, name, weight): self.name, self.weight = name, weight
+    @abstractmethod
+    def use(self): ...
+class Potion(Item):
+    def use(self): return f"Drank {self.name} (+25 HP)"
+class Scroll(Item):
+    def use(self): return f"Cast Arc Bolt from {self.name}"
+pack = [Potion("Minor Vial", 0.5), Scroll("Spark", 0.2)]
+return [i.use() for i in pack]
+\\\`)
+
+// 3. TypeHuman (.th) NotificationCenter broadcasts both!
+class BannerChannel {
+  constructor(id: str) { this.id = id; this.count = 0 }
+  fn deliver(msg: str) -> str {
+    this.count = this.count + 1
+    return "[" + this.id + " #" + this.count + "] " + msg
+  }
+}
+
+banner = new BannerChannel("top-bar")
+print(banner.deliver("Rust: " + rustRes))
+for (msg of pyItems) {
+  print(banner.deliver(msg))
+}
+\`
   }
 ];
 
