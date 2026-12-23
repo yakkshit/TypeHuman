@@ -15,7 +15,8 @@ export const DOC_GROUPS: DocNavGroup[] = [
     items: [
       { id: "install", label: "Installation", keywords: "install npm bun pip dmg vscode cursor antigravity windows" },
       { id: "quickstart", label: "First Program", keywords: "hello world th init run" },
-      { id: "updates", label: "Updates & CLI (th update)", keywords: "update upgrade security patch ide repl doctor version" }
+      { id: "updates", label: "Updates & CLI (th update)", keywords: "update upgrade security patch ide repl doctor version" },
+      { id: "play-fmt-edit", label: "Arcade, Formatter & Editor", keywords: "play snake tetris ladders race fmt format edit terminal" }
     ]
   },
   {
@@ -41,13 +42,15 @@ export const DOC_GROUPS: DocNavGroup[] = [
     items: [
       { id: "nextjs", label: "Next.js & React (.tsx)", keywords: "nextjs react tsx component build target" },
       { id: "frameworks", label: "Lists, Queues, REST & MCP", keywords: "list queue rest api mcp tool server" },
-      { id: "polyglot", label: "Polyglot & Namespaced use", keywords: "python rust go php java django use from" }
+      { id: "polyglot", label: "Polyglot & Namespaced use", keywords: "python rust go php java django use from" },
+      { id: "custom-adapters", label: "Universal .call()/.import() & Custom Adapters", keywords: "import call adapter registerAdapter plugin zig ruby lua" }
     ]
   },
   {
     group: "Security & Provenance",
     items: [
       { id: "security", label: "OS Sandbox (allow)", keywords: "allow sandbox fs net exec permissions glob" },
+      { id: "contracts", label: "Contracts (requires/ensures) & needs()", keywords: "requires ensures contract needs capability effect" },
       { id: "provenance", label: "Human Signing (th sign)", keywords: "sign verify keygen ed25519 human ai" },
       { id: "honeypot", label: "Honeypot (trap)", keywords: "trap canary challenge honeypot pow" }
     ]
@@ -60,5 +63,6 @@ export const EXTRA_SEARCH_ROUTES = [
   { title: "Examples & Framework Cookbook (/examples)", category: "Examples", href: "/examples", keywords: "examples nextjs django python rust go framework plugin" },
   { title: "Math & Vector Symbols Palette (π, ∑, ∫, ∂, √, dot)", category: "Math", href: "/symbols", keywords: "pi sigma integral deriv sqrt dot symbols copy" },
   { title: "Interactive .th Playground", category: "Tools", href: "/playground", keywords: "playground run browser test matrix" },
+  { title: "TypeHuman (.th) Arcade (/play)", category: "Games", href: "/play", keywords: "play snake tetris ladders race game arcade" },
   { title: "LLM & Agent Specification (/llm)", category: "AI Agents", href: "/llm", keywords: "llm llms.txt agent prompt spec" }
 ];

@@ -297,6 +297,42 @@ function activate(context) {
     updateBridgeDecorations(vscode.window.activeTextEditor);
   }
 
+  // Non-blocking release update check (notifies when a newer CLI / .dmg / extension is out)
+  try {
+    const https = require("node:https");
+    const extVersion = context.extension?.packageJSON?.version || "0.6.6";
+    const req = https.get("https://registry.npmjs.org/typehuman/latest", { timeout: 3000 }, (res) => {
+      let body = "";
+      res.on("data", (c) => { body += c; });
+      res.on("end", () => {
+        try {
+          const parsed = JSON.parse(body);
+          if (parsed.version && parsed.version !== extVersion) {
+            vscode.window
+              .showInformationMessage(
+                `TypeHuman v${parsed.version} is available (installed: v${extVersion}).`,
+                "Update CLI",
+                "Download .dmg"
+              )
+              .then((choice) => {
+                if (choice === "Update CLI") runInTerminal("update");
+                if (choice === "Download .dmg") {
+                  vscode.env.openExternal(
+                    vscode.Uri.parse("https://github.com/yakkshit/TypeHuman/releases/latest")
+                  );
+                }
+              });
+          }
+        } catch {
+          // ignore parse errors
+        }
+      });
+    });
+    req.on("error", () => {});
+  } catch {
+    // ignore offline errors
+  }
+
   context.subscriptions.push(
     provider,
     hoverProvider,

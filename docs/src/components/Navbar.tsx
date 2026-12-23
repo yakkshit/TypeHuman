@@ -51,6 +51,9 @@ export function Navbar() {
             <Link href="/playground" className="whitespace-nowrap transition-colors hover:text-foreground">
               Playground
             </Link>
+            <Link href="/play" className="whitespace-nowrap transition-colors hover:text-foreground">
+              Arcade
+            </Link>
             <Link href="/llm" className="whitespace-nowrap transition-colors hover:text-foreground">
               /llm
             </Link>
@@ -123,6 +126,9 @@ export function Navbar() {
             </Link>
             <Link href="/playground" onClick={() => setMobileOpen(false)} className="py-1 hover:text-foreground">
               Playground
+            </Link>
+            <Link href="/play" onClick={() => setMobileOpen(false)} className="py-1 hover:text-foreground">
+              Arcade
             </Link>
             <Link href="/llm" onClick={() => setMobileOpen(false)} className="py-1 hover:text-foreground">
               /llm

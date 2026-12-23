@@ -455,9 +455,76 @@ th build card.th --target=tsx  # emits "use client" Next.js calc.th.tsx`}</code>
               <code>{`th --version         # verify CLI version
 th doctor            # check CLI, TypeHuman.app, VS Code ext, Python/Rust/Go
 th ide               # launch local browser IDE + terminal runner
+th play [file.th]    # launch Snake, Tetris, Snakes & Ladders & Polyglot Race
+th edit <file.th>    # open in terminal editor with auto-check on save
+th fmt <file.th>     # format .th file (add --check for CI)
 th repl              # interactive terminal playground
 th update            # update to latest feature release
 th update --security # update only to latest security patch`}</code>
+            </pre>
+          </section>
+
+          {/* 18. Design-by-Contract & Per-Function Effects */}
+          <section id="contracts" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              18. Contracts (<code>requires</code> / <code>ensures</code>) &amp; <code>needs()</code>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Enforce live preconditions and postconditions without an <code>--unproved</code> escape hatch, and declare per-function capability requirements with <code>needs()</code> (checked at compile time against <code>allow</code> and tracked in <code>th graph</code>):
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`allow { fs: false, net: true, exec: false }
+
+fn transfer(amount: float) -> float {
+  requires(amount > 0, "Amount must be positive")
+  return ensures(amount, (v) => v > 0, "Invalid output")
+}
+
+fn fetchRates() {
+  needs("net") // TH020 compile error if allow { net: false }
+  return rest.get("https://api.example.com/rates")
+}`}</code>
+            </pre>
+          </section>
+
+          {/* 19. Universal .import() / .call() & Custom Adapters */}
+          <section id="custom-adapters" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              19. Universal <code>.import()</code> / <code>.call()</code> &amp; Adding Adapters
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Call functions from existing Python, Go, Rust, C, C++, PHP, R, or .NET libraries directly—or register your own adapter in ~20 lines inside <code>packages/thc/src/adapters.ts</code>:
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`allow { exec: true }
+
+// Direct calls in .th:
+pyMath = py.import("math")
+print(pyMath.factorial(5))          // 120
+print(go.import("math").Sqrt(25))   // 5
+print(c.import("math.h").sqrt(144)) // 12
+print(rust.call("i64::abs", -42))   // 42
+
+// Add a custom adapter in packages/thc/src/adapters.ts:
+// registerAdapter({ name: "zig", description: "Native Zig", run: (code, input, ctx) => ... })`}</code>
+            </pre>
+          </section>
+
+          {/* 20. Arcade, Formatter & Terminal Editor */}
+          <section id="play-fmt-edit" className="scroll-mt-20 space-y-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              20. Gamified Arcade (<code>th play</code>), Formatter &amp; Editor
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Play <strong>Snake</strong>, <strong>Tetris</strong>, <strong>Snakes &amp; Ladders</strong>, and <strong>Polyglot Race</strong> generated from your own <code>.th</code> AST locally with <code>th play</code> or directly in your browser at{" "}
+              <Link href="/play" className="font-mono text-foreground underline underline-offset-4">
+                /play
+              </Link>.
+            </p>
+            <pre className="shadcn-scroll overflow-x-auto rounded-xl border border-border bg-card p-4 font-mono text-xs sm:text-[13px] text-card-foreground">
+              <code>{`th play examples/tinymuskbot/main.th  # local AST-powered arcade
+th edit main.th                       # terminal editor + auto th check on save
+th fmt --check main.th                # CI-ready formatting check`}</code>
             </pre>
           </section>
 
