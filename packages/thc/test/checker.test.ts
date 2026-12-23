@@ -547,4 +547,32 @@ print(outer(5))
     assert.equal(bindings.c.call("math.h:sqrt", 16), 4);
     assert.equal(bindings.go.import("math").Sqrt(25), 5);
   });
+
+  it("handles bare and explicit outer variables reassigned inside for/catch blocks", () => {
+    const code = `
+let explicitTotal = 0
+bareTotal = 0
+for (const x of [1, 2, 3, 4]) {
+  explicitTotal = explicitTotal + x
+  bareTotal = bareTotal + x
+}
+let caught = false
+try {
+  throw new Error("boom")
+} catch (e) {
+  caught = true
+}
+return { explicitTotal, bareTotal, caught }
+`;
+    const compiled = compileSource("loop_scope.th", code);
+    assert.equal(compiled.check.ok, true);
+    const res = vm.runInNewContext(`(() => { ${compiled.jsCode} })()`, {}) as {
+      explicitTotal: number;
+      bareTotal: number;
+      caught: boolean;
+    };
+    assert.equal(res.explicitTotal, 10);
+    assert.equal(res.bareTotal, 10);
+    assert.equal(res.caught, true);
+  });
 });

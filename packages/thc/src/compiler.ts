@@ -38,6 +38,7 @@ export function compileSource(fileName: string, sourceText: string): CompileResu
 
   // First pass: collect assigned names and reassignment counts per scope block
   const assignedNames = new Map<ts.Node, Map<string, number>>();
+  const explicitDecls = new Map<ts.Node, Set<string>>();
 
   function getScopeNode(node: ts.Node): ts.Node {
     let cur: ts.Node | undefined = node.parent;
@@ -45,6 +46,10 @@ export function compileSource(fileName: string, sourceText: string): CompileResu
       if (
         ts.isSourceFile(cur) ||
         ts.isBlock(cur) ||
+        ts.isForStatement(cur) ||
+        ts.isForOfStatement(cur) ||
+        ts.isForInStatement(cur) ||
+        ts.isCatchClause(cur) ||
         ts.isFunctionLike(cur)
       ) {
         return cur;
@@ -54,17 +59,29 @@ export function compileSource(fileName: string, sourceText: string): CompileResu
     return sourceFile;
   }
 
-  function isDeclaredInScopeChain(scope: ts.Node, name: string): boolean {
+  function findDeclaringScope(scope: ts.Node, name: string): ts.Node | undefined {
     let cur: ts.Node | undefined = scope;
     while (cur) {
+      const explicit = explicitDecls.get(cur);
+      if (explicit && explicit.has(name)) return cur;
       const map = assignedNames.get(cur);
-      if (map && map.has(name)) return true;
+      if (map && map.has(name)) return cur;
       cur = cur.parent;
     }
-    return false;
+    return undefined;
   }
 
   function collectAssignments(node: ts.Node): void {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      const scope = getScopeNode(node);
+      let set = explicitDecls.get(scope);
+      if (!set) {
+        set = new Set<string>();
+        explicitDecls.set(scope, set);
+      }
+      set.add(node.name.text);
+    }
+
     if (
       ts.isBinaryExpression(node) &&
       node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
@@ -72,22 +89,23 @@ export function compileSource(fileName: string, sourceText: string): CompileResu
     ) {
       const scope = getScopeNode(node);
       const name = node.left.text;
-      let map = assignedNames.get(scope);
+      const targetScope = findDeclaringScope(scope, name) ?? scope;
+      let map = assignedNames.get(targetScope);
       if (!map) {
         map = new Map<string, number>();
-        assignedNames.set(scope, map);
+        assignedNames.set(targetScope, map);
       }
       map.set(name, (map.get(name) ?? 0) + 1);
     }
 
     if (ts.isFunctionLike(node)) {
-      const map = assignedNames.get(node) ?? new Map<string, number>();
+      const set = explicitDecls.get(node) ?? new Set<string>();
       for (const p of node.parameters) {
         if (ts.isIdentifier(p.name)) {
-          map.set(p.name.text, 1);
+          set.add(p.name.text);
         }
       }
-      assignedNames.set(node, map);
+      explicitDecls.set(node, set);
     }
 
     ts.forEachChild(node, collectAssignments);
@@ -116,11 +134,11 @@ export function compileSource(fileName: string, sourceText: string): CompileResu
           declaredInScope.set(scope, seen);
         }
 
-        // Only declare if not a parameter or already declared in an outer/current scope
-        const parentScope = scope.parent ? getScopeNode(scope) : undefined;
-        const alreadyOuter = parentScope ? isDeclaredInScopeChain(parentScope, name) : false;
+        // Only declare if not explicitly declared (`let`/`const`/param) or already declared in an outer scope
+        const isExplicit = Boolean(explicitDecls.get(scope)?.has(name));
+        const outerDecl = scope.parent ? findDeclaringScope(scope.parent, name) : undefined;
 
-        if (!seen.has(name) && !alreadyOuter) {
+        if (!seen.has(name) && !isExplicit && !outerDecl) {
           seen.add(name);
           const count = assignedNames.get(scope)?.get(name) ?? 1;
           const flags = count === 1 ? ts.NodeFlags.Const : ts.NodeFlags.Let;
