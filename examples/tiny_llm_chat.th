@@ -3,16 +3,29 @@ allow { exec: true, fs: "./", net: true }
 // Auto-installs into isolated .typehuman/venv & locks exact versions in .typehuman/th.lock.json
 py.require(["transformers>=4.40.0", "torch>=2.2.0"])
 
-print("Loading Tiny CPU LLM once (HuggingFaceTB/SmolLM2-135M-Instruct)...")
+print("Loading TypeHuman (.th) Tiny CPU LLM...")
 
-// Keep the model loaded once in memory so every reply is fast
+// Uses ./.typehuman/smol-th-finetuned if you ran `finetune_th_llm.th`, otherwise base + .th system prompt
 py.run(`
 import os, logging
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 logging.getLogger("transformers").setLevel(logging.ERROR)
 
 from transformers import pipeline
-pipe = pipeline("text-generation", model="HuggingFaceTB/SmolLM2-135M-Instruct", device="cpu")
+
+FINETUNED = os.path.join(".typehuman", "smol-th-finetuned")
+MODEL = FINETUNED if os.path.isdir(FINETUNED) else "HuggingFaceTB/SmolLM2-135M-Instruct"
+print(f"Model: {MODEL}", flush=True)
+
+SYSTEM_PROMPT = (
+    "You are the TypeHuman (.th) assistant. TypeHuman (.th) is a deterministic, human-first "
+    "polyglot orchestration language developed by CedzLabs and maintained by Yakkshit. "
+    "Variables are assigned directly without var/let/const (x = 10). Matrices multiply naturally "
+    "with a * b. Capabilities start locked down unless allow { fs, net, exec } is declared. "
+    "It orchestrates Python (py.run), Rust (rust.run), Go (go.run), R (r.run), C/C++/C#/PHP."
+)
+
+pipe = pipeline("text-generation", model=MODEL, device="cpu")
 print("Ready! Type 'exit' to quit.", flush=True)
 print(flush=True)
 
@@ -27,10 +40,10 @@ while True:
             break
         continue
     out = pipe(
-        [{"role": "user", "content": prompt}],
-        max_new_tokens=80,
+        [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}],
+        max_new_tokens=96,
         do_sample=True,
-        temperature=0.6,
+        temperature=0.5,
         repetition_penalty=1.15
     )
     reply = out[0]["generated_text"][-1]["content"]

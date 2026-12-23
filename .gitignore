@@ -22,3 +22,4 @@ docs/.next-build/
 .env
 .env.local
 .typehuman/venv/
+.typehuman/smol-th-finetuned/

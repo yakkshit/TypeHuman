@@ -1,0 +1,74 @@
+allow { exec: true, fs: "./", net: true }
+
+// Fine-tune HuggingFaceTB/SmolLM2-135M-Instruct on TypeHuman (.th) on CPU
+// Saves the fine-tuned model to ./.typehuman/smol-th-finetuned
+py.require(["transformers>=4.40.0", "torch>=2.2.0"])
+
+print("Starting CPU fine-tuning for TypeHuman (.th)...")
+
+result = py.run(`
+import os, torch
+from torch.utils.data import Dataset, DataLoader
+from transformers import AutoTokenizer, AutoModelForCausalLM
+
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
+OUT_DIR = os.path.join(".typehuman", "smol-th-finetuned")
+
+PAIRS = [
+    ("What is .th?", "TypeHuman (.th) is a deterministic, human-first polyglot orchestration language developed by CedzLabs and maintained by Yakkshit. It combines clean syntax, exact decimal math, matrix operators (a * b), OS sandboxing (allow {}), and adapters for Python, Rust, Go, R, C, C++, PHP, and C#."),
+    ("What is this programming language .th?", "This is TypeHuman (.th), developed by CedzLabs and maintained by Yakkshit. It lets you write clean code without var/let/const traps and orchestrate Python, Rust, Go, and R in one file."),
+    ("How do you declare variables in .th?", "Assign directly without var, let, or const: x = 10 or name = 'TypeHuman'. The compiler infers immutability automatically."),
+    ("How do you multiply matrices in .th?", "Use natural math syntax `a * b`: a = [[1, 2], [3, 4]]; b = [[5, 6], [7, 8]]; print(a * b). Vectors also support dot product via `v1 * v2` or `v1 · v2`."),
+    ("How does allow {} work in .th?", "Every .th file starts locked down (fs: false, net: false, exec: false). Declare `allow { exec: true }` to enable polyglot adapters or `allow { fs: './' }` for folder access."),
+    ("How do you use Python and Rust together in .th?", "Add `allow { exec: true }` at line 1, then call `rust.run(...)` for native speed and pass its output into `py.run(..., { data })`."),
+    ("How do you create a class in .th?", "Use `class Dog extends Animal { fn speak() -> str { return this.name } }` and instantiate with `new Dog('Rex')`."),
+    ("How do you update TypeHuman?", "Run `th update` for the latest feature release or `th update --security` for security patches only."),
+    ("How do you take terminal input in .th?", "Use `name = input('Your name: ')` to read one line from stdin synchronously."),
+    ("How do you build for Next.js in .th?", "Run `th build widget.th --target=tsx` to emit a Next.js Client Component, or `--target=ts` for a TypeScript module.")
+]
+
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+if tokenizer.pad_token is None:
+    tokenizer.pad_token = tokenizer.eos_token
+model = AutoModelForCausalLM.from_pretrained(MODEL_ID)
+model.train()
+
+class ThDataset(Dataset):
+    def __init__(self, pairs):
+        self.samples = []
+        for q, a in pairs:
+            text = tokenizer.apply_chat_template(
+                [{"role": "user", "content": q}, {"role": "assistant", "content": a}],
+                tokenize=False
+            )
+            enc = tokenizer(text, truncation=True, max_length=192, padding="max_length", return_tensors="pt")
+            ids = enc["input_ids"].squeeze(0)
+            labels = ids.clone()
+            labels[ids == tokenizer.pad_token_id] = -100
+            self.samples.append((ids, enc["attention_mask"].squeeze(0), labels))
+    def __len__(self): return len(self.samples)
+    def __getitem__(self, idx): return self.samples[idx]
+
+loader = DataLoader(ThDataset(PAIRS * 3), batch_size=2, shuffle=True)
+opt = torch.optim.AdamW(model.parameters(), lr=5e-5)
+
+epochs = 3
+for ep in range(epochs):
+    total_loss = 0.0
+    for ids, mask, labels in loader:
+        opt.zero_grad()
+        out = model(input_ids=ids, attention_mask=mask, labels=labels)
+        out.loss.backward()
+        opt.step()
+        total_loss += out.loss.item()
+    print(f"Epoch {ep + 1}/{epochs} - loss: {total_loss / len(loader):.4f}", flush=True)
+
+os.makedirs(OUT_DIR, exist_ok=True)
+model.save_pretrained(OUT_DIR)
+tokenizer.save_pretrained(OUT_DIR)
+print(f"Saved fine-tuned TypeHuman model to {OUT_DIR}", flush=True)
+return OUT_DIR
+`)
+
+print("Fine-tuning complete! Run `./bin/th examples/tiny_llm_chat.th` to chat with your fine-tuned model.")
