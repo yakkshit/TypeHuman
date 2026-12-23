@@ -31,7 +31,7 @@ export function executeThSnippet(source: string, fileName = "playground.th"): Ex
     return {
       ok: false,
       stdout,
-      errors: check.diagnostics.map((d) => `Line ${d.line}:${d.column} [${d.code}] ${d.message}`)
+      errors: check.diagnostics.map((d) => `${fileName}:${d.line}:${d.column} [${d.code}] ${d.message}`)
     };
   }
 
@@ -60,6 +60,9 @@ export function executeThSnippet(source: string, fileName = "playground.th"): Ex
       print: (...vals: unknown[]) => {
         stdout.push(vals.map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v))).join(" "));
       },
+      input: (promptText = "") => {
+        throw new Error(`input(${JSON.stringify(promptText)}) requires Terminal mode. Run: th <file.th>`);
+      },
       assert: (cond: unknown, message = "Assertion failed") => {
         if (!cond) throw new Error(message);
       },
@@ -82,12 +85,15 @@ export function executeThSnippet(source: string, fileName = "playground.th"): Ex
   );
 
   try {
-    const out = vm.runInContext(compiled.jsCode, context, { timeout: 3000 });
+    const out = vm.runInContext(compiled.jsCode, context, { filename: fileName, timeout: 3000 });
     if (out !== undefined && stdout.length === 0) {
       stdout.push(typeof out === "object" ? JSON.stringify(out) : String(out));
     }
   } catch (err) {
-    errors.push(err instanceof Error ? err.message : String(err));
+    const e = err instanceof Error ? err : new Error(String(err));
+    const lineMatch = e.stack?.match(/:(\d+):\d+/);
+    const loc = lineMatch ? `${fileName}:${lineMatch[1]}` : fileName;
+    errors.push(`${loc} — ${e.name}: ${e.message}`);
   }
 
   return {

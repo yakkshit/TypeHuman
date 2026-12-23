@@ -23,7 +23,8 @@ const BANNED_RULES: Array<{ pattern: RegExp; code: string; message: string }> = 
   { pattern: /\bvar\b/, code: "TH001", message: "Avoid 'var'. Use direct assignment (x = 10) or let/const." },
   { pattern: /===/, code: "TH004", message: "Use '==' instead of '==='. Equality is always strict." },
   { pattern: /\bnull\b/, code: "TH006", message: "Use 'none' instead of 'null'." },
-  { pattern: /:\s*any\b/, code: "TH007", message: "'any' is forbidden for deterministic builds." }
+  { pattern: /:\s*any\b/, code: "TH007", message: "'any' is forbidden for deterministic builds." },
+  { pattern: /\[\s*,|,\s*,|,\s*\]/, code: "TH008", message: "Empty array element (e.g. [, 2]). Remove the stray comma or provide a value." }
 ];
 
 function createMiniDecimal(val: string | number) {
@@ -36,19 +37,60 @@ function createMiniDecimal(val: string | number) {
   };
 }
 
+function assertDenseArr(arr: unknown, name: string): asserts arr is number[] {
+  if (!Array.isArray(arr)) throw new TypeError(`${name} expects an array of numbers.`);
+  for (let i = 0; i < arr.length; i++) {
+    if (!(i in arr) || typeof arr[i] !== "number" || Number.isNaN(arr[i])) {
+      throw new TypeError(`${name} received empty or non-numeric element at index ${i}.`);
+    }
+  }
+}
+
 const BROWSER_MATH = {
   PI: Math.PI,
   TAU: Math.PI * 2,
   INF: Infinity,
-  sum: (arr: number[]) => arr.reduce((a, b) => a + b, 0),
+  sum: (arr: number[]) => {
+    assertDenseArr(arr, "∑ / sum()");
+    let total = 0;
+    for (let i = 0; i < arr.length; i++) total += arr[i];
+    return total;
+  },
   sqrt: (x: number) => {
     if (x < 0) throw new RangeError(`√ / sqrt() received negative number (${x}).`);
     return Math.sqrt(x);
   },
   dot: (a: number[], b: number[]) => {
+    assertDenseArr(a, "dot()");
+    assertDenseArr(b, "dot()");
     if (a.length !== b.length) throw new RangeError(`Vector dimension mismatch: ${a.length} vs ${b.length}`);
-    return a.reduce((acc, v, i) => acc + v * b[i], 0);
+    let total = 0;
+    for (let i = 0; i < a.length; i++) total += a[i] * b[i];
+    return total;
   },
+  matrix: {
+    mul: (a: number[][], b: number[][]) => {
+      if (!Array.isArray(a) || !Array.isArray(b) || !a.length || !b.length) {
+        throw new TypeError("matrix.mul(A, B) expects two non-empty 2D matrices.");
+      }
+      if (a[0].length !== b.length) {
+        throw new RangeError(`Matrix dimension mismatch: (${a.length}x${a[0].length}) * (${b.length}x${b[0].length})`);
+      }
+      return a.map((row) =>
+        b[0].map((_, j) => row.reduce((acc, v, k) => acc + v * b[k][j], 0))
+      );
+    },
+    add: (a: number[][], b: number[][]) => {
+      if (a.length !== b.length || a[0].length !== b[0].length) {
+        throw new RangeError(`Matrix dimension mismatch: (${a.length}x${a[0].length}) + (${b.length}x${b[0].length})`);
+      }
+      return a.map((row, i) => row.map((v, j) => v + b[i][j]));
+    },
+    transpose: (a: number[][]) => a[0].map((_, j) => a.map((row) => row[j])),
+    identity: (n: number) =>
+      Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)))
+  },
+  matmul: (a: number[][], b: number[][]) => BROWSER_MATH.matrix.mul(a, b),
   integrate: (fn: (x: number) => number, a: number, b: number) => {
     if (a === b) return 0;
     const n = 1000;
@@ -72,7 +114,7 @@ function runInBrowser(source: string): { output: string[]; error?: string } {
   try {
     const saved: string[] = [];
     const masked = source
-      .replace(/^\s*allow\s*\{[^}]*\}\s*;?/gm, "")
+      .replace(/^\s*allow\s*\{[^}]*\}\s*;?/gm, (m) => "\n".repeat((m.match(/\n/g) ?? []).length))
       .replace(
         /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g,
         (m) => {
@@ -111,20 +153,25 @@ function runInBrowser(source: string): { output: string[]; error?: string } {
 
     const runner = new Function(
       "print",
+      "input",
       "dec",
       ...Object.keys(BROWSER_MATH),
       `"use strict";\n${js}`
     );
     runner(
-      (...args: unknown[]) => logs.push(args.map((a) => String(a)).join(" ")),
+      (...args: unknown[]) => logs.push(args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ")),
+      (promptText = "") => (typeof window !== "undefined" ? window.prompt(String(promptText)) ?? "" : ""),
       createMiniDecimal,
       ...Object.values(BROWSER_MATH)
     );
     return { output: logs };
   } catch (err) {
+    const e = err instanceof Error ? err : new Error(String(err));
+    const m = e.stack?.match(/<anonymous>:(\d+):\d+/) ?? e.stack?.match(/:(\d+):\d+/);
+    const lineNo = m ? Math.max(1, Number(m[1]) - 2) : null;
     return {
       output: logs,
-      error: err instanceof Error ? err.message : String(err)
+      error: lineNo ? `playground.th:${lineNo} — ${e.name}: ${e.message}` : `${e.name}: ${e.message}`
     };
   }
 }

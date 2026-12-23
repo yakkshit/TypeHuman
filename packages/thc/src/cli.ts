@@ -28,7 +28,7 @@ import {
 } from "./provenance.js";
 
 function printHelp(): void {
-  console.log(`TypeHuman (th) v0.6.3
+  console.log(`TypeHuman (th) v0.6.4
 
 Core (everyday use):
   th <file.th>                  Run a .th file
@@ -64,7 +64,7 @@ if (command && command.endsWith(".th") && !target) {
 }
 
 if (command === "--version" || command === "-v" || command === "version") {
-  console.log("TypeHuman (th) v0.6.3");
+  console.log("TypeHuman (th) v0.6.4");
   process.exit(0);
 }
 
@@ -163,7 +163,7 @@ if (command === "init") {
 }
 
 if (command === "repl") {
-  runRepl("0.6.3");
+  runRepl("0.6.4");
   return;
 }
 
@@ -174,7 +174,7 @@ if (command === "ide" || command === "playground" || command === "studio") {
 }
 
 if (command === "update" || command === "upgrade") {
-  const CURRENT_VERSION = "0.6.3";
+  const CURRENT_VERSION = "0.6.4";
   const securityOnly =
     args.includes("--security") || target === "security" || args.includes("--patch");
   const dryRun = args.includes("--dry-run");
@@ -258,7 +258,7 @@ if (command === "doctor") {
   const thBin = whichBin("th");
   const typehumanBin = whichBin("typehuman");
   const hasMacApp = os.platform() === "darwin" && fs.existsSync("/Applications/TypeHuman.app");
-  console.log("TypeHuman Doctor (v0.6.3):");
+  console.log("TypeHuman Doctor (v0.6.4):");
   console.log(`  ✓ Node/Runtime:  ${process.version}`);
   console.log(`  ${thBin ? "✓" : "○"} th CLI:        ${thBin ?? "not on PATH (using local/npx)"}`);
   console.log(`  ${typehumanBin ? "✓" : "○"} typehuman CLI: ${typehumanBin ?? "not on PATH"}`);
@@ -410,6 +410,24 @@ if (command === "run" || command === "debug" || command === "test") {
       if (jsonFlag) logs.push(line);
       else console.log(...msg);
     },
+    input: (promptText = "") => {
+      if (promptText) process.stdout.write(String(promptText));
+      const buf = Buffer.alloc(1);
+      let line = "";
+      while (true) {
+        let bytesRead = 0;
+        try {
+          bytesRead = fs.readSync(0, buf, 0, 1, null);
+        } catch {
+          break;
+        }
+        if (bytesRead === 0) break;
+        const ch = buf.toString("utf8");
+        if (ch === "\n") break;
+        if (ch !== "\r") line += ch;
+      }
+      return line;
+    },
     assert: (cond: unknown, message = "Assertion failed") => {
       if (!cond) throw new Error(message);
     },
@@ -476,10 +494,12 @@ if (command === "run" || command === "debug" || command === "test") {
     }
   } catch (err) {
     const e = err instanceof Error ? err : new Error(String(err));
+    const lineMatch = e.stack?.match(/:(\d+):\d+/);
+    const loc = lineMatch ? `${target}:${lineMatch[1]}` : target;
     if (jsonFlag) {
-      console.log(JSON.stringify({ ok: false, error: `${e.name}: ${e.message}` }));
+      console.log(JSON.stringify({ ok: false, file: target, line: lineMatch ? Number(lineMatch[1]) : null, error: `${e.name}: ${e.message}` }));
     } else {
-      console.error(`[th runtime error] ${e.name}: ${e.message}`);
+      console.error(`[th runtime error] ${loc} — ${e.name}: ${e.message}`);
       if (isDebug && e.stack) {
         console.error(e.stack);
       }

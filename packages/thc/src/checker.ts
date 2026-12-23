@@ -71,6 +71,18 @@ export function checkSource(fileName: string, sourceText: string): CheckResult {
   function visit(node: ts.Node): void {
     normalizedTokens.push(ts.SyntaxKind[node.kind]);
 
+    if (ts.isOmittedExpression(node)) {
+      const { line, character } = sourceFile.getLineAndCharacterOfPosition(
+        node.getStart(sourceFile)
+      );
+      diagnostics.push({
+        line: line + 1,
+        column: character + 1,
+        code: "TH008",
+        message: "Empty array element (e.g. [, 2]). Remove the stray comma or provide a value."
+      });
+    }
+
     if (ts.isVariableDeclarationList(node)) {
       const { line, character } = sourceFile.getLineAndCharacterOfPosition(
         node.getStart(sourceFile)

@@ -366,4 +366,32 @@ test "double works" {
     assert.equal(c1.check.capabilities.fs, false);
     assert.equal(c1.check.capabilities.net, false);
   });
+
+  it("rejects sparse arrays like [, 2, 3, 4] at compile time and runtime", () => {
+    const res = checkSource("sparse.th", "total = ∑([, 2, 3, 4])\n");
+    assert.equal(res.ok, false);
+    assert.ok(res.diagnostics.some((d) => d.code === "TH008"));
+    assert.throws(() => TH_MATH.sum([, 2, 3, 4] as number[]), /empty or non-numeric/i);
+  });
+
+  it("supports matrix.mul, add, transpose, identity, and det with dimension checks", () => {
+    const a = [
+      [1, 2],
+      [3, 4]
+    ];
+    const b = [
+      [5, 6],
+      [7, 8]
+    ];
+    assert.deepEqual(TH_MATH.matrix.mul(a, b), [
+      [19, 22],
+      [43, 50]
+    ]);
+    assert.deepEqual(TH_MATH.matrix.transpose(a), [
+      [1, 3],
+      [2, 4]
+    ]);
+    assert.equal(TH_MATH.matrix.det(a), -2);
+    assert.throws(() => TH_MATH.matrix.mul([[1, 2]], [[1, 2]]), /dimension mismatch/i);
+  });
 });

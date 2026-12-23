@@ -2,15 +2,42 @@
  * Built-in exact & scientific math helpers for TypeHuman (.th).
  * Includes dimension/domain checks so bugs fail loudly instead of returning NaN.
  */
+function assertDenseNumberArray(arr: unknown, fnName: string): asserts arr is number[] {
+  if (!Array.isArray(arr)) {
+    throw new TypeError(`${fnName} expects an array of numbers.`);
+  }
+  for (let i = 0; i < arr.length; i++) {
+    if (!(i in arr) || typeof arr[i] !== "number" || Number.isNaN(arr[i])) {
+      throw new TypeError(
+        `${fnName} received empty or non-numeric element at index ${i}.`
+      );
+    }
+  }
+}
+
+function assertMatrix(m: unknown, fnName: string): asserts m is number[][] {
+  if (!Array.isArray(m) || m.length === 0) {
+    throw new TypeError(`${fnName} expects a non-empty 2D matrix (e.g. [[1, 2], [3, 4]]).`);
+  }
+  const cols = Array.isArray(m[0]) ? m[0].length : -1;
+  if (cols <= 0) {
+    throw new TypeError(`${fnName} expects non-empty matrix rows.`);
+  }
+  for (let r = 0; r < m.length; r++) {
+    if (!(r in m) || !Array.isArray(m[r]) || m[r].length !== cols) {
+      throw new TypeError(`${fnName} row ${r} must have length ${cols}.`);
+    }
+    assertDenseNumberArray(m[r], `${fnName}[${r}]`);
+  }
+}
+
 export const TH_MATH = {
   PI: Math.PI,
   TAU: Math.PI * 2,
   INF: Infinity,
 
   sum(arr: number[]): number {
-    if (!Array.isArray(arr)) {
-      throw new TypeError("∑ / sum() expects an array of numbers.");
-    }
+    assertDenseNumberArray(arr, "∑ / sum()");
     let total = 0;
     for (let i = 0; i < arr.length; i++) {
       total += arr[i];
@@ -26,9 +53,8 @@ export const TH_MATH = {
   },
 
   dot(a: number[], b: number[]): number {
-    if (!Array.isArray(a) || !Array.isArray(b)) {
-      throw new TypeError("dot() expects two number arrays.");
-    }
+    assertDenseNumberArray(a, "dot()");
+    assertDenseNumberArray(b, "dot()");
     if (a.length !== b.length) {
       throw new RangeError(
         `Vector dimension mismatch in dot(): ${a.length} vs ${b.length}.`
@@ -39,6 +65,76 @@ export const TH_MATH = {
       total += a[i] * b[i];
     }
     return total;
+  },
+
+  matrix: {
+    mul(a: number[][], b: number[][]): number[][] {
+      assertMatrix(a, "matrix.mul(A, B)");
+      assertMatrix(b, "matrix.mul(A, B)");
+      if (a[0].length !== b.length) {
+        throw new RangeError(
+          `Matrix dimension mismatch in matrix.mul(): (${a.length}x${a[0].length}) * (${b.length}x${b[0].length}).`
+        );
+      }
+      const out: number[][] = [];
+      for (let i = 0; i < a.length; i++) {
+        const row: number[] = [];
+        for (let j = 0; j < b[0].length; j++) {
+          let acc = 0;
+          for (let k = 0; k < b.length; k++) {
+            acc += a[i][k] * b[k][j];
+          }
+          row.push(acc);
+        }
+        out.push(row);
+      }
+      return out;
+    },
+
+    add(a: number[][], b: number[][]): number[][] {
+      assertMatrix(a, "matrix.add(A, B)");
+      assertMatrix(b, "matrix.add(A, B)");
+      if (a.length !== b.length || a[0].length !== b[0].length) {
+        throw new RangeError(
+          `Matrix dimension mismatch in matrix.add(): (${a.length}x${a[0].length}) + (${b.length}x${b[0].length}).`
+        );
+      }
+      return a.map((row, i) => row.map((v, j) => v + b[i][j]));
+    },
+
+    transpose(a: number[][]): number[][] {
+      assertMatrix(a, "matrix.transpose(A)");
+      return a[0].map((_, j) => a.map((row) => row[j]));
+    },
+
+    identity(n: number): number[][] {
+      if (!Number.isInteger(n) || n <= 0) {
+        throw new RangeError("matrix.identity(n) requires a positive integer.");
+      }
+      return Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))
+      );
+    },
+
+    det(a: number[][]): number {
+      assertMatrix(a, "matrix.det(A)");
+      const n = a.length;
+      if (a[0].length !== n) {
+        throw new RangeError(`matrix.det(A) requires a square matrix (got ${n}x${a[0].length}).`);
+      }
+      if (n === 1) return a[0][0];
+      if (n === 2) return a[0][0] * a[1][1] - a[0][1] * a[1][0];
+      let total = 0;
+      for (let col = 0; col < n; col++) {
+        const sub = a.slice(1).map((row) => row.filter((_, c) => c !== col));
+        total += (col % 2 === 0 ? 1 : -1) * a[0][col] * TH_MATH.matrix.det(sub);
+      }
+      return total;
+    }
+  },
+
+  matmul(a: number[][], b: number[][]): number[][] {
+    return TH_MATH.matrix.mul(a, b);
   },
 
   /** Numeric definite integral via Composite Simpson's rule (n = 1000). */

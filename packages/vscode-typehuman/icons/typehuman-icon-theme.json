@@ -1,0 +1,10 @@
+{
+  "iconDefinitions": {
+    "typehuman": {
+      "iconPath": "../icon.png"
+    }
+  },
+  "fileExtensions": {
+    "th": "typehuman"
+  }
+}

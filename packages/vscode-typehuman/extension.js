@@ -80,6 +80,20 @@ const TH_SUGGESTIONS = [
     snippet: "dot(${1:[1, 2]}, ${2:[3, 4]})"
   },
   {
+    label: "matrix.mul (multiply matrices)",
+    filterText: "matrix matmul multiply",
+    detail: "Matrix Multiplication · Time: O(n³), Space: O(n²)",
+    doc: "Multiply two 2D matrices with dimension check: `matrix.mul([[1, 2], [3, 4]], [[5, 6], [7, 8]])`.",
+    snippet: "matrix.mul(${1:[[1, 2], [3, 4]]}, ${2:[[5, 6], [7, 8]]})"
+  },
+  {
+    label: "input (terminal input)",
+    filterText: "input stdin prompt",
+    detail: "Terminal Input · Reads one line from stdin",
+    doc: "Prompt the user in Terminal and return their input string: `name = input(\"Name: \")`.",
+    snippet: "input(\"${1:Enter value: }\")"
+  },
+  {
     label: "π (PI)",
     filterText: "pi π",
     detail: "Constant 3.14159... · Time: O(1)",
