@@ -383,7 +383,16 @@ if (command === "update" || command === "--update" || command === "upgrade") {
 
     console.log(`Updating via npm install -g ${pkgSpec}...`);
     execFileSync("npm", ["install", "-g", pkgSpec], { stdio: "inherit" });
-    console.log(`✓ Updated TypeHuman to v${targetVersion}. Run \`rehash && th --version\` (zsh) to verify.`);
+    const exeBase = path.basename(process.execPath).toLowerCase();
+    const isStandaloneBinary = exeBase !== "node" && exeBase !== "bun" && !exeBase.startsWith("node.");
+    if (isStandaloneBinary) {
+      console.log(`\n⚠️ Note: You ran the standalone binary at ${process.execPath} (v${CURRENT_VERSION}).`);
+      console.log(`npm updated the global CLI to v${targetVersion}, but your shell is still invoking ${process.execPath}.`);
+      console.log(`To switch to the updated npm CLI, remove the old standalone binary:`);
+      console.log(`  sudo rm -f /usr/local/bin/th /usr/local/bin/typehuman && rehash && th --version`);
+    } else {
+      console.log(`✓ Updated TypeHuman to v${targetVersion}. Run \`rehash && th --version\` (zsh) to verify.`);
+    }
     process.exit(0);
   } catch (err) {
     console.error(`Update check failed: ${err instanceof Error ? err.message : String(err)}`);
