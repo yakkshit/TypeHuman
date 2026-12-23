@@ -7,3 +7,39 @@ print("Exact 0.1 + 0.2 =", price.toString(), "equals 0.3?", price.eq("0.3"))
 // 2. Polyglot Python call
 pyResult = py.run("return sum(x * x for x in data['nums'])", { nums: [1, 2, 3, 4] })
 print("Python sum of squares:", pyResult)
+
+// 3. JSON helper
+jsonResult = json.parse('{"name": "John", "age": 30, "city": "New York"}')
+print("Parsed JSON:", jsonResult)
+print("Name:", jsonResult.name)
+
+// 4. Rest API call
+restResult = rest.get("https://jsonplaceholder.typicode.com/posts/1")
+print("REST API result:", restResult)
+
+// 5. Matrix library
+matA = matrix([[1, 2], [3, 4]])
+matB = matrix([[5, 6], [7, 8]])
+print("Matrix multiplication:", matA.mul(matB))
+
+// 6. Queue
+q = Queue()
+q.enqueue(1)
+q.enqueue(2)
+q.enqueue(3)
+print("Queue dequeue:", q.dequeue())
+
+// 7. List
+l = List()
+l.append(1)
+l.append(2)
+l.append(3)
+print("List at index 1:", l.get(1))
+
+// 8. Sparse array
+sparseArray = [0, 0, 0, 0, 10, 0, 0]
+print("Sparse array at index 4:", sparseArray[4])
+
+// 9. Go call
+goResult = go.run("fmt.Println(\"hello\")")
+print("Go result:", goResult)

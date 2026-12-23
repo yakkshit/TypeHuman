@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import http from "node:http";
 import { CapabilityManifest } from "./preprocessor.js";
 import { CapabilityError } from "./sandbox.js";
@@ -141,6 +142,29 @@ export function createWebAndMcpRuntime(capabilities: CapabilityManifest) {
   };
 
   return { api, mcp };
+}
+
+export function createRestClient(capabilities: CapabilityManifest) {
+  return {
+    get(url: string): unknown {
+      if (!capabilities.net) {
+        throw new CapabilityError(
+          "net",
+          "Network access is disabled. Add `allow { net: true }` to call `rest.get()`."
+        );
+      }
+      const out = execFileSync(
+        process.execPath,
+        [
+          "-e",
+          "fetch(process.argv[1]).then(async r => { const t = await r.text(); try { console.log(JSON.stringify(JSON.parse(t))); } catch { console.log(JSON.stringify(t)); } }).catch(e => { console.error(e.message); process.exit(1); });",
+          url
+        ],
+        { encoding: "utf8", timeout: 10000 }
+      );
+      return JSON.parse(out.trim() || "null");
+    }
+  };
 }
 
 export function createJsonRuntime() {

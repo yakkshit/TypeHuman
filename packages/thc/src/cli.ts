@@ -9,8 +9,8 @@ import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from 
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
-import { createGraph, createJsonRuntime, createList, createQueue, createTree, createWebAndMcpRuntime } from "./stdlib.js";
-import { runRepl, startIdeServer } from "./studio.js";
+import { createGraph, createJsonRuntime, createList, createQueue, createRestClient, createTree, createWebAndMcpRuntime } from "./stdlib.js";
+import { formatFriendlyRuntimeError, runRepl, startIdeServer } from "./studio.js";
 import { listAdapters } from "./adapters.js";
 import {
   createCanaryToken,
@@ -439,6 +439,7 @@ if (command === "run" || command === "debug" || command === "test") {
     dec,
     Decimal,
     os: createSandboxedOs(effectiveCaps, baseDir),
+    rest: createRestClient(effectiveCaps),
     json: createJsonRuntime(),
     Queue: createQueue,
     List: createList,
@@ -498,12 +499,12 @@ if (command === "run" || command === "debug" || command === "test") {
     }
   } catch (err) {
     const e = err instanceof Error ? err : new Error(String(err));
-    const lineMatch = e.stack?.match(/:(\d+):\d+/);
-    const loc = lineMatch ? `${target}:${lineMatch[1]}` : target;
+    const hasPrelude = compiled.jsCode.startsWith("const __th_add=");
+    const friendly = formatFriendlyRuntimeError(source, target, e, hasPrelude ? 3 : 0);
     if (jsonFlag) {
-      console.log(JSON.stringify({ ok: false, file: target, line: lineMatch ? Number(lineMatch[1]) : null, error: `${e.name}: ${e.message}` }));
+      console.log(JSON.stringify({ ok: false, file: target, error: friendly }));
     } else {
-      console.error(`[th runtime error] ${loc} — ${e.name}: ${e.message}`);
+      console.error(`[th runtime error] ${friendly}`);
       if (isDebug && e.stack) {
         console.error(e.stack);
       }

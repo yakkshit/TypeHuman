@@ -127,6 +127,7 @@ function runInBrowser(source: string): { output: string[]; error?: string } {
       .replace(/≠/g, "!==")
       .replace(/≤/g, "<=")
       .replace(/≥/g, ">=")
+      .replace(/·/g, "*")
       .replace(/∑\s*\(/g, "sum(")
       .replace(/∫\s*\(/g, "integrate(")
       .replace(/∂\s*\(/g, "deriv(")
@@ -155,6 +156,7 @@ function runInBrowser(source: string): { output: string[]; error?: string } {
       "print",
       "input",
       "dec",
+      "json",
       ...Object.keys(BROWSER_MATH),
       `"use strict";\n${js}`
     );
@@ -162,6 +164,11 @@ function runInBrowser(source: string): { output: string[]; error?: string } {
       (...args: unknown[]) => logs.push(args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ")),
       (promptText = "") => (typeof window !== "undefined" ? window.prompt(String(promptText)) ?? "" : ""),
       createMiniDecimal,
+      {
+        parse: (s: string) => JSON.parse(s),
+        stringify: (v: unknown, pretty = false) => JSON.stringify(v, null, pretty ? 2 : undefined),
+        pretty: (v: unknown) => JSON.stringify(v, null, 2)
+      },
       ...Object.values(BROWSER_MATH)
     );
     return { output: logs };
@@ -169,9 +176,25 @@ function runInBrowser(source: string): { output: string[]; error?: string } {
     const e = err instanceof Error ? err : new Error(String(err));
     const m = e.stack?.match(/<anonymous>:(\d+):\d+/) ?? e.stack?.match(/:(\d+):\d+/);
     const lineNo = m ? Math.max(1, Number(m[1]) - 2) : null;
+    const srcLine = lineNo ? source.split("\n")[lineNo - 1] : null;
+    let hint = "";
+    const refMatch = e.message.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+is not defined$/);
+    if (refMatch) {
+      const missing = refMatch[1];
+      const candidates = Array.from(
+        new Set(Array.from(source.matchAll(/\b([A-Za-z_][A-Za-z0-9_]{1,})\b/g)).map((x) => x[1]))
+      ).filter((w) => w !== missing);
+      const best = candidates.find(
+        (c) => Math.abs(c.length - missing.length) <= 2 && c.toLowerCase().slice(0, 3) === missing.toLowerCase().slice(0, 3)
+      );
+      if (best) hint = `\n  Did you mean "${best}"?`;
+    }
+    const snippet = srcLine !== undefined && srcLine !== null ? `\n  ${lineNo} | ${srcLine}` : "";
     return {
       output: logs,
-      error: lineNo ? `playground.th:${lineNo} — ${e.name}: ${e.message}` : `${e.name}: ${e.message}`
+      error: lineNo
+        ? `playground.th:${lineNo} — ${e.name}: ${e.message}${snippet}${hint}`
+        : `${e.name}: ${e.message}`
     };
   }
 }

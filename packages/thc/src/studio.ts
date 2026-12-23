@@ -20,6 +20,61 @@ export interface ExecResult {
   graphSummary?: string;
 }
 
+function editDistance(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) =>
+    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
+  );
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] =
+        a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+export function formatFriendlyRuntimeError(
+  source: string,
+  fileName: string,
+  err: unknown,
+  lineOffset = 0
+): string {
+  const e = err instanceof Error ? err : new Error(String(err));
+  const lineMatch = e.stack?.match(/:(\d+):\d+/);
+  const lineNo = lineMatch ? Math.max(1, Number(lineMatch[1]) - lineOffset) : null;
+  const lines = source.split("\n");
+  const srcLine = lineNo && lineNo <= lines.length ? lines[lineNo - 1] : null;
+
+  let hint = "";
+  const refMatch = e.message.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+is not defined$/);
+  if (refMatch) {
+    const missing = refMatch[1];
+    const candidates = Array.from(
+      new Set(
+        Array.from(source.matchAll(/\b([A-Za-z_][A-Za-z0-9_]{1,})\b/g))
+          .map((m) => m[1])
+          .filter((w) => w !== missing)
+      )
+    );
+    let best: string | null = null;
+    let bestDist = 3;
+    for (const c of candidates) {
+      const d = editDistance(missing.toLowerCase(), c.toLowerCase());
+      if (d < bestDist) {
+        bestDist = d;
+        best = c;
+      }
+    }
+    if (best) hint = `\n  Did you mean "${best}"?`;
+  }
+
+  const loc = lineNo ? `${fileName}:${lineNo}` : fileName;
+  const snippet = srcLine !== null ? `\n  ${lineNo} | ${srcLine}` : "";
+  return `${loc} — ${e.name}: ${e.message}${snippet}${hint}`;
+}
+
 export function executeThSnippet(source: string, fileName = "playground.th"): ExecResult {
   const stdout: string[] = [];
   const errors: string[] = [];
@@ -93,10 +148,8 @@ export function executeThSnippet(source: string, fileName = "playground.th"): Ex
       stdout.push(typeof out === "object" ? JSON.stringify(out) : String(out));
     }
   } catch (err) {
-    const e = err instanceof Error ? err : new Error(String(err));
-    const lineMatch = e.stack?.match(/:(\d+):\d+/);
-    const loc = lineMatch ? `${fileName}:${lineMatch[1]}` : fileName;
-    errors.push(`${loc} — ${e.name}: ${e.message}`);
+    const hasPrelude = compiled.jsCode.startsWith("const __th_add=");
+    errors.push(formatFriendlyRuntimeError(source, fileName, err, hasPrelude ? 3 : 0));
   }
 
   return {
