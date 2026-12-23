@@ -45,35 +45,20 @@ export function Navbar() {
             <Link href="/#why-th" className="whitespace-nowrap transition-colors hover:text-foreground">
               Why .th
             </Link>
-            <Link href="/#ide" className="whitespace-nowrap transition-colors hover:text-foreground">
-              IDE
-            </Link>
             <Link href="/playground" className="whitespace-nowrap transition-colors hover:text-foreground">
               Playground
-            </Link>
-            <Link href="/play" className="whitespace-nowrap transition-colors hover:text-foreground">
-              Arcade
             </Link>
             <Link href="/community" className="whitespace-nowrap transition-colors hover:text-foreground">
               Community
             </Link>
             <Link href="/llm" className="whitespace-nowrap transition-colors hover:text-foreground">
-              /llm
+              /llms.txt
             </Link>
           </nav>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <CommandSearch />
-          <a
-            href="https://www.cedzlabs.com/open-source"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-card-foreground transition-colors hover:bg-accent xl:inline-flex"
-          >
-            <Heart className="h-3.5 w-3.5" />
-            Sponsor
-          </a>
           <div className="hidden shrink-0 sm:block">
             <ShareWithAgent />
           </div>

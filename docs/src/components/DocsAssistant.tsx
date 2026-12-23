@@ -15,20 +15,20 @@ const QA_KB: Array<{ match: RegExp; answer: string; href: string }> = [
   {
     match: /matrix|matrices|matmul|vector|dot|multiply/i,
     answer:
-      "Multiply matrices and vectors naturally with `a * b` or `v1 · v2`! Example: `a = [[1,2],[3,4]]; b = [[5,6],[7,8]]; print(a * b)`. Also supports `matrix.transpose()`, `matrix.det()`, and `matrix.identity(n)`.",
-    href: "/doc#matrices"
+      "Multiply matrices and vectors naturally with `a * b` or `v1 · v2`! Example: `a = [[1,2],[3,4]]` and `b = [[5,6],[7,8]]`, then `print(a * b)`. Also supports `matrix.transpose()`, `matrix.det()`, and `matrix.identity(n)`.",
+    href: "/doc/Matrices-and-Vectors"
   },
   {
     match: /class|oop|object|extend|inherit|constructor/i,
     answer:
       "TypeHuman supports clean OOP with `class`, `constructor`, `this`, `extends`, `new`, and `fn` methods. Example: `class Dog extends Animal { fn speak() -> str { return this.name } }`.",
-    href: "/doc#functions"
+    href: "/doc/Functions-and-Types"
   },
   {
     match: /tree|graph|queue|list|data structure/i,
     answer:
       "Built-in structures include `Tree(root)` (`.addChild()`, `.bfs()`, `.dfs()`), `Graph(directed)` (`.addEdge()`, `.bfs()`, `.shortestPath()`), `Queue()`, and `List()`.",
-    href: "/doc#frameworks"
+    href: "/doc/Lists-Queues-REST-and-MCP"
   },
   {
     match: /r\.run|python|rust|go|php|polyglot/i,
@@ -37,22 +37,22 @@ const QA_KB: Array<{ match: RegExp; answer: string; href: string }> = [
     href: "/examples"
   },
   {
-    match: /update|upgrade|security|version/i,
+    match: /update|upgrade|security|version|check|debug|graph|adapter/i,
     answer:
-      "Run `th update` for the latest feature release, or `th update --security` for security/bug-fix patches only. Run `th doctor` to verify your install.",
-    href: "/doc#updates"
+      "Run `th update` for the latest feature release, `th security-fix` for security patches, `th check` to validate ASTs, or `th doctor` to verify your runtimes.",
+    href: "/doc/Updates-and-CLI"
   },
   {
     match: /next|tsx|react|component|framework/i,
     answer:
       "Run `th build widget.th --target=tsx` to emit a Next.js Client Component (`.th.tsx`), or `--target=ts` for TypeScript modules.",
-    href: "/doc#nextjs"
+    href: "/doc/Nextjs-and-React"
   },
   {
     match: /input|stdin|terminal|json/i,
     answer:
       "Use `name = input(\"Prompt: \")` to read from Terminal, and `json.parse()` / `json.pretty()` for JSON.",
-    href: "/doc#json-input"
+    href: "/doc/JSON-and-Terminal-Input"
   }
 ];
 
@@ -85,7 +85,7 @@ export function DocsAssistant() {
         ? {
             role: "assistant",
             text: `Check "${docHit.label}" in the docs, or try it live in the Playground.`,
-            href: `/doc#${docHit.id}`
+            href: `/doc/${docHit.slug}`
           }
         : {
             role: "assistant",

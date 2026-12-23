@@ -111,14 +111,14 @@ export default function HomePage() {
               v0.6.6 · Open Source (MIT)
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
-              Say no to 5 languages.
+              Say no to 9 languages.
               <br />
               Write once in <span className="font-mono">.th</span>.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              One human-friendly language that runs Python ML, Rust speed, Go,
-              and PHP under the hood—with exact math, zero dependency conflicts,
-              and cryptographic human provenance.
+              One human-friendly language that orchestrates Python ML, Rust, Go,
+              C, C++20, PHP, R, C#, and TypeScript under the hood—with exact math,
+              isolated dependencies, and cryptographic human provenance.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
@@ -153,31 +153,33 @@ export default function HomePage() {
                 The Story · Human First, AI Second
               </p>
               <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Built out of the fear of losing control of the learning curve.
+                Stop an AI agent from silently running <span className="font-mono">pip install</span> in production.
               </h2>
               <div className="space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
                 <p>
-                  In the AI era, the job market pushes developers to juggle five
-                  or six languages at once—TypeScript, Python, Rust, Go, PHP,
-                  Java. Keeping track of every quirk (`var` vs `let`, `===`,
-                  lifetimes, dependency conflicts) makes it easy to lose focus on
-                  what actually matters: <strong className="text-foreground">software fundamentals and clear human communication</strong>.
+                  Picture a routine AI-generated pull request: buried on line 48 is
+                  an unreviewed subprocess call that pulls a package or touches
+                  the network. In most languages, scripts inherit full OS access
+                  by default.
                 </p>
                 <p>
-                  Instead of chasing every new syntax, we built{" "}
-                  <strong className="text-foreground">TypeHuman (.th)</strong>{" "}
-                  so you can master <strong className="text-foreground">one simple language</strong>{" "}
-                  and still harness Python ML, Rust speed, Go, and PHP underneath.
+                  In <strong className="text-foreground">TypeHuman (.th)</strong>,
+                  every file starts locked down behind{" "}
+                  <code>allow &#123; fs: false, net: false, exec: false &#125;</code>.
+                  You write <strong className="text-foreground">one clean syntax</strong>{" "}
+                  while orchestrating 9 runtimes underneath—and teams can verify
+                  whether an AST was signed by a human (<code>th sign</code>) or
+                  remains an unverified AI draft.
                 </p>
-                <p>
-                  Just as importantly: <strong className="text-foreground">AI must stay a tool, never the owner.</strong>{" "}
-                  When powerful AI falls into careless or greedy hands, unverified
-                  code can silently leak data or break systems. TypeHuman puts{" "}
-                  <strong className="text-foreground">humans first</strong>—locking
-                  every file behind explicit <code>allow &#123; ... &#125;</code>{" "}
-                  permissions and cryptographic <code>th sign</code> human
-                  signatures.
-                </p>
+                <div className="rounded-xl border border-border bg-card p-4 text-xs leading-relaxed text-muted-foreground">
+                  <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                    Built &amp; Dogfooded at CedzLabs
+                  </div>
+                  Used internally at <strong className="text-foreground">CedzLabs</strong>{" "}
+                  for polyglot prototyping across <strong className="text-foreground">VEGA robotics</strong>{" "}
+                  pipelines and <strong className="text-foreground">CareerAgent</strong>{" "}
+                  workflows where Python ML, Rust speed, and deterministic math meet.
+                </div>
               </div>
             </div>
 
@@ -232,10 +234,11 @@ export default function HomePage() {
             Why choose .th over TypeScript, Python, or Rust?
           </h2>
           <p className="text-muted-foreground">
-            TypeScript carries 25 years of JavaScript quirks. Python is slow and
-            unsafe for OS automation. Rust has a steep learning curve.{" "}
-            <strong className="text-foreground">.th</strong> keeps the best
-            parts and removes the traps.
+            TypeScript carries legacy JavaScript coercion quirks. Python is
+            ergonomic for ML but hits GIL and environment-drift tradeoffs in
+            systems automation. Rust offers unmatched safety at the cost of a
+            steep learning curve. <strong className="text-foreground">.th</strong>{" "}
+            gives you one clean orchestration layer over all of them.
           </p>
         </div>
 
@@ -247,7 +250,35 @@ export default function HomePage() {
           <WhyThSimulator />
         </MotionReveal>
 
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        {/* Mobile stacked cards */}
+        <div className="grid gap-3 md:hidden">
+          {COMPARISON_ROWS.map((row) => (
+            <div key={row.feature} className="rounded-xl border border-border bg-card p-4 space-y-2 text-xs">
+              <div className="font-semibold text-foreground">{row.feature}</div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="block font-mono text-[10px] text-muted-foreground">.th</span>
+                  <span className="font-mono font-medium text-foreground">{row.th}</span>
+                </div>
+                <div>
+                  <span className="block font-mono text-[10px] text-muted-foreground">TypeScript</span>
+                  <span className="text-muted-foreground">{row.ts}</span>
+                </div>
+                <div>
+                  <span className="block font-mono text-[10px] text-muted-foreground">Python</span>
+                  <span className="text-muted-foreground">{row.py}</span>
+                </div>
+                <div>
+                  <span className="block font-mono text-[10px] text-muted-foreground">Rust</span>
+                  <span className="text-muted-foreground">{row.rust}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop comparison table */}
+        <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
           <ScrollArea maxHeight="max-h-[480px]">
             <table className="w-full min-w-170 border-collapse text-left text-xs sm:text-sm">
               <thead>
@@ -429,7 +460,7 @@ npm install -g typehuman
                   Windows
                 </div>
                 <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  .exe soon · Works Today
+                  Works Today (npm / WSL2) · .exe planned
                 </span>
               </div>
               <ScrollArea maxHeight="max-h-40">

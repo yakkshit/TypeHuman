@@ -57,10 +57,24 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark scroll-smooth">
+      <head>
+        <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if(typeof window!=="undefined"&&window.location.protocol==="http:"&&window.location.hostname!=="localhost"&&window.location.hostname!=="127.0.0.1"){window.location.replace("https:"+window.location.href.substring(5));}`
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground"
+        >
+          Skip to content
+        </a>
         <AnnouncementBar />
         <Navbar />
-        {children}
+        <div id="main-content">{children}</div>
         <footer className="border-t border-border py-12 text-xs text-muted-foreground">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 grid gap-8 sm:grid-cols-3">
             <div className="space-y-2">

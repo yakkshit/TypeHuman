@@ -13,17 +13,21 @@ interface SearchItem {
   keywords: string;
 }
 
-const SEARCH_ITEMS: SearchItem[] = [
-  ...DOC_GROUPS.flatMap((grp) =>
-    grp.items.map((item) => ({
-      title: item.label,
-      category: grp.group,
-      href: `/doc#${item.id}`,
-      keywords: item.keywords
-    }))
-  ),
-  ...EXTRA_SEARCH_ROUTES
-];
+const SEARCH_ITEMS: SearchItem[] = Array.from(
+  new Map(
+    [
+      ...DOC_GROUPS.flatMap((grp) =>
+        grp.items.map((item) => ({
+          title: item.label,
+          category: grp.group,
+          href: `/doc/${item.slug}`,
+          keywords: item.keywords
+        }))
+      ),
+      ...EXTRA_SEARCH_ROUTES
+    ].map((item) => [item.href, item])
+  ).values()
+);
 
 export function CommandSearch() {
   const [open, setOpen] = useState(false);
