@@ -104,7 +104,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-b border-border">
         <div className="pointer-events-none absolute inset-0 bg-grid-subtle opacity-40 mask-[radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
         <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-24">
-          <div className="lg:col-span-6 space-y-6">
+          <div className="min-w-0 lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               v0.6.6 · Open Source (MIT)
@@ -137,7 +137,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <HeroTerminal />
           </div>
         </div>

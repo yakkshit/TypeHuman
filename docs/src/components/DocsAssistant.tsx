@@ -100,7 +100,7 @@ export function DocsAssistant() {
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open ? (
-        <div className="flex h-96 w-80 sm:w-96 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
+        <div className="flex h-96 w-[calc(100vw-2.5rem)] max-w-96 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
           <div className="flex items-center justify-between border-b border-border bg-muted/50 px-3.5 py-2.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-card-foreground">
               <Sparkles className="h-3.5 w-3.5" />
