@@ -322,7 +322,7 @@ async function playMascotAnimation(frames: string[], finalLine: string): Promise
   process.stdout.write(`\r${finalLine}\n`);
 }
 
-if (command === "update" || command === "upgrade") {
+if (command === "update" || command === "--update" || command === "upgrade") {
   const CURRENT_VERSION = "0.6.6";
   const securityOnly =
     args.includes("--security") || target === "security" || args.includes("--patch");
@@ -383,7 +383,7 @@ if (command === "update" || command === "upgrade") {
 
     console.log(`Updating via npm install -g ${pkgSpec}...`);
     execFileSync("npm", ["install", "-g", pkgSpec], { stdio: "inherit" });
-    console.log(`✓ Updated TypeHuman to v${targetVersion}. Run \`th --version\` to verify.`);
+    console.log(`✓ Updated TypeHuman to v${targetVersion}. Run \`rehash && th --version\` (zsh) to verify.`);
     process.exit(0);
   } catch (err) {
     console.error(`Update check failed: ${err instanceof Error ? err.message : String(err)}`);
