@@ -228,6 +228,64 @@ export default function BenchmarksPage() {
         </div>
       </section>
 
+      {/* Project-by-Project Feature, Restriction & Time/Space Complexity Comparison */}
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold text-foreground">
+          Project Comparisons: Features, Restrictions &amp; Time / Space Complexity
+        </h2>
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          How real TypeHuman projects compare against single-language stacks across built-in capabilities, safety restrictions, and Big-O Time &amp; Space complexity.
+        </p>
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-border bg-muted/50 text-muted-foreground">
+                <th className="px-4 py-3 font-medium">Project</th>
+                <th className="px-4 py-3 font-medium">.th Features &amp; Bridges</th>
+                <th className="px-4 py-3 font-medium">Safety Restrictions</th>
+                <th className="px-4 py-3 font-mono font-medium">Time Complexity</th>
+                <th className="px-4 py-3 font-mono font-medium">Space Complexity</th>
+                <th className="px-4 py-3 font-medium">vs Pure Python / JS / C++</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              <tr>
+                <td className="px-4 py-3 font-mono font-semibold text-primary">TinyMuskBot (7-Lang GPT)</td>
+                <td className="px-4 py-3 text-foreground"><code>rest.get</code> + C tokenizer + Rust softmax + <code>matrix.mul</code></td>
+                <td className="px-4 py-3 text-emerald-400"><code>allow &#123; exec, net, fs &#125;</code> + no <code>any</code></td>
+                <td className="px-4 py-3 font-mono text-foreground">O(n · d²) attention</td>
+                <td className="px-4 py-3 font-mono text-foreground">O(n · d)</td>
+                <td className="px-4 py-3 text-muted-foreground">Python needs Cython/ctypes; JS lacks native C/Rust speed</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono font-semibold text-primary">Tiny LLM Chat</td>
+                <td className="px-4 py-3 text-foreground"><code>py.require(["transformers","torch"])</code> + <code>input()</code></td>
+                <td className="px-4 py-3 text-emerald-400">Isolated <code>.typehuman/venv</code> + <code>th.lock.json</code></td>
+                <td className="px-4 py-3 font-mono text-foreground">O(T · d²) per reply</td>
+                <td className="px-4 py-3 font-mono text-foreground">O(M) model weights</td>
+                <td className="px-4 py-3 text-muted-foreground">Eliminates global pip conflicts &amp; venv drift</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono font-semibold text-primary">Data Science &amp; ML Weights</td>
+                <td className="px-4 py-3 text-foreground"><code>inspectWeights()</code> + <code>∑()</code> + <code>r.run()</code> + <code>py.run()</code></td>
+                <td className="px-4 py-3 text-emerald-400"><code>dec()</code> exact math + <code>requires()</code> guards</td>
+                <td className="px-4 py-3 font-mono text-foreground">O(n) scan / O(n³) matmul</td>
+                <td className="px-4 py-3 font-mono text-foreground">O(n) / O(n²)</td>
+                <td className="px-4 py-3 text-muted-foreground">Python/R alone lack AST-verified weight pruning &amp; sandboxing</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono font-semibold text-primary">Full-Stack Web + MCP</td>
+                <td className="px-4 py-3 text-foreground"><code>api.route()</code> + <code>mcp.tool()</code> + <code>Queue</code></td>
+                <td className="px-4 py-3 text-emerald-400"><code>allow &#123; fs: "./", net: true &#125;</code> + <code>needs()</code></td>
+                <td className="px-4 py-3 font-mono text-foreground">O(1) route / enqueue</td>
+                <td className="px-4 py-3 font-mono text-foreground">O(1) per request</td>
+                <td className="px-4 py-3 text-muted-foreground">Express/FastAPI have full OS access &amp; no built-in MCP/contracts</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {/* Why TypeHuman Wins in the AI Era */}
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold text-foreground">
