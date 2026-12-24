@@ -866,6 +866,21 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
         () => execFileSync(process.execPath, [cliEntry, "add", pkgB], { cwd: tmpDir, encoding: "utf8", stdio: "pipe" }),
         /DuplicatePackageError/
       );
+
+      const pkgCalcPlus = path.join(tmpDir, "pkg-calc-plus");
+      fs.mkdirSync(pkgCalcPlus, { recursive: true });
+      fs.writeFileSync(
+        path.join(pkgCalcPlus, "th.json"),
+        JSON.stringify({ name: "@cedz/calc-plus", version: "1.0.0", main: "index.th", license: "MIT" })
+      );
+      fs.writeFileSync(
+        path.join(pkgCalcPlus, "index.th"),
+        `${code}\nfn extra(n: int) -> int { return n + 1 }\n`
+      );
+      assert.throws(
+        () => execFileSync(process.execPath, [cliEntry, "add", pkgCalcPlus], { cwd: tmpDir, encoding: "utf8", stdio: "pipe" }),
+        /DuplicateFunctionError/
+      );
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

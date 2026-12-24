@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -184,6 +185,7 @@ if (command === "add") {
         version?: string;
         main?: string;
         entry?: string;
+        license?: string;
       })
     : {};
   const pkgName = meta.name ?? path.basename(srcDir);
@@ -195,17 +197,47 @@ if (command === "add") {
     process.exit(1);
   }
 
+  function extractFunctionHashes(src: string): Record<string, string> {
+    const hashes: Record<string, string> = {};
+    const fnRegex = /\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)[^{]*\{/g;
+    let m: RegExpExecArray | null;
+    while ((m = fnRegex.exec(src)) !== null) {
+      const fnName = m[1];
+      let depth = 1;
+      let idx = fnRegex.lastIndex;
+      while (idx < src.length && depth > 0) {
+        if (src[idx] === "{") depth++;
+        else if (src[idx] === "}") depth--;
+        idx++;
+      }
+      const body = src.slice(m.index, idx).replace(/\s+/g, " ").trim();
+      hashes[fnName] = crypto.createHash("sha256").update(body).digest("hex").slice(0, 16);
+    }
+    return hashes;
+  }
+
   const entryCode = fs.readFileSync(entrySrc, "utf8");
   const graph = buildKnowledgeGraph(entryRel, entryCode);
+  const fnHashes = extractFunctionHashes(entryCode);
   const lockPath = path.join(cwd, ".typehuman", "th.lock.json");
   const lockData: {
     python?: Record<string, string>;
-    packages?: Record<string, { version: string; entry: string; astHash: string; capabilities: unknown }>;
+    packages?: Record<
+      string,
+      {
+        version: string;
+        entry: string;
+        astHash: string;
+        fnHashes?: Record<string, string>;
+        license?: string;
+        capabilities: unknown;
+      }
+    >;
   } = fs.existsSync(lockPath) ? JSON.parse(fs.readFileSync(lockPath, "utf8")) : {};
   lockData.packages = lockData.packages ?? {};
 
-  // Play-Store-style uniqueness & duplicate guards
-  if (!/^(@[a-z0-9-_]+\/)?[a-z0-9-_]+$/i.test(pkgName)) {
+  // Play-Store-style uniqueness, path-traversal, and duplicate-function guards
+  if (pkgName.includes("..") || !/^(@[a-z0-9-_]+\/)?[a-z0-9-_]+$/i.test(pkgName)) {
     console.error(`InvalidPackageId: "${pkgName}". Use lowercase letters, numbers, '-', '_' (or @scope/name).`);
     process.exit(1);
   }
@@ -228,6 +260,26 @@ if (command === "add") {
       );
       process.exit(1);
     }
+    if (otherName !== pkgName && otherInfo.fnHashes && !forceFlag) {
+      for (const [fnName, fnHash] of Object.entries(fnHashes)) {
+        const dup = Object.entries(otherInfo.fnHashes).find(([, h]) => h === fnHash);
+        if (dup) {
+          console.error(
+            `DuplicateFunctionError: \`${fnName}()\` in "${pkgName}" duplicates \`${dup[0]}()\` already provided by "${otherName}". Reuse "${otherName}" with \`use\` instead of duplicating functions.`
+          );
+          process.exit(1);
+        }
+      }
+    }
+  }
+
+  const pkgJsonPath = path.join(srcDir, "package.json");
+  const pkgJsonLicense = fs.existsSync(pkgJsonPath)
+    ? (JSON.parse(fs.readFileSync(pkgJsonPath, "utf8")) as { license?: string }).license
+    : undefined;
+  const license = meta.license ?? pkgJsonLicense;
+  if (!license) {
+    console.warn(`Warning: "${pkgName}" has no open-source "license" field in th.json/package.json (e.g. MIT, Apache-2.0).`);
   }
 
   const destDir = path.join(cwd, ".typehuman", "pkgs", pkgName);
@@ -238,6 +290,8 @@ if (command === "add") {
     version: pkgVersion,
     entry: entryRel,
     astHash: graph.astHash,
+    fnHashes,
+    license: license ?? "UNSPECIFIED",
     capabilities: graph.capabilities
   };
   fs.writeFileSync(lockPath, JSON.stringify(lockData, null, 2) + "\n");
@@ -259,6 +313,10 @@ if (command === "pkgs") {
     packages?: Record<string, { version: string; astHash: string; capabilities: unknown }>;
   };
   const pkgs = lockData.packages ?? {};
+  if (jsonFlag) {
+    console.log(JSON.stringify(pkgs, null, 2));
+    process.exit(0);
+  }
   const entries = Object.entries(pkgs);
   if (entries.length === 0) {
     console.log("No .typehuman/pkgs/ packages installed.");
