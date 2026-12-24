@@ -554,6 +554,28 @@ balance = watch(10, (v) => {
 balance.set(3)
 \`\`\`
 `,
+  "Time-and-Space-Complexity": `TypeHuman tracks **Time & Space Complexity** automatically for both **Humans** and **LLMs**.
+
+## 1. Static Complexity (\`th graph\`) & Live Heap Trace (\`th debug\`)
+
+\`\`\`bash
+th graph app.th   # Static O(1) / O(n) / O(n²) per function
+th debug app.th   # Live millisecond timings + heap space delta (KB)
+\`\`\`
+
+## 2. Built-In Complexity Cheat Sheet (Human & LLM Guide)
+
+| Feature | Time | Space | When to Use |
+| --- | --- | --- | --- |
+| \`x = 10\`, \`dec()\` | \`O(1)\` | \`O(1)\` | Exact variables & billing math |
+| \`∑(arr)\`, \`sum(arr)\` | \`O(n)\` | \`O(1)\` | Linear sums (avoid nested loops) |
+| \`Queue.enqueue/dequeue\` | \`O(1)\` | \`O(n)\` | Task & message pipelines |
+| \`BTree(order)\` | \`O(log n)\` | \`O(n)\` | Sorted range lookups & indexing |
+| \`Graph.bfs()\` | \`O(V + E)\` | \`O(V)\` | Shortest paths & dependency graphs |
+| \`matrix.mul(A, B)\` | \`O(n³)\` | \`O(n²)\` | Small/medium matrices (offload huge to \`rust.run\`) |
+| \`memo(fn)\` | \`O(1)\` hit | \`O(k)\` | Cache repeated pure function calls |
+| \`parallel([...])\` | \`O(max)\` | \`O(p)\` | Independent I/O or pure tasks (\`TH022\` race-checked) |
+`,
   "Plain-English-Sugar": `Readable control-flow sugar: \`repeat N times\`, \`1..10\` inclusive ranges, \`unless\`, \`when()\`, \`|>\`, and \`or stop()\`.
 
 \`\`\`th

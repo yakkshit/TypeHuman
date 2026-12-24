@@ -60,6 +60,20 @@ export default async function DocSlugPage({
               {doc.item.label}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">{doc.item.summary}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+              <Link
+                href="/doc/Time-and-Space-Complexity"
+                className="rounded-full border border-border bg-card px-2.5 py-0.5 hover:border-primary/50 hover:text-foreground"
+              >
+                ⏱️ Time &amp; Space: run <code>th debug</code> / <code>th graph</code>
+              </Link>
+              <Link
+                href="/doc/Glossary"
+                className="rounded-full border border-border bg-card px-2.5 py-0.5 hover:border-primary/50 hover:text-foreground"
+              >
+                📖 Glossary
+              </Link>
+            </div>
           </div>
 
           {doc.item.slug === "Installation" && (

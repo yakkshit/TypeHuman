@@ -63,3 +63,9 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
 - `th doctor` — Verify local runtimes (`bun`, `python3`, `rustc`, `go`, `cc`, `c++`, `php`, `Rscript`)
 - `th update` / `th security-fix` — Update CLI/runtime or apply security patches
 - `th keygen` / `th sign` / `th verify` — Passphrase-encrypted Ed25519 human provenance
+
+## Time & Space Complexity Rules (For LLMs & Humans)
+- Prefer `O(n)` `∑(arr)` / `sum(arr)` over nested `O(n²)` loops (Squirrel alert triggers on nested loops).
+- Use `memo(fn)` for repeated pure computations (`O(1)` cache hit) and `BTree(order)` for `O(log n)` sorted lookups.
+- Use `Queue` for `O(1)` FIFO enqueue/dequeue, `Graph.bfs()` for `O(V + E)` traversal, and `rust.run()` / `zig.run()` for heavy compute loops.
+- Always verify runtime & heap space delta with `th debug <file.th>` and static Big-O per function with `th graph <file.th>`.

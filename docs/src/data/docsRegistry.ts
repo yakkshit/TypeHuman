@@ -197,6 +197,13 @@ export const DOC_GROUPS: DocNavGroup[] = [
         label: "Reactivity & Diagnostics",
         keywords: "watch memo time trace stop performance",
         summary: "Reactive watch() thresholds, memo() caching, time(), trace(), and stop()."
+      },
+      {
+        id: "time-space",
+        slug: "Time-and-Space-Complexity",
+        label: "Time & Space Complexity",
+        keywords: "time space complexity big o heap memory th debug th graph squirrel",
+        summary: "Static O(1)/O(n)/O(n²) analysis in th graph and live heap delta in th debug."
       }
     ]
   },
