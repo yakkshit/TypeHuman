@@ -394,19 +394,27 @@ export default function ExamplesPage() {
             </div>
 
             <div className="relative flex-1 bg-background">
-              <button
-                type="button"
-                onClick={() => copyCode(rec.id, rec.code)}
-                className="absolute right-3 top-3 inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-1 text-[11px] font-mono text-muted-foreground hover:text-foreground"
-              >
-                {copiedId === rec.id ? (
-                  <Check className="h-3 w-3" />
-                ) : (
-                  <Copy className="h-3 w-3" />
-                )}
-                {copiedId === rec.id ? "Copied" : "Copy"}
-              </button>
-              <pre className="shadcn-scroll h-full overflow-x-auto p-4 pr-20 font-mono text-xs text-foreground">
+              <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                <Link
+                  href={`/ide?name=${encodeURIComponent(`${rec.id}.th`)}&code=${encodeURIComponent(rec.code)}`}
+                  className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-1 text-[11px] font-mono text-primary hover:bg-accent"
+                >
+                  Open in IDE
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => copyCode(rec.id, rec.code)}
+                  className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-1 text-[11px] font-mono text-muted-foreground hover:text-foreground"
+                >
+                  {copiedId === rec.id ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  {copiedId === rec.id ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <pre className="shadcn-scroll h-full overflow-x-auto p-4 pr-36 font-mono text-xs text-foreground">
                 <code>{rec.code}</code>
               </pre>
             </div>
@@ -425,10 +433,10 @@ export default function ExamplesPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/playground"
+            href="/ide"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
-            Open Playground
+            Open In-Browser IDE
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link

@@ -42,11 +42,11 @@ export function Navbar() {
             <Link href="/examples" className="whitespace-nowrap transition-colors hover:text-foreground">
               Examples
             </Link>
+            <Link href="/ide" className="whitespace-nowrap transition-colors hover:text-foreground">
+              IDE
+            </Link>
             <Link href="/#why-th" className="whitespace-nowrap transition-colors hover:text-foreground">
               Why .th
-            </Link>
-            <Link href="/playground" className="whitespace-nowrap transition-colors hover:text-foreground">
-              Playground
             </Link>
             <Link href="/community" className="whitespace-nowrap transition-colors hover:text-foreground">
               Community
@@ -63,11 +63,11 @@ export function Navbar() {
             <ShareWithAgent />
           </div>
           <Link
-            href="/playground"
+            href="/ide"
             className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-accent sm:inline-flex"
           >
             <Terminal className="h-3.5 w-3.5" />
-            Try .th
+            Open IDE
           </Link>
           <a
             href="https://github.com/yakkshit/TypeHuman"

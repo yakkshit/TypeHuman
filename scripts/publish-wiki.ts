@@ -1,0 +1,508 @@
+#!/usr/bin/env bun
+/**
+ * Publishes all 20 TypeHuman (.th) documentation pages + Home.md + _Sidebar.md
+ * to the GitHub Wiki repository (https://github.com/yakkshit/TypeHuman.wiki.git).
+ *
+ * Usage:
+ *   bun run scripts/publish-wiki.ts
+ *
+ * Note: GitHub creates TypeHuman.wiki.git only after you save the first page
+ * in the GitHub Web UI (https://github.com/yakkshit/TypeHuman/wiki/_new).
+ */
+
+import { execSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const WIKI_REMOTE = "https://github.com/yakkshit/TypeHuman.wiki.git";
+
+const PAGES: Record<string, string> = {
+  Home: `# TypeHuman (.th) Wiki
+
+Welcome to the official **TypeHuman (.th)** documentation wiki — the single source of truth rendered on [typehuman.cedzlabs.com/doc](https://typehuman.cedzlabs.com/doc).
+
+## Start Tracks
+- **JS / TypeScript Dev:** [[Installation]] → [[Variables-and-Architecture]] → [[Functions-and-Types]] → [[Nextjs-and-React]] → [[Polyglot-and-Use]]
+- **Python / ML Engineer:** [[Installation]] → [[Exact-Decimal-vs-Float]] → [[Matrices-and-Vectors]] → [[Polyglot-and-Use]] → [[Contracts-and-Needs]]
+- **AI Agent Builder:** [[Installation]] → [[OS-Sandbox-Allow]] → [[Human-Signing]] → [[Lists-Queues-REST-and-MCP]] → [[Contracts-and-Needs]]
+`,
+  _Sidebar: `### Get Started
+- [[Installation]]
+- [[First-Program]]
+- [[Updates-and-CLI]]
+- [[Arcade-Formatter-and-Editor]]
+
+### Language & Control Flow
+- [[Variables-and-Architecture]]
+- [[Functions-and-Types]]
+- [[Control-Flow]]
+- [[Strict-Equality-and-None]]
+
+### Math, Matrices & Data
+- [[Exact-Decimal-vs-Float]]
+- [[Matrices-and-Vectors]]
+- [[Math-and-Vector-Symbols]]
+- [[JSON-and-Terminal-Input]]
+
+### Frameworks & Polyglot
+- [[Nextjs-and-React]]
+- [[Lists-Queues-REST-and-MCP]]
+- [[Polyglot-and-Use]]
+- [[Universal-Call-Import-and-Adapters]]
+
+### Security & Provenance
+- [[OS-Sandbox-Allow]]
+- [[Contracts-and-Needs]]
+- [[Human-Signing]]
+- [[Honeypot-Trap]]
+`,
+  Installation: `Install TypeHuman (\`.th\`) on macOS, Linux, or Windows.
+
+## Option 1: npm / npx (Fastest)
+
+\`\`\`bash
+# Run immediately without global install
+npx typehuman examples/hello.th
+
+# Or install globally
+npm install -g typehuman
+th doctor
+\`\`\`
+
+## Option 2: Bun or Python pip
+
+\`\`\`bash
+bun add -g typehuman
+# or
+pip install typehuman
+\`\`\`
+
+## Option 3: macOS .dmg & Linux Binary
+
+Download the latest installers from [GitHub Releases](https://github.com/yakkshit/TypeHuman/releases/latest):
+- \`TypeHuman-macos-arm64.dmg\` (CLI)
+- \`TypeHuman-VSCode-macos.dmg\` (VS Code & Cursor extension)
+- \`th-linux-x64\` (static Linux binary)
+
+Verify your installation:
+
+\`\`\`bash
+th --version
+th doctor
+\`\`\`
+`,
+  "First-Program": `Initialize a new \`.th\` project and run your first sandboxed program.
+
+## 1. Initialize
+
+\`\`\`bash
+th init my-app
+cd my-app
+\`\`\`
+
+## 2. Write \`main.th\`
+
+\`\`\`th
+allow { fs: false, net: false }
+
+name = "TypeHuman"
+print("Hello,", name)
+\`\`\`
+
+## 3. Run & Inspect
+
+\`\`\`bash
+th main.th
+th check main.th
+th explain main.th
+\`\`\`
+`,
+  "Updates-and-CLI": `Complete CLI reference synced 1:1 with \`/llms.txt\`.
+
+## Core Commands
+
+| Command | Purpose |
+| --- | --- |
+| \`th <file.th>\` | Run a \`.th\` file inside its \`allow { ... }\` sandbox |
+| \`th check <file.th>\` | Validate syntax, capabilities, and AST hash |
+| \`th debug <file.th>\` | Run with Time & Space (heap delta) trace |
+| \`th graph <file.th>\` | Emit deterministic Knowledge Graph JSON |
+| \`th adapters\` | List installed polyglot language plugins |
+| \`th edit <file.th>\` | Open terminal editor with \`th check\` on save |
+| \`th fmt [--check] <file.th>\` | Format \`.th\` source consistently |
+| \`th play [file.th]\` | Launch AST-aware Arcade |
+| \`th doctor\` | Verify local runtimes (\`bun\`, \`python3\`, \`rustc\`, \`go\`, \`cc\`, \`zig\`, etc.) |
+| \`th update\` | Update CLI/runtime to the latest feature release |
+| \`th security-fix\` | Apply security & bug-fix patches only |
+| \`th keygen\` / \`sign\` / \`verify\` | Ed25519 human provenance signatures |
+`,
+  "Arcade-Formatter-and-Editor": `TypeHuman ships with built-in developer tools out of the box.
+
+## Terminal Editor (\`th edit\`)
+
+\`\`\`bash
+th edit app.th
+\`\`\`
+
+Creates a sandboxed template if the file doesn't exist and runs \`th check\` automatically on save.
+
+## Formatter (\`th fmt\`)
+
+\`\`\`bash
+th fmt app.th
+th fmt --check app.th
+\`\`\`
+
+## Developer Arcade (\`th play\`)
+
+\`\`\`bash
+th play app.th
+\`\`\`
+
+Turns your file's AST into Snake, Tetris, Snakes & Ladders, and Polyglot Race — or play in your browser at \`/play\`.
+`,
+  "Variables-and-Architecture": `TypeHuman eliminates \`var\`/\`let\`/\`const\` confusion.
+
+## Direct Assignment
+
+\`\`\`th
+allow { fs: false, net: false }
+
+x = 10
+name = "VEGA"
+\`\`\`
+
+The compiler infers immutability by default and tracks reassignments safely. \`var\` is banned (\`TH001\`).
+
+## No Semicolons Required
+
+Canonical \`.th\` code omits semicolons for clean, readable diffs.
+`,
+  "Functions-and-Types": `Write explicit, readable function signatures without \`any\`.
+
+## Functions
+
+\`\`\`th
+fn momentum(mass: float, velocity: float) -> float {
+  return mass * velocity
+}
+\`\`\`
+
+## Supported Primitive Types
+
+- \`int\` — whole integers
+- \`float\` — IEEE-754 floating point
+- \`decimal\` — exact base-10 decimal (\`dec()\`)
+- \`str\` — UTF-8 strings
+- \`bool\` — \`true\` / \`false\`
+
+\`any\` is banned (\`TH007\`) to keep builds deterministic.
+
+## Classes & OOP
+
+\`\`\`th
+class Agent {
+  constructor(name: str) {
+    this.name = name
+  }
+  fn greet() -> str {
+    return "Hello, " + this.name
+  }
+}
+\`\`\`
+`,
+  "Control-Flow": `Clean, predictable control flow with zero legacy fallthrough traps.
+
+## Conditionals & Loops
+
+\`\`\`th
+items = [10, 20, 30]
+for (item of items) {
+  print(item)
+}
+
+for (i in 1..5) {
+  print("Step:", i)
+}
+
+repeat 3 times {
+  print("ping")
+}
+\`\`\`
+
+## \`unless\`, \`when\`, and Nullish Guards
+
+\`\`\`th
+unless ready {
+  stop("Not ready")
+}
+
+label = when(code, [[200, "OK"], [404, "Not Found"]], "Unknown")
+\`\`\`
+`,
+  "Strict-Equality-and-None": `TypeHuman removes JavaScript's \`==\` vs \`===\` and \`null\` vs \`undefined\` traps.
+
+## Always-Strict \`==\`
+
+- \`==\` is always strict equality (no type coercion).
+- \`===\` is banned (\`TH004\`).
+
+## Unified \`none\`
+
+Use \`none\` for empty values. \`null\` and \`undefined\` are banned (\`TH006\`).
+
+\`\`\`th
+user = findUser(id) or stop("User missing")
+\`\`\`
+`,
+  "Exact-Decimal-vs-Float": `Avoid \`0.1 + 0.2 = 0.30000000000000004\` in financial, billing, and scientific code.
+
+## Exact Base-10 Math with \`dec()\`
+
+\`\`\`th
+price = dec("0.1").add("0.2")
+print("Total:", price.toString()) // 0.3
+print("Exact?", price.eq("0.3"))   // true
+\`\`\`
+
+Use \`float\` when you explicitly want IEEE-754 hardware speed, and \`dec()\` whenever base-10 exactness matters.
+`,
+  "Matrices-and-Vectors": `Linear algebra is built directly into TypeHuman.
+
+## Matrix Multiplication (\`a * b\`)
+
+\`\`\`th
+a = [[1, 2], [3, 4]]
+b = [[5, 6], [7, 8]]
+
+product = a * b
+print(json.pretty(product))
+\`\`\`
+
+## Matrix & Vector Helpers
+
+- \`matrix.mul(A, B)\`, \`matrix.add(A, B)\`
+- \`matrix.transpose(A)\`, \`matrix.det(A)\`, \`matrix.identity(n)\`
+- \`dot(v1, v2)\` / \`vector.dot(v1, v2)\`, \`vector.norm(v)\`
+`,
+  "Math-and-Vector-Symbols": `Write math the way it appears on paper, with full ASCII fallbacks.
+
+| Symbol | ASCII Equivalent | Meaning |
+| --- | --- | --- |
+| \`π\` | \`PI\` | Pi constant |
+| \`τ\` | \`TAU\` | 2 * Pi |
+| \`∑(arr)\` | \`sum(arr)\` | Array summation |
+| \`∫(fn, a, b)\` | \`integrate(fn, a, b)\` | Numerical integral |
+| \`∂(fn, x)\` | \`deriv(fn, x)\` | Numerical derivative |
+| \`√(x)\` | \`sqrt(x)\` | Square root |
+| \`≠\`, \`≤\`, \`≥\` | \`!=\`, \`<=\`, \`>=\` | Comparisons |
+`,
+  "JSON-and-Terminal-Input": `Parse JSON safely and prompt users interactively in the terminal.
+
+## JSON
+
+\`\`\`th
+raw = '{"name":"VEGA","ok":true}'
+data = json.parse(raw)
+print(json.pretty(data))
+\`\`\`
+
+## Terminal \`input()\`
+
+\`\`\`th
+name = input("Your name: ")
+print("Welcome,", name)
+\`\`\`
+`,
+  "Nextjs-and-React": `Compile deterministic \`.th\` logic or UI helpers directly into Next.js and React.
+
+## 1. Write \`pricing.th\`
+
+\`\`\`th
+fn calcTotal(price: decimal, qty: int) -> decimal {
+  return dec(price).mul(qty)
+}
+\`\`\`
+
+## 2. Build for TypeScript or TSX
+
+\`\`\`bash
+th build pricing.th --target=ts
+# or for React Client Components:
+th build pricing.th --target=tsx
+\`\`\`
+
+## 3. Import in \`app/page.tsx\`
+
+\`\`\`ts
+import { calcTotal } from "./pricing.th"
+\`\`\`
+`,
+  "Lists-Queues-REST-and-MCP": `Built-in data structures, HTTP routes, and Model Context Protocol (MCP) tools.
+
+## Data Structures
+
+- \`Queue([1, 2])\` — \`enqueue\`, \`dequeue\`, \`peek\`, \`size\`
+- \`List([1, 2])\` — \`push\`, \`pop\`, \`get\`, \`map\`, \`filter\`
+- \`Tree(root)\`, \`Graph(directed)\`, \`BTree(order)\` — with \`.render()\`
+
+## REST API & MCP Server
+
+\`\`\`th
+allow { net: true }
+
+mcp.tool("quote", "Calculate exact quote", (args) => {
+  return { total: dec("29.99").mul(args.qty).toString() }
+})
+
+api.route("GET", "/health", () => ({ ok: true }))
+api.serve(3000)
+\`\`\`
+`,
+  "Polyglot-and-Use": `Orchestrate **9 languages** from one \`.th\` file: Python, Rust, Go, C, C++20, PHP, R, C#/.NET, and TypeScript (plus Zig).
+
+## Python with Isolated \`.typehuman/venv\`
+
+\`\`\`th
+allow { exec: true }
+
+py.require(["numpy"])
+score = py.run("return sum(x * x for x in data['n'])", { n: [1, 2, 3, 4] })
+print("Score:", score)
+\`\`\`
+
+## Rust, Go, C, C++20, PHP, R, .NET, Zig
+
+\`\`\`th
+allow { exec: true }
+
+print(rust.call("i64::abs", -42))
+print(go.import("math").Sqrt(16))
+print(c.import("math.h").sqrt(25))
+\`\`\`
+`,
+  "Universal-Call-Import-and-Adapters": `Call external libraries directly with \`.import()\` and \`.call()\`, or register custom language adapters.
+
+## Direct Imports
+
+\`\`\`th
+allow { exec: true }
+
+pyMath = py.import("math")
+print(pyMath.factorial(5))
+\`\`\`
+
+## Inspect Installed Adapters
+
+\`\`\`bash
+th adapters
+\`\`\`
+`,
+  "OS-Sandbox-Allow": `Every \`.th\` file runs in a default-deny OS capability sandbox.
+
+## Capability Manifest
+
+\`\`\`th
+allow {
+  fs: "./data",
+  net: false,
+  exec: false
+}
+\`\`\`
+
+- \`fs\`: \`false\`, \`true\`, or a scoped path prefix like \`"./data"\`
+- \`net\`: \`false\` or \`true\` (gates \`rest.get\`, \`api.serve\`)
+- \`exec\`: \`false\` or \`true\` (gates \`py\`, \`rust\`, \`go\`, \`c\`, \`cpp\`, \`php\`, \`r\`, \`dotnet\`, \`zig\`)
+`,
+  "Contracts-and-Needs": `Enforce runtime preconditions, postconditions, and per-function capability effects.
+
+## Design-by-Contract
+
+\`\`\`th
+fn charge(amount: decimal) -> decimal {
+  requires(dec(amount).gt("0"), "Amount must be positive")
+  result = dec(amount).mul("1.08")
+  ensures(result, (v) => dec(v).gt("0"), "Total must be positive")
+  return result
+}
+\`\`\`
+
+## Per-Function \`needs()\`
+
+\`\`\`th
+fn fetchFeed() {
+  needs("net")
+  return rest.get("https://api.example.com/status")
+}
+\`\`\`
+
+If \`allow { net: false }\`, \`th check\` rejects \`needs("net")\` with \`TH020\`.
+`,
+  "Human-Signing": `Bind your Ed25519 key to a file's AST hash so teams can distinguish human-verified code from unreviewed AI drafts.
+
+## 1. Generate a Human Key
+
+\`\`\`bash
+th keygen
+\`\`\`
+
+## 2. Sign a \`.th\` File
+
+\`\`\`bash
+th sign app.th
+\`\`\`
+
+## 3. Verify & Explain
+
+\`\`\`bash
+th verify app.th
+th explain app.th
+\`\`\`
+
+Signatures are stored in \`.typehuman/sigs/\` and verified against the canonical AST hash.
+`,
+  "Honeypot-Trap": `Protect endpoints from automated scrapers using \`@typehuman/honeypot\`.
+
+## Features
+
+- Canary routes & decoy responses
+- Proof-of-work challenges for suspicious bots
+- Works alongside \`allow { net: true }\` in \`api.route()\`
+`
+};
+
+try {
+  execSync(`git ls-remote ${WIKI_REMOTE}`, { stdio: "ignore" });
+} catch {
+  console.error(
+    `[publish-wiki] ${WIKI_REMOTE} is not initialized yet.\n` +
+      `Please create and save any initial page once at:\n` +
+      `  https://github.com/yakkshit/TypeHuman/wiki/_new\n` +
+      `Then re-run: bun run scripts/publish-wiki.ts`
+  );
+  process.exit(1);
+}
+
+const dir = mkdtempSync(join(tmpdir(), "th-wiki-"));
+try {
+  execSync(`git clone ${WIKI_REMOTE} "${dir}"`, { stdio: "inherit" });
+  for (const [slug, content] of Object.entries(PAGES)) {
+    writeFileSync(join(dir, `${slug}.md`), content, "utf8");
+  }
+  execSync(`git -C "${dir}" add -A`, { stdio: "inherit" });
+  const status = execSync(`git -C "${dir}" status --porcelain`).toString().trim();
+  if (!status) {
+    console.log("[publish-wiki] Wiki is already up to date.");
+  } else {
+    execSync(`git -C "${dir}" commit -m "docs: publish 20 TypeHuman wiki pages + Home + Sidebar"`, {
+      stdio: "inherit"
+    });
+    execSync(`git -C "${dir}" push origin master || git -C "${dir}" push origin main`, {
+      stdio: "inherit"
+    });
+    console.log(`[publish-wiki] Published ${Object.keys(PAGES).length} wiki pages!`);
+  }
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

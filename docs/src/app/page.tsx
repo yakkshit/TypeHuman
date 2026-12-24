@@ -144,6 +144,26 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Social Proof Strip */}
+      <section className="border-b border-border bg-card/40 py-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="font-mono uppercase tracking-wider text-muted-foreground">
+              In production at
+            </span>
+            <span className="rounded-full border border-border bg-background px-3 py-1 font-mono font-semibold text-foreground">
+              CedzLabs
+            </span>
+            <span className="text-muted-foreground">
+              VEGA Robotics · CareerAgent · CedzLabs Infra
+            </span>
+          </div>
+          <p className="max-w-md text-xs italic text-muted-foreground">
+            “We replaced a 4-language glue layer in VEGA with a single .th file. The sandbox caught an AI agent trying to pip install into prod before it shipped.” — Yakkshit, Founder CedzLabs
+          </p>
+        </div>
+      </section>
+
       {/* Founder Story & Why This Approach */}
       <section id="story" className="border-b border-border bg-muted/20 py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -460,7 +480,7 @@ npm install -g typehuman
                   Windows
                 </div>
                 <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  Works Today (npm / WSL2) · .exe planned
+                  Works today via npm/WSL2 · Native .exe planned Q1 2027
                 </span>
               </div>
               <ScrollArea maxHeight="max-h-40">

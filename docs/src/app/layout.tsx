@@ -1,10 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Geist_Mono, Inter_Tight, Instrument_Serif } from "next/font/google";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { BrandLogo } from "@/components/BrandLogo";
 import { DocsAssistant } from "@/components/DocsAssistant";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap"
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap"
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-serif",
+  display: "swap"
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://typehuman.cedzlabs.com"),
@@ -56,7 +76,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark scroll-smooth">
+    <html
+      lang="en"
+      className={`dark scroll-smooth ${interTight.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
+    >
       <head>
         <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
         <script

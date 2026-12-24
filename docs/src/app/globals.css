@@ -19,24 +19,29 @@
 }
 
 .dark {
-  --card: oklch(0.205 0 0);
-  --ring: oklch(0.439 0 0);
-  --input: oklch(0.269 0 0);
-  --muted: oklch(0.269 0 0);
-  --accent: oklch(0.371 0 0);
-  --border: oklch(0.269 0 0);
-  --primary: oklch(0.985 0 0);
-  --secondary: oklch(0.269 0 0);
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
+  --card: #111113;
+  --ring: #00e5ff;
+  --input: #1c1c20;
+  --muted: #161619;
+  --accent: #1c1c21;
+  --border: #232329;
+  --primary: #00e5ff;
+  --secondary: #18181b;
+  --background: #0a0a0b;
+  --foreground: #e8e6e1;
+  --card-foreground: #e8e6e1;
+  --muted-foreground: #9ca3af;
+  --accent-foreground: #e8e6e1;
+  --primary-foreground: #0a0a0b;
+  --secondary-foreground: #e8e6e1;
+  --emerald: #00d68f;
+  --amber: #ffb020;
 }
 
 @theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
   --color-card: var(--card);
   --color-ring: var(--ring);
   --color-input: var(--input);
