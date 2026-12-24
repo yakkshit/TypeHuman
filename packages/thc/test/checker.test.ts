@@ -906,4 +906,24 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
     assert.ok(built.tsCode.includes("export function HeroCard(title: string)"));
     assert.ok(built.tsCode.includes('<section className="p-6">{title}</section>'));
   });
+
+  it("installs compact AI SKILL.md via th skill init", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "th-skill-test-"));
+    const cliEntry = path.resolve(__dirname, "../src/cli.js");
+    try {
+      const out = execFileSync(process.execPath, [cliEntry, "skill", "init"], {
+        cwd: tmpDir,
+        encoding: "utf8"
+      });
+      assert.ok(out.includes(".agents/skills/typehuman/SKILL.md"));
+      const skillPath = path.join(tmpDir, ".agents", "skills", "typehuman", "SKILL.md");
+      assert.equal(fs.existsSync(skillPath), true);
+      const stat = fs.statSync(skillPath);
+      assert.ok(stat.size < 4096, `Expected compact < 4KB skill, got ${stat.size} bytes`);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

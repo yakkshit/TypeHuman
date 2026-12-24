@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { checkSource } from "./checker.js";
 import { compileSource, compileThxComponent, compileToNextApiRoute, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
@@ -45,6 +46,7 @@ Core (everyday use):
   th add <dir>                  Install a .th package into .typehuman/pkgs/ (zero postinstall)
   th pkgs                       List installed .typehuman/pkgs/ packages & capabilities
   th remove <pkg>               Remove a package from .typehuman/pkgs/
+  th skill init                 Install compact AI SKILL.md into .agents/skills/typehuman/
 
 Safety & Discovery:
   th explain <file.th>          Plain-English safety & Knowledge Graph summary
@@ -349,6 +351,29 @@ if (command === "remove") {
     }
   }
   console.log(`Removed ${target} from .typehuman/pkgs/`);
+  process.exit(0);
+}
+
+if (command === "skill") {
+  const cwd = process.env.INIT_CWD || process.cwd();
+  const sub = target ?? "init";
+  if (sub !== "init") {
+    console.error("Usage: th skill init");
+    process.exit(1);
+  }
+  const cliDir = path.dirname(fileURLToPath(import.meta.url));
+  const bundledSkill = path.resolve(cliDir, "../skills/typehuman/SKILL.md");
+  const fallbackSkill = path.resolve(cliDir, "../../skills/typehuman/SKILL.md");
+  const skillSrc = fs.existsSync(bundledSkill) ? bundledSkill : fallbackSkill;
+  if (!fs.existsSync(skillSrc)) {
+    console.error("Bundled SKILL.md not found.");
+    process.exit(1);
+  }
+  const destDir = path.join(cwd, ".agents", "skills", "typehuman");
+  fs.mkdirSync(destDir, { recursive: true });
+  const destFile = path.join(destDir, "SKILL.md");
+  fs.copyFileSync(skillSrc, destFile);
+  console.log(`Installed compact AI skill -> ${path.relative(cwd, destFile)} (${fs.statSync(destFile).size} bytes)`);
   process.exit(0);
 }
 
