@@ -1,6 +1,6 @@
 {
   "name": "typehuman",
-  "version": "0.6.9",
+  "version": "0.6.10",
   "description": "TypeHuman (.th) compiler, Knowledge Graph, Trace Debugger, and Provenance CLI",
   "type": "module",
   "main": "dist/src/cli.js",
@@ -28,7 +28,7 @@
     "th": "bun run src/cli.ts"
   },
   "dependencies": {
-    "@typehuman/honeypot": "0.6.9",
+    "@typehuman/honeypot": "0.6.10",
     "typescript": "^5.8.0"
   },
   "bundledDependencies": [

@@ -37,11 +37,16 @@ function tryCallCNativeFfi(
     const libPath = path.join(cacheDir, `lib${hash}.${ext}`);
 
     if (!fs.existsSync(libPath)) {
+      pruneCacheDir(cacheDir);
       const params = args.map((_, i) => `double a${i}`).join(", ") || "void";
       const callArgs = args.map((_, i) => `a${i}`).join(", ");
       const cSrc = `#include <${hdr}>\ndouble __th_entry(${params}) {\n  return (double)${fnName}(${callArgs});\n}\n`;
       fs.writeFileSync(srcPath, cSrc, "utf8");
-      execFileSync("cc", ["-shared", "-O2", "-fPIC", srcPath, "-o", libPath], { encoding: "utf8" });
+      try {
+        execFileSync("cc", ["-shared", "-O2", "-fPIC", srcPath, "-o", libPath], { encoding: "utf8" });
+      } finally {
+        fs.rmSync(srcPath, { force: true });
+      }
     }
 
     const lib = dlopen(libPath, {
@@ -86,7 +91,7 @@ function pruneCacheDir(cacheDir: string, maxFiles = 50): void {
       .sort((a, b) => b.mtime - a.mtime);
 
     for (const old of entries.slice(maxFiles)) {
-      fs.rmSync(old.full, { force: true });
+      fs.rmSync(old.full, { recursive: true, force: true });
     }
   } catch {
     // Best-effort cache pruning
@@ -450,9 +455,13 @@ export function runRust(rustMainBody: string, cacheRoot: string): string {
         ? rustMainBody
         : `fn main() {\n${rustMainBody}\n}\n`;
       fs.writeFileSync(srcPath, fullSrc, "utf8");
-      execFileSync("rustc", ["-O", srcPath, "-o", binPath], {
-        encoding: "utf8"
-      });
+      try {
+        execFileSync("rustc", ["-O", srcPath, "-o", binPath], {
+          encoding: "utf8"
+        });
+      } finally {
+        fs.rmSync(srcPath, { force: true });
+      }
     }
     return execFileSync(binPath, [], { encoding: "utf8" }).trim();
   } catch (err) {
@@ -493,9 +502,13 @@ ${goMainBody}
 }
 `;
       fs.writeFileSync(srcPath, fullSrc, "utf8");
-      execFileSync("go", ["build", "-o", binPath, srcPath], {
-        encoding: "utf8"
-      });
+      try {
+        execFileSync("go", ["build", "-o", binPath, srcPath], {
+          encoding: "utf8"
+        });
+      } finally {
+        fs.rmSync(srcPath, { force: true });
+      }
     }
     return execFileSync(binPath, [], {
       input: JSON.stringify(input),
@@ -573,7 +586,11 @@ export function runC(code: string, cacheRoot: string): string {
         ? code
         : `#include <stdio.h>\nint main(void) {\n${code}\nreturn 0;\n}\n`;
       fs.writeFileSync(srcPath, fullSrc, "utf8");
-      execFileSync("cc", ["-O2", srcPath, "-o", binPath], { encoding: "utf8" });
+      try {
+        execFileSync("cc", ["-O2", srcPath, "-o", binPath], { encoding: "utf8" });
+      } finally {
+        fs.rmSync(srcPath, { force: true });
+      }
     }
     return execFileSync(binPath, [], { encoding: "utf8" }).trim();
   } catch (err) {
@@ -594,7 +611,11 @@ export function runCpp(code: string, cacheRoot: string): string {
         ? code
         : `#include <iostream>\nint main() {\n${code}\nreturn 0;\n}\n`;
       fs.writeFileSync(srcPath, fullSrc, "utf8");
-      execFileSync("c++", ["-std=c++20", "-O2", srcPath, "-o", binPath], { encoding: "utf8" });
+      try {
+        execFileSync("c++", ["-std=c++20", "-O2", srcPath, "-o", binPath], { encoding: "utf8" });
+      } finally {
+        fs.rmSync(srcPath, { force: true });
+      }
     }
     return execFileSync(binPath, [], { encoding: "utf8" }).trim();
   } catch (err) {
@@ -608,7 +629,10 @@ export function runDotnet(code: string, cacheRoot: string): string {
   fs.mkdirSync(cacheDir, { recursive: true });
   const srcPath = path.join(cacheDir, `${hash}.csx`);
   try {
-    fs.writeFileSync(srcPath, code, "utf8");
+    if (!fs.existsSync(srcPath)) {
+      pruneCacheDir(cacheDir);
+      fs.writeFileSync(srcPath, code, "utf8");
+    }
     return execFileSync("dotnet-script", [srcPath], { encoding: "utf8" }).trim();
   } catch (err) {
     wrapSpawnError("C# / .NET (dotnet-script)", "Install .NET SDK + `dotnet tool install -g dotnet-script` to use `dotnet.run()`.", err);
@@ -619,16 +643,20 @@ export function runZig(code: string, cacheRoot: string): string {
   const hash = crypto.createHash("sha256").update(code).digest("hex");
   const cacheDir = path.join(cacheRoot, ".th-cache", "zig");
   fs.mkdirSync(cacheDir, { recursive: true });
-  pruneCacheDir(cacheDir);
 
   const srcPath = path.join(cacheDir, `${hash}.zig`);
   const binPath = path.join(cacheDir, hash);
   try {
     if (!fs.existsSync(binPath)) {
+      pruneCacheDir(cacheDir);
       fs.writeFileSync(srcPath, code, "utf8");
-      execFileSync("zig", ["build-exe", srcPath, `-femit-bin=${binPath}`, "-O", "ReleaseFast"], {
-        stdio: "pipe"
-      });
+      try {
+        execFileSync("zig", ["build-exe", srcPath, `-femit-bin=${binPath}`, "-O", "ReleaseFast"], {
+          stdio: "pipe"
+        });
+      } finally {
+        fs.rmSync(srcPath, { force: true });
+      }
     }
     return execFileSync(binPath, [], { encoding: "utf8" }).trim();
   } catch (err) {

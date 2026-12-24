@@ -4,6 +4,21 @@ All notable changes, new features, bug fixes, and documentation links for **Type
 
 ---
 
+## [v0.6.10] — 2026-12-24
+
+### Fixed (Space & Time Compilation Efficiency across All Languages, `#36`)
+- **Zero Dead Source Clutter (`Rust`, `Go`, `Zig`, `C`, `C++`, `C-FFI`)**: Removed temporary `.rs`, `.go`, `.zig`, `.c`, `.cpp` source files immediately after compilation (`finally { fs.rmSync(srcPath) }`), cutting `.th-cache` disk usage in half and doubling binary cache capacity.
+- **Bounded `.th-cache/c-ffi` & `.th-cache/dotnet`**: Added `pruneCacheDir()` to `tryCallCNativeFfi` and `runDotnet` so compiled shared libraries and `.csx` scripts no longer leak disk space.
+- **`O(1)` Zig Cache Hits**: Moved `pruneCacheDir()` inside the cache-miss branch in `runZig` (avoiding `O(N log N)` `readdirSync`/`statSync`/`sort` on every cached call).
+- **Avoid Redundant `.csx` Disk Writes**: `runDotnet` now skips `fs.writeFileSync` when the SHA-256 cached `.csx` already exists.
+- **Recursive Cache Pruning**: Updated `pruneCacheDir()` with `recursive: true` so macOS `.dSYM` / compiler subdirectories are cleanly removed.
+
+### Links
+- [Release `v0.6.10`](https://github.com/yakkshit/TypeHuman/releases/tag/v0.6.10)
+- [Full Diff (`v0.6.9..v0.6.10`)](https://github.com/yakkshit/TypeHuman/compare/v0.6.9...v0.6.10)
+
+---
+
 ## [v0.6.9] — 2026-12-24
 
 ### What's New

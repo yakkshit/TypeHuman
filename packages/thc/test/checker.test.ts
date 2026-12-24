@@ -998,6 +998,12 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
       const { compileToTsxComponent } = require("../src/compiler.js");
       const card = compileToTsxComponent("MyCard.thx", `fn hi() -> str { return "hi" }`);
       assert.ok(card.tsCode.includes("export default function MyCard()"));
+
+      const { runC } = require("../src/adapters.js");
+      const cOut = runC(`printf("ok");`, tmpDir);
+      assert.equal(cOut, "ok");
+      const cCacheFiles = fs.readdirSync(path.join(tmpDir, ".th-cache", "c"));
+      assert.equal(cCacheFiles.some((f: string) => f.endsWith(".c")), false);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
