@@ -327,30 +327,38 @@ name = input("Your name: ")
 print("Welcome,", name)
 \`\`\`
 `,
-  "Nextjs-and-React": `Compile deterministic \`.th\` logic or UI helpers directly into Next.js and React.
+  "Nextjs-and-React": `Compile deterministic \`.th\` logic or \`.thx\` (TypeHuman + JSX) components directly into Next.js and React.
 
-## 1. Write \`pricing.th\`
+## 1. Write a \`.thx\` Component or \`.th\` Logic
 
-\`\`\`th
-fn calcTotal(price: decimal, qty: int) -> decimal {
-  return dec(price).mul(qty)
+\`\`\`tsx
+// HeroCard.thx
+allow { fs: false, net: false }
+
+export fn HeroCard(title: str) {
+  return <section className="rounded-xl border p-6">{title}</section>
 }
 \`\`\`
 
-## 2. Build for TypeScript, React, or Next.js API Route
+## 2. Build for TypeScript, React, \`.thx\`, or Next.js API Route
 
 \`\`\`bash
-th build pricing.th --target=ts
-# For React / Next.js Client Components (.th.tsx):
-th build pricing.th --target=react
-# For Next.js App Router API Route Handler (.route.ts):
-th build pricing.th --target=nextjs-api
+th build HeroCard.thx                  # -> HeroCard.tsx (React component)
+th build pricing.th --target=ts        # -> pricing.th.ts
+th build pricing.th --target=react     # -> pricing.th.tsx
+th build quote.th --target=nextjs-api  # -> quote.route.ts (GET + POST)
 \`\`\`
 
-## 3. Import in \`app/page.tsx\`
+## 3. Import in \`app/page.tsx\` or \`app/api/quote/route.ts\`
 
 \`\`\`ts
-import { calcTotal } from "./pricing.th"
+import { HeroCard } from "./HeroCard"
+\`\`\`
+
+## 4. XSS-Safe Native Tailwind Helpers (\`ui.*\`)
+
+\`\`\`th
+html = ui.page("Dashboard", ui.card("Revenue", dec("19.99").mul("3").toString()))
 \`\`\`
 `,
   "Lists-Queues-REST-and-MCP": `Built-in data structures, HTTP routes, and Model Context Protocol (MCP) tools.

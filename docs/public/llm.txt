@@ -32,11 +32,14 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    - `needs("fs" | "net" | "exec")` (per-function capability effect check verified against `allow { ... }`)
    - `table(rows, { offset, limit, columns })`, `trace(label, val)`, `memo(fn)`, `stop(msg)`, `time(label, fn)`
    - `watch(initVal, fn)`, `BTree(order)` (`insert`, `search`, `inOrder`, `render`), `parallel([fn1, fn2])` (with `TH022` compile-time data-race check), `inspectWeights(weights, labels, threshold)`
-   - `repeat 3 times { ... }`, `1..10` inclusive ranges, `expr or stop("msg")` nullish guard, `unless cond { ... }`, `a |> f |> g` pipe, `p -> target` safe visual pointer, `when(val, [[pat, out]], fallback)`, `db.query(sql, params)`
+   - `repeat 3 times { ... }`, `1..10` inclusive ranges, `expr or stop("msg")` nullish guard, `unless cond { ... }`, `a |> f |> g` pipe, `p -> target` safe visual pointer (`p.value`, `p.deref()`), `when(val, [[pat, out]], fallback)`, `db.query(sql, params)`
+   - `ui.page(title, html)`, `ui.card(title, body)`, `ui.button(label)`, `ui.escape(str)` (XSS-safe Tailwind UI helpers)
    - `input(prompt)` (interactive terminal input)
-8. Web & MCP Servers (`allow { net: true }`):
+8. Web, React (`.thx`), Next.js & MCP Servers (`allow { net: true }`):
    - `api.route("GET", "/hello", (req) => ({ ok: true }))` and `api.serve(3000)`
    - `mcp.tool("name", "desc", (args) => result)` and `mcp.list()`
+   - `.thx` components (`HeroCard.thx` with JSX) compiled via `th build HeroCard.thx` -> `HeroCard.tsx`
+   - `th build file.th --target=ts | --target=react | --target=tsx | --target=nextjs-api`
 9. Security Manifest (required for fs/net/exec):
    `allow { fs: false, net: false, exec: false }` at top of file.
 10. Polyglot Bridges (`allow { exec: true }`) — all support `.run()`, `.call()`, and `.import()`:
@@ -44,7 +47,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
    - `py.import("math").factorial(5)` / `py.call("math.factorial", 5)` / `py.run(code, input)` — Python 3
    - `rust.call("i64::abs", -7)` / `rust.run(code)` — Native Rust (`rustc`, cached)
    - `go.import("math").Sqrt(16)` / `go.call("math.Sqrt", 16)` / `go.run(code, input)` — Native Go (`go build`, cached)
-   - `c.import("math.h").sqrt(16)` / `c.call("math.h:sqrt", 16)` / `c.run(code)` — Native C (`cc`, cached)
+   - `c.import("math.h").sqrt(16)` / `c.call("math.h:sqrt", 16)` / `c.run(code)` — Native C (`cc`, cached; numeric `c.call` runs in-process via `bun:ffi` in ~0.001ms)
    - `cpp.import("cmath").sqrt(16)` / `cpp.call("cmath:std::sqrt", 16)` / `cpp.run(code)` — Native C++20 (`c++`, cached)
    - `php.call("strlen", "hello")` / `php.run(code, input)` — PHP 8+
    - `r.call("mean", [10, 20, 30])` / `r.run(code, input)` — R (`Rscript`)
