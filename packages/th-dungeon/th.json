@@ -1,6 +1,6 @@
 {
   "name": "@typehuman/dungeon",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "entry": "dungeon.th",
   "exports": {
     "startDungeon": "dungeon.th",

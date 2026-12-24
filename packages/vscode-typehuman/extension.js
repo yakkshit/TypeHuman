@@ -300,7 +300,7 @@ function activate(context) {
   // Non-blocking release update check (notifies when a newer CLI / .dmg / extension is out)
   try {
     const https = require("node:https");
-    const extVersion = context.extension?.packageJSON?.version || "0.6.7";
+    const extVersion = context.extension?.packageJSON?.version || "0.6.8";
     const req = https.get("https://registry.npmjs.org/typehuman/latest", { timeout: 3000 }, (res) => {
       let body = "";
       res.on("data", (c) => { body += c; });

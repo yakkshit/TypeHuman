@@ -4,7 +4,7 @@ All notable changes, new features, bug fixes, and documentation links for **Type
 
 ---
 
-## [v0.6.8] — Unreleased (on `main`)
+## [v0.6.8] — 2026-12-24
 
 ### What's New
 - **`.thx` Components & Next.js / React Targets**:
@@ -30,7 +30,7 @@ All notable changes, new features, bug fixes, and documentation links for **Type
 - [Packages & AI Skills Docs](https://typehuman.cedzlabs.com/doc/Packages-and-AI-Skills)
 - [AI Agent Skill (`skill.md`)](https://typehuman.cedzlabs.com/skill.md)
 - [Benchmarks](https://typehuman.cedzlabs.com/benchmarks)
-- [Full Diff (`v0.6.7..main`)](https://github.com/yakkshit/TypeHuman/compare/v0.6.7...main)
+- [Full Diff (`v0.6.7..v0.6.8`)](https://github.com/yakkshit/TypeHuman/compare/v0.6.7...v0.6.8)
 
 ---
 

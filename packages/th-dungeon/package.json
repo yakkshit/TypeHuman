@@ -1,6 +1,6 @@
 {
   "name": "@typehuman/dungeon",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "description": "Official TypeHuman (.th) interactive dungeon puzzle package — play in Terminal or import into your .th project.",
   "main": "dungeon.th",
   "license": "MIT",
