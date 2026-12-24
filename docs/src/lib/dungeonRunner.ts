@@ -162,16 +162,19 @@ export function runDungeonCode(roomId: string, code: string): DungeonExecResult 
   // Room-specific semantic & Drift Meter checks
   const out = logs.join("\n").trim();
 
-  if (roomId === "semicolon-snakes" && /;/.test(code)) {
+  if (roomId === "brace-bridge") {
+    const hasBraces = /\{[\s\S]*\}/.test(code);
     return {
       ok: true,
       logs,
-      errorCode: "TH_STYLE",
-      errorMessage: "Semicolon Snakes bit your trailing `;`! Remove semicolons.",
-      driftDelta: 15,
-      driftWarning: "Trailing semicolons detected",
-      passed: false,
-      feedback: "Valid JS, but Semicolon Snakes bite `;` — remove them!"
+      errorCode: hasBraces ? null : "TH_SYNTAX",
+      errorMessage: hasBraces ? null : "Missing { ... } braces on block!",
+      driftDelta: 0,
+      driftWarning: null,
+      passed: hasBraces && out.length > 0,
+      feedback: hasBraces && out.length > 0
+        ? "Brace Bridge crossed! { ... } scopes blocks cleanly, and semicolons (;) are always optional."
+        : "Wrap the block body in { ... } braces and print output."
     };
   }
 
