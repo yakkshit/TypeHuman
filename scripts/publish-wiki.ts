@@ -31,6 +31,7 @@ Welcome to the official **TypeHuman (.th)** documentation wiki — the single so
 - [[Installation]]
 - [[First-Program]]
 - [[Updates-and-CLI]]
+- [[Packages-and-AI-Skills]]
 - [[Arcade-Formatter-and-Editor]]
 
 ### Language & Control Flow
@@ -135,8 +136,45 @@ th explain main.th
 | \`th doctor\` | Verify local runtimes (\`bun\`, \`python3\`, \`rustc\`, \`go\`, \`cc\`, \`zig\`, etc.) |
 | \`th update\` | Update CLI/runtime to the latest feature release |
 | \`th add <dir>\` / \`th pkgs\` / \`th remove <pkg>\` | Manage \`.th\` packages in \`.typehuman/pkgs/\` (zero \`postinstall\`, capability-audited) |
+| \`th pkg init <name>\` / \`th pkg check [dir]\` | Scaffold and validate a \`.th\` package (\`th.json\`, \`index.th\`, \`test.th\`) |
+| \`th skill init\` | Install compact \`< 4 KB\` \`O(1)\`-context AI \`SKILL.md\` into \`.agents/skills/typehuman/\` |
+| \`th releases [version]\` | Show per-version release notes, new features, & fixes |
 | \`th security-fix\` | Apply security & bug-fix patches only |
 | \`th keygen\` / \`sign\` / \`verify\` | Ed25519 human provenance signatures |
+`,
+  "Packages-and-AI-Skills": `Create, validate, and install zero-\`postinstall\` \`.th\` packages and \`O(1)\`-context AI agent skills.
+
+## 1. Creating a \`.th\` Package
+
+\`\`\`bash
+th pkg init my-math-pkg
+cd my-math-pkg
+th test test.th     # run package tests
+th pkg check .      # validate th.json, TH001-TH023, allow {}, & AST hash
+th sign index.th    # attach Ed25519 human provenance signature
+\`\`\`
+
+## 2. Installing & Importing Packages
+
+\`\`\`bash
+th add ./my-math-pkg
+th pkgs
+\`\`\`
+
+\`\`\`th
+use math from "my-math-pkg"
+print(math.addExact("0.1", "0.2")) // "0.3"
+\`\`\`
+
+\`th add\` installs into \`.typehuman/pkgs/\` with zero \`postinstall\` scripts and blocks identical package ASTs (\`DuplicatePackageError\`) and duplicate function bodies (\`DuplicateFunctionError\`).
+
+## 3. \`O(1)\` AI Agent Skill (\`th skill init\`)
+
+\`\`\`bash
+th skill init
+\`\`\`
+
+Installs \`.agents/skills/typehuman/SKILL.md\` (\`< 4 KB\`, also hosted at [typehuman.cedzlabs.com/skill.md](https://typehuman.cedzlabs.com/skill.md)) so AI coding agents follow \`.th\` rules without context bloat.
 `,
   "Arcade-Formatter-and-Editor": `TypeHuman ships with built-in developer tools out of the box.
 

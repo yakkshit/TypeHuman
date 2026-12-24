@@ -68,6 +68,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
 - `th add <dir>` / `th pkgs` / `th remove <pkg>` — Install/list/remove `.th` packages in `.typehuman/pkgs/` (zero `postinstall` scripts, AST-hashed & capability-audited in `.typehuman/th.lock.json`)
 - `th pkg init <name>` / `th pkg check [dir]` — Scaffold a compliant `.th` package (`th.json`, `index.th`, `test.th`) and validate manifest, `TH001–TH023`, capabilities, & provenance
 - `th skill init` — Install compact `< 4 KB` `O(1)`-context AI `SKILL.md` into `.agents/skills/typehuman/` (also hosted at `/skill.md`)
+- `th releases [version]` — Show per-version release notes, new features, & fixes (`CHANGELOG.md`)
 - `th keygen` / `th sign` / `th verify` — Passphrase-encrypted Ed25519 human provenance
 
 ## Time & Space Complexity Rules (For LLMs & Humans)

@@ -102,6 +102,7 @@ These commands match \`/llms.txt\` 1:1:
 | \`th add <dir>\` / \`th pkgs\` / \`th remove <pkg>\` | Install, list, or remove \`.th\` packages in \`.typehuman/pkgs/\` (zero \`postinstall\`) |
 | \`th pkg init <name>\` / \`th pkg check [dir]\` | Scaffold and validate a \`.th\` package (\`th.json\`, \`index.th\`, \`test.th\`) |
 | \`th skill init\` | Install compact \`< 4 KB\` \`O(1)\`-context AI \`SKILL.md\` into \`.agents/skills/typehuman/\` |
+| \`th releases [version]\` | Show per-version release notes, new features, & fixes |
 | \`th update\` | Update CLI/runtime to the latest release |
 | \`th security-fix\` | Apply security & bug-fix patches only |
 | \`th keygen\` / \`th sign\` / \`th verify\` | Ed25519 human provenance |`,
