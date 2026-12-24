@@ -107,7 +107,7 @@ const COMPLETIONS = [
 
 function transpileForBrowser(code: string): string {
   return code
-    .replace(/^\s*allow\s*\{[\s\S]*?\}\s*/m, "")
+    .replace(/^\s*allow\s*\{[\s\S]*?\}\s*/gm, "")
     .replace(/\bfn\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*[a-zA-Z_<>\[\]]+)?\s*\{/g, (_, name, params) => {
       const cleanParams = params
         .split(",")
@@ -267,10 +267,62 @@ function executeInBrowser(code: string): { logs: string[]; error: string | null;
         pretty: (v: unknown) => JSON.stringify(v, null, 2)
       },
       py: {
-        run: () => "[simulated py.run in browser — run locally with `th` for native Python]"
+        run: () => "[browser sim] py.run() — run locally with `th` for native Python",
+        import: (mod: string) =>
+          new Proxy(
+            {},
+            {
+              get: (_, prop: string) => (...args: unknown[]) => {
+                logs.push(`[browser sim] py.import("${mod}").${prop}(${args.map((a) => JSON.stringify(a)).join(", ")})`);
+                return `[py:${mod}.${prop}]`;
+              }
+            }
+          ),
+        call: (fnName: string, ...args: unknown[]) => {
+          logs.push(`[browser sim] py.call("${fnName}", ${args.map((a) => JSON.stringify(a)).join(", ")})`);
+          return `[py:${fnName}]`;
+        },
+        require: (pkgs: string[]) => {
+          logs.push(`[browser sim] py.require(${JSON.stringify(pkgs)}) — run locally with \`th\` to auto-install into .typehuman/venv`);
+        }
       },
       rust: {
-        call: (_fn: string, val: number) => Math.abs(val)
+        call: (_fn: string, val: number) => Math.abs(Number(val ?? 0)),
+        run: () => "[browser sim] rust.run() — run locally with `th` for native Rust"
+      },
+      go: {
+        import: (mod: string) =>
+          new Proxy({}, { get: (_, prop: string) => () => `[go:${mod}.${prop}]` }),
+        call: (fnName: string) => `[go:${fnName}]`,
+        run: () => "[browser sim] go.run()"
+      },
+      c: {
+        import: (mod: string) =>
+          new Proxy({}, { get: (_, prop: string) => () => `[c:${mod}.${prop}]` }),
+        call: (fnName: string) => `[c:${fnName}]`,
+        run: () => "[browser sim] c.run()"
+      },
+      api: {
+        route: (method: string, routePath: string) => {
+          logs.push(`[browser sim] Registered ${method} ${routePath}`);
+        },
+        serve: (port: number) => {
+          logs.push(`[browser sim] Mock HTTP server listening on :${port} — run locally with \`th\` for real HTTP`);
+        }
+      },
+      mcp: {
+        tool: (name: string, desc: string) => {
+          logs.push(`[browser sim] Registered MCP tool "${name}": ${desc}`);
+        }
+      },
+      os: {
+        readText: (p: string) => `[browser sim] os.readText("${p}")`,
+        writeText: (p: string) => {
+          logs.push(`[browser sim] os.writeText("${p}")`);
+        }
+      },
+      rest: {
+        get: (url: string) => ({ ok: true, url, note: "simulated in browser" })
       }
     };
 
@@ -624,7 +676,12 @@ export function TypeHumanIDE({
                     <button
                       key={c.detail}
                       type="button"
-                      onClick={() => updateActiveContent(`${activeFile.content}\n${c.label}`)}
+                      onClick={() => {
+                        if (c.detail === "Capability sandbox" && /^\s*allow\s*\{/m.test(activeFile.content)) {
+                          return;
+                        }
+                        updateActiveContent(`${activeFile.content}\n${c.label}`);
+                      }}
                       className="rounded border border-border bg-background px-2 py-1 font-mono text-[10px] text-muted-foreground hover:text-foreground"
                       title={c.detail}
                     >
@@ -767,6 +824,10 @@ export function TypeHumanIDE({
           <div className="flex-1 min-h-[340px]" aria-live="polite">
             {rightTab === "console" && (
               <div className="h-full rounded-lg border border-border bg-background p-3 font-mono text-xs space-y-2">
+                <div className="rounded border border-border/60 bg-card/60 px-2.5 py-1.5 text-[10px] text-muted-foreground">
+                  Browser Sandbox Mode: <code>py</code>/<code>rust</code>/<code>api</code>/<code>os</code> calls are simulated here. For native execution, run{" "}
+                  <code className="text-foreground">th {activeFile.name}</code> locally in Terminal or VS Code.
+                </div>
                 {!runResult ? (
                   <p className="text-muted-foreground">
                     Click <strong>Run</strong> (or press ⌘↵) to execute {activeFile.name} in-browser.

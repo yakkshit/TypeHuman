@@ -45,8 +45,8 @@ export function Navbar() {
             <Link href="/ide" className="whitespace-nowrap transition-colors hover:text-foreground">
               IDE
             </Link>
-            <Link href="/#why-th" className="whitespace-nowrap transition-colors hover:text-foreground">
-              Why .th
+            <Link href="/benchmarks" className="whitespace-nowrap transition-colors hover:text-foreground">
+              Benchmarks
             </Link>
             <Link href="/community" className="whitespace-nowrap transition-colors hover:text-foreground">
               Community

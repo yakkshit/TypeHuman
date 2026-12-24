@@ -214,26 +214,37 @@ class Agent {
 `,
   "Control-Flow": `Clean, predictable control flow with zero legacy fallthrough traps.
 
-## Conditionals & Loops
+## \`for .. of\` and \`1..10\` Ranges
 
 \`\`\`th
-items = [10, 20, 30]
-for (item of items) {
-  print(item)
+allow { fs: false, net: false }
+
+for (item of [10, 20, 30]) {
+  print("Item:", item)
 }
 
-for (i in 1..5) {
+for (i in 1..3) {
   print("Step:", i)
-}
-
-repeat 3 times {
-  print("ping")
 }
 \`\`\`
 
-## \`unless\`, \`when\`, and Nullish Guards
+\`\`\`text
+▷ OUTPUT
+Item: 10
+Item: 20
+Item: 30
+Step: 1
+Step: 2
+Step: 3
+\`\`\`
+
+## \`while\`, \`repeat\`, \`unless\`, and \`when\`
 
 \`\`\`th
+repeat 3 times {
+  print("ping")
+}
+
 unless ready {
   stop("Not ready")
 }
@@ -494,14 +505,33 @@ bt.insert(5)
 print(bt.render())
 \`\`\`
 `,
-  "Safe-Visual-Pointers": `Safe visual pointers (\`p -> target\`), pipes (\`|>\`), and parameterized \`db.query()\`.
+  "Safe-Visual-Pointers": `Safe visual pointers (\`p -> target\`), pipes (\`|>\`), and parameterized \`db.query()\` — with **zero null-pointer dereferences**.
+
+## Why Safe Visual Pointers?
+
+Unlike raw C pointers that can point to freed memory or \`NULL\`, a \`.th\` pointer is bound at compile time and checked against \`none\`:
 
 \`\`\`th
 allow { fs: false, net: false }
 
-x = 42
-ptr -> x
+score = 42
+ptr -> score
 print("Target value:", ptr.value())
+\`\`\`
+
+\`\`\`text
+▷ OUTPUT
+Target value: 42
+\`\`\`
+
+## Pipes (\`|>\`) & Parameterized \`db.query()\`
+
+\`\`\`th
+result = [1, 2, 3] |> sum
+print("Sum:", result)
+
+// Parameterized SQL (prevents SQL injection)
+rows = db.query("SELECT * FROM users WHERE id = ?", [1])
 \`\`\`
 `,
   Concurrency: `Run independent tasks concurrently with \`parallel()\` and compile-time \`TH022\` data-race detection.

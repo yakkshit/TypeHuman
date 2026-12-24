@@ -160,6 +160,29 @@ export default function BenchmarksPage() {
             </div>
           ))}
         </div>
+
+        {/* 1-Billion-Point Streaming Benchmark */}
+        <div className="rounded-xl border border-border bg-card p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg font-semibold text-foreground">
+              1-Billion-Point Streaming Benchmark (Rust + Python + .th)
+            </h3>
+            <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-primary">
+              O(1) Constant Memory · Zero OOM
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Loading 1,000,000,000 float64 points into a naive Python list crashes with Out-Of-Memory (~8 GB+ RAM). TypeHuman delegates chunked aggregation to native Rust (<code>rust.run</code>) and passes only summary statistics to Python ML — keeping peak heap flat.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 pt-1 font-mono text-xs">
+            <span className="rounded border border-border bg-background px-2.5 py-1 text-foreground">
+              examples/billion_benchmark.th
+            </span>
+            <Link href="/doc/Polyglot-and-Use" className="text-primary hover:underline">
+              Read Polyglot Guide →
+            </Link>
+          </div>
+        </div>
       </section>
 
       {/* Project Case Studies */}
