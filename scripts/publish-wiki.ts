@@ -626,6 +626,9 @@ Natural language is ambiguous — two runs produce different behavior. \`.th\` c
 
 ## Why not invent a closed ecosystem?
 New languages stall without libraries. TypeHuman orchestrates npm, PyPI, Cargo, Go, and Composer from one file.
+
+## How is TypeHuman (.th) different from WebAssembly (Wasm)?
+**WebAssembly** is a low-level binary instruction format (a compilation target for C/Rust inside browsers or edge workers). **TypeHuman (\`.th\`)** is a high-level, human-readable orchestration language with built-in base-10 \`dec()\` math, \`allow { fs, net, exec }\` sandboxing, Ed25519 AST provenance (\`th sign\`), and direct bridges to Python ML, Rust, Go, C, C++20, PHP, R, C#, and Zig. They complement each other — \`.th\` orchestrates native & ML ecosystems, whereas Wasm runs isolated compute modules.
 `,
   Glossary: `- **Capability Sandbox:** Default-deny \`allow { fs, net, exec }\` manifest at the top of every \`.th\` file.
 - **AST Hash:** Deterministic SHA-256 fingerprint of a file's parsed syntax tree.
