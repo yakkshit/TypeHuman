@@ -46,6 +46,8 @@ Core (everyday use):
   th add <dir>                  Install a .th package into .typehuman/pkgs/ (zero postinstall)
   th pkgs                       List installed .typehuman/pkgs/ packages & capabilities
   th remove <pkg>               Remove a package from .typehuman/pkgs/
+  th pkg init <name>            Scaffold a compliant .th package (th.json, index.th, test.th)
+  th pkg check [dir]            Validate package manifest, TH001-TH023 rules, & provenance
   th skill init                 Install compact AI SKILL.md into .agents/skills/typehuman/
 
 Safety & Discovery:
@@ -352,6 +354,127 @@ if (command === "remove") {
   }
   console.log(`Removed ${target} from .typehuman/pkgs/`);
   process.exit(0);
+}
+
+if (command === "pkg") {
+  const cwd = process.env.INIT_CWD || process.cwd();
+  const sub = positional[1];
+  const arg2 = positional[2];
+
+  if (sub === "init") {
+    const rawName = arg2;
+    if (!rawName) {
+      console.error("Usage: th pkg init <name>");
+      process.exit(1);
+    }
+    if (rawName.includes("..") || !/^(@[a-z0-9-_]+\/)?[a-z0-9-_]+$/i.test(rawName)) {
+      console.error(`InvalidPackageId: "${rawName}". Use lowercase letters, numbers, '-', '_' (or @scope/name).`);
+      process.exit(1);
+    }
+    const folderName = rawName.startsWith("@") ? rawName.split("/")[1] : rawName;
+    const pkgDir = path.resolve(cwd, folderName);
+    fs.mkdirSync(pkgDir, { recursive: true });
+    const manifestPath = path.join(pkgDir, "th.json");
+    const indexPath = path.join(pkgDir, "index.th");
+    const testPath = path.join(pkgDir, "test.th");
+
+    if (!fs.existsSync(manifestPath)) {
+      fs.writeFileSync(
+        manifestPath,
+        JSON.stringify(
+          {
+            name: rawName,
+            version: "0.1.0",
+            main: "index.th",
+            license: "MIT",
+            description: "TypeHuman (.th) package"
+          },
+          null,
+          2
+        ) + "\n"
+      );
+    }
+    if (!fs.existsSync(indexPath)) {
+      fs.writeFileSync(
+        indexPath,
+        [
+          "allow { fs: false, net: false, exec: false }",
+          "",
+          "fn addExact(a: string, b: string) -> string {",
+          '  requires(a != none && b != none, "Inputs are required")',
+          "  return dec(a).add(b)",
+          "}",
+          ""
+        ].join("\n")
+      );
+    }
+    if (!fs.existsSync(testPath)) {
+      fs.writeFileSync(
+        testPath,
+        [
+          'use pkg from "./index.th"',
+          "",
+          'test "addExact computes base-10 sum" {',
+          '  assert(pkg.addExact("0.1", "0.2") == "0.3", "Expected exact 0.3")',
+          "}",
+          ""
+        ].join("\n")
+      );
+    }
+    console.log(`Scaffolded .th package "${rawName}" in ${path.relative(cwd, pkgDir) || "."}/`);
+    console.log(`Next: cd ${folderName} && th test test.th && th pkg check .`);
+    process.exit(0);
+  }
+
+  if (sub === "check") {
+    const pkgDir = path.resolve(cwd, arg2 ?? ".");
+    const manifestPath = path.join(pkgDir, "th.json");
+    if (!fs.existsSync(manifestPath)) {
+      console.error(`Missing th.json in ${pkgDir}. Run \`th pkg init <name>\` first.`);
+      process.exit(1);
+    }
+    const meta = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+      name?: string;
+      version?: string;
+      main?: string;
+      entry?: string;
+      license?: string;
+    };
+    const pkgName = meta.name ?? path.basename(pkgDir);
+    const pkgVersion = meta.version ?? "0.1.0";
+    if (pkgName.includes("..") || !/^(@[a-z0-9-_]+\/)?[a-z0-9-_]+$/i.test(pkgName)) {
+      console.error(`InvalidPackageId: "${pkgName}". Use lowercase letters, numbers, '-', '_' (or @scope/name).`);
+      process.exit(1);
+    }
+    if (!meta.license) {
+      console.warn(`Warning: "${pkgName}" has no open-source "license" in th.json (e.g. MIT, Apache-2.0).`);
+    }
+    const entryRel = meta.main ?? meta.entry ?? "index.th";
+    const entryPath = path.join(pkgDir, entryRel);
+    if (!fs.existsSync(entryPath)) {
+      console.error(`Package entry not found: ${entryPath}`);
+      process.exit(1);
+    }
+    const entryCode = fs.readFileSync(entryPath, "utf8");
+    const check = checkSource(entryCode, entryRel);
+    if (!check.ok) {
+      for (const err of check.diagnostics) {
+        console.error(`${err.code} (line ${err.line}): ${err.message}`);
+      }
+      process.exit(1);
+    }
+    const graph = buildKnowledgeGraph(entryRel, entryCode);
+    const sigExists = fs.existsSync(`${entryPath}.sig.json`);
+    console.log(`Package: ${pkgName}@${pkgVersion} (${meta.license ?? "unlicensed"})`);
+    console.log(`Entry: ${entryRel} | AST Hash: ${graph.astHash.slice(0, 12)}...`);
+    console.log(`Capabilities: ${JSON.stringify(graph.capabilities)}`);
+    console.log(`Provenance: ${sigExists ? "HUMAN_SIGNED" : `UNVERIFIED_DRAFT (run: th sign ${entryRel})`}`);
+    console.log("Package check passed.");
+    process.exit(0);
+  }
+
+  console.error("Usage: th pkg init <name> | th pkg check [dir]");
+  process.exit(1);
 }
 
 if (command === "skill") {

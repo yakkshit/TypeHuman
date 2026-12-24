@@ -23,11 +23,16 @@ Follow these rules whenever creating, editing, or reviewing `.th` or `.thx` file
 - **Data Structures:** Use `Queue` (`O(1)` FIFO), `BTree(order)` (`O(log n)` lookup), `memo(fn)` (`O(1)` cache hit), and `parallel([...])` (race-checked by `TH022`).
 - **Heavy Compute:** Offload 1M+ / 1B+ compute to `rust.run()` or `c.call()` (`bun:ffi` `~0.001ms` cached).
 
-## 4. Packages, React (`.thx`), & Next.js
+## 4. Using Packages, React (`.thx`), & Next.js
 - Install `.th` packages with `th add <dir>` (`.typehuman/pkgs/`, zero `postinstall`, duplicate-AST guarded) and import via `use alias from "pkg"`.
 - For UI: write `Component.thx` (`th build Component.thx` → `.tsx`), `th build file.th --target=react`, or `th build api.th --target=nextjs-api`.
 
-## 5. Always Verify Before Finishing
+## 5. Creating & Publishing `.th` Packages
+- Scaffold with `th pkg init <name>` (creates `th.json`, `index.th`, `test.th` with `"license": "MIT"` and `allow { fs: false, net: false, exec: false }`).
+- **No duplicate packages/functions:** `th add` blocks identical ASTs (`DuplicatePackageError`) and duplicate function bodies (`DuplicateFunctionError`). Reuse existing packages with `use` instead of copying utilities.
+- Validate & sign before sharing: `th test test.th && th pkg check . && th sign index.th`.
+
+## 6. Always Verify Before Finishing
 ```bash
 th check <file.th>   # syntax, TH001–TH023, allow {}, AST hash
 th debug <file.th>   # runtime output + Time (ms) & Heap delta (KB)

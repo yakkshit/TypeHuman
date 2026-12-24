@@ -926,4 +926,31 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("scaffolds and validates a .th package via th pkg init and th pkg check", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "th-pkg-cli-test-"));
+    const cliEntry = path.resolve(__dirname, "../src/cli.js");
+    try {
+      const initOut = execFileSync(process.execPath, [cliEntry, "pkg", "init", "my-math-pkg"], {
+        cwd: tmpDir,
+        encoding: "utf8"
+      });
+      assert.ok(initOut.includes("Scaffolded .th package"));
+      const pkgDir = path.join(tmpDir, "my-math-pkg");
+      assert.equal(fs.existsSync(path.join(pkgDir, "th.json")), true);
+      assert.equal(fs.existsSync(path.join(pkgDir, "index.th")), true);
+      assert.equal(fs.existsSync(path.join(pkgDir, "test.th")), true);
+
+      const checkOut = execFileSync(process.execPath, [cliEntry, "pkg", "check", pkgDir], {
+        cwd: tmpDir,
+        encoding: "utf8"
+      });
+      assert.ok(checkOut.includes("Package: my-math-pkg@0.1.0 (MIT)"));
+      assert.ok(checkOut.includes("Package check passed."));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
