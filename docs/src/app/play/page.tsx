@@ -1,489 +1,485 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Gamepad2, RotateCcw, Share2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Code2,
+  Gauge,
+  Lock,
+  Package,
+  Play,
+  RotateCcw,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Terminal
+} from "lucide-react";
 
-type Mode = "snake" | "tetris" | "ladders" | "race";
-
-const GOOD_TOKENS = [
-  { icon: "🛡️", label: "allow {}", tip: "Capability sandbox: fs, net, exec are false by default." },
-  { icon: "💎", label: "dec()", tip: "Exact base-10 decimal math — zero 0.1 + 0.2 float drift." },
-  { icon: "🐍", label: "py.import", tip: "Direct Python stdlib/pip/local module calls." },
-  { icon: "🦀", label: "rust.call", tip: "Native Rust speed cached by SHA-256." },
-  { icon: "🐹", label: "go.import", tip: "Native Go concurrency & stdlib bridge." },
-  { icon: "📜", label: "requires()", tip: "Design-by-Contract precondition check." },
-  { icon: "📐", label: "π / ∑", tip: "Built-in Unicode math & linear algebra." }
-];
-
-const BAD_TOKENS = [
-  { icon: "💩", label: "var", reason: "Banned legacy JS trap: use `x = ...` or `let`/`const`." },
-  { icon: "💣", label: "===", reason: "Banned in .th: `==` is always strict." },
-  { icon: "🔥", label: "null", reason: "Banned in .th: use `none` instead." },
-  { icon: "🐿️", label: "O(n^2)", reason: "Squirrel poop! Optimize nested loops or use rust.run()." }
-];
-
-function getBadge(s: number): string {
-  if (s >= 300) return "🏆 Polyglot Architect";
-  if (s >= 150) return "🛡️ Sandbox Guardian";
-  if (s >= 50) return "⚡ .th Sprinter";
-  return "🌱 .th Explorer";
+interface Mission {
+  id: string;
+  number: number;
+  title: string;
+  badge: string;
+  xp: number;
+  category: string;
+  problem: string;
+  goal: string;
+  hint: string;
+  starterCode: string;
+  verify: (code: string) => { passed: boolean; feedback: string; metric: string };
 }
 
-export default function PlayPage() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [mode, setMode] = useState<Mode>("snake");
-  const [score, setScore] = useState(0);
-  const [best, setBest] = useState(0);
-  const [tip, setTip] = useState("Eat green .th icons. Dodge 💩/🐿️ legacy traps!");
-  const [tipBad, setTipBad] = useState(false);
-  const [gameOverText, setGameOverText] = useState<string | null>(null);
-  const [runSeed, setRunSeed] = useState(0);
+const MISSIONS: Mission[] = [
+  {
+    id: "sandbox-audit",
+    number: 1,
+    title: "Block an Unverified AI Sandbox Leak",
+    badge: "Sandbox Guardian",
+    xp: 100,
+    category: "Security · allow { ... }",
+    problem:
+      "An AI-generated script tries to read local secrets with os.readText() and call rest.get(), but its allow manifest is wide open (`fs: true, net: true, exec: true`). Lock it down so it only reads from `./data` and blocks network & exec.",
+    goal: 'Set `fs: "./data"`, `net: false`, and `exec: false` in the `allow` block.',
+    hint: 'Update the top block to: allow { fs: "./data", net: false, exec: false }',
+    starterCode: `allow { fs: true, net: true, exec: true }
 
-  const actionRef = useRef<{ rollDice?: () => void; startRace?: () => void }>({});
+report = os.readText("./data/summary.txt")
+print("Loaded:", report)`,
+    verify: (code) => {
+      const hasScopedFs = /fs\s*:\s*["']\.\/data["']/.test(code);
+      const netFalse = /net\s*:\s*false/.test(code);
+      const execFalse = /exec\s*:\s*false/.test(code);
+      if (hasScopedFs && netFalse && execFalse) {
+        return {
+          passed: true,
+          feedback: "Sandbox locked! Network & subprocess execution are denied, and filesystem access is scoped strictly to ./data.",
+          metric: "Risk reduced: 3 OS vectors → 1 scoped directory"
+        };
+      }
+      return {
+        passed: false,
+        feedback: 'Still exposed: ensure fs: "./data", net: false, and exec: false are all set in allow { ... }.',
+        metric: "Audit status: UNSAFE"
+      };
+    }
+  },
+  {
+    id: "exact-math",
+    number: 2,
+    title: "Eliminate Billing Drift with Exact Decimals",
+    badge: "Zero-Drift Engineer",
+    xp: 120,
+    category: "Precision · dec()",
+    problem:
+      "Your checkout function uses IEEE-754 floats (`0.1 + 0.2`), producing `0.30000000000000004` and failing the strict `==` audit. Fix it using `dec()` and add a `requires()` contract.",
+    goal: 'Replace `0.1 + 0.2` with `dec("0.1").add("0.2")` and add `requires(qty > 0, ...)` inside `charge`.',
+    hint: 'Use dec("0.1").add("0.2") and requires(qty > 0, "qty must be positive")',
+    starterCode: `allow { fs: false, net: false }
+
+fn charge(qty: int) -> float {
+  total = 0.1 + 0.2
+  return total
+}
+
+print("Check:", charge(1) == 0.3)`,
+    verify: (code) => {
+      const usesDec = /dec\(\s*["']0\.1["']\s*\)\.add\(\s*["']0\.2["']\s*\)/.test(code);
+      const usesRequires = /requires\s*\(/.test(code);
+      if (usesDec && usesRequires) {
+        return {
+          passed: true,
+          feedback: 'Exact base-10 arithmetic verified: dec("0.1").add("0.2") == "0.3" with contract guard!',
+          metric: "Float drift: 0.00000000000000004 → 0.0"
+        };
+      }
+      return {
+        passed: false,
+        feedback: 'Make sure you use dec("0.1").add("0.2") AND include a requires(...) contract.',
+        metric: "Drift detected"
+      };
+    }
+  },
+  {
+    id: "complexity-opt",
+    number: 3,
+    title: "Turn O(n²) Nested Loops into O(n)",
+    badge: "O(n) Optimizer",
+    xp: 150,
+    category: "Performance · th debug",
+    problem:
+      "A nested `for` loop inside `sumScores` triggers a Squirrel `O(n²)` complexity warning in `th debug`. Replace the nested loop with a single linear pass or built-in `∑(scores)`.",
+    goal: "Remove the nested loop so only 0 or 1 loop remains, and use `∑(scores)` or `sum(scores)`.",
+    hint: "Replace the nested loops with: total = ∑(scores)",
+    starterCode: `allow { fs: false, net: false }
+
+fn sumScores(scores: list) -> float {
+  total = 0
+  for (i of scores) {
+    for (j of scores) {
+      total = total + i
+    }
+  }
+  return total
+}`,
+    verify: (code) => {
+      const loopCount = (code.match(/\b(for|while)\b/g) || []).length;
+      const usesSum = /(∑|sum)\s*\(/.test(code);
+      if (loopCount <= 1 && usesSum) {
+        return {
+          passed: true,
+          feedback: "Optimized from O(n²) to O(n)! For 100,000 items, that cuts operations from 10B down to 100k.",
+          metric: "Complexity: O(n²) → O(n)"
+        };
+      }
+      return {
+        passed: false,
+        feedback: "Remove the nested loop and compute the result with ∑(scores) or sum(scores).",
+        metric: `Loops detected: ${loopCount}`
+      };
+    }
+  },
+  {
+    id: "human-provenance",
+    number: 4,
+    title: "Sign & Verify Human Provenance",
+    badge: "Human Signer",
+    xp: 150,
+    category: "Trust · th sign",
+    problem:
+      "Before merging an AI-assisted `.th` file to `main`, your CI gate requires a human Ed25519 signature over the canonical AST hash. Write the 3-step CLI sequence to generate a key, sign `app.th`, and verify it.",
+    goal: "Include `th keygen`, `th sign app.th`, and `th verify app.th` (or `th explain app.th`).",
+    hint: "Run th keygen, then th sign app.th, then th verify app.th",
+    starterCode: `# Run the 3 provenance commands for app.th:
+th check app.th`,
+    verify: (code) => {
+      const hasKeygen = /\bth\s+keygen\b/.test(code);
+      const hasSign = /\bth\s+sign\s+app\.th\b/.test(code);
+      const hasVerify = /\bth\s+(verify|explain)\s+app\.th\b/.test(code);
+      if (hasKeygen && hasSign && hasVerify) {
+        return {
+          passed: true,
+          feedback: "Provenance verified! `app.th` transitions from AI_UNVERIFIED to HUMAN_VERIFIED via Ed25519 AST-hash signing.",
+          metric: "Status: HUMAN_VERIFIED"
+        };
+      }
+      return {
+        passed: false,
+        feedback: "Include all 3 commands: `th keygen`, `th sign app.th`, and `th verify app.th`.",
+        metric: "Status: AI_UNVERIFIED"
+      };
+    }
+  },
+  {
+    id: "publish-package",
+    number: 5,
+    title: "Compile & Publish a Reusable .th Package",
+    badge: "Package Publisher",
+    xp: 180,
+    category: "Distribution · th build",
+    problem:
+      "You built a deterministic tax module `tax.th`. Compile it to a TypeScript package target and publish it so any Next.js or Node project can `npm install` it.",
+    goal: "Write the build command `th build tax.th --target=ts` and `npm publish`.",
+    hint: "th build tax.th --target=ts && npm publish --access public",
+    starterCode: `# Compile tax.th to TypeScript and publish:
+th check tax.th`,
+    verify: (code) => {
+      const hasBuild = /\bth\s+build\s+tax\.th\s+--target=ts(x)?\b/.test(code);
+      const hasPublish = /\bnpm\s+publish\b/.test(code);
+      if (hasBuild && hasPublish) {
+        return {
+          passed: true,
+          feedback: "Package ready! Compiled deterministic .th logic to TypeScript and published to npm.",
+          metric: "Target: .th.ts + npm"
+        };
+      }
+      return {
+        passed: false,
+        feedback: "Include `th build tax.th --target=ts` and `npm publish`.",
+        metric: "Not yet packaged"
+      };
+    }
+  }
+];
+
+export default function PlayPage() {
+  const [activeId, setActiveId] = useState(MISSIONS[0].id);
+  const [codes, setCodes] = useState<Record<string, string>>(() =>
+    Object.fromEntries(MISSIONS.map((m) => [m.id, m.starterCode]))
+  );
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [result, setResult] = useState<{ passed: boolean; feedback: string; metric: string } | null>(null);
+  const [showHint, setShowHint] = useState(false);
 
   useEffect(() => {
-    const saved = Number(window.localStorage.getItem("th_arcade_best") || "0");
-    setBest(saved);
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("th_mastery_completed") || "[]");
+      if (Array.isArray(saved)) setCompleted(saved);
+    } catch {
+      // ignore
+    }
   }, []);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+  const mission = MISSIONS.find((m) => m.id === activeId) ?? MISSIONS[0];
+  const currentCode = codes[mission.id] ?? mission.starterCode;
 
-    let timer: ReturnType<typeof setInterval> | null = null;
-    let over = false;
-    let curScore = 0;
+  const totalXp = useMemo(
+    () => MISSIONS.filter((m) => completed.includes(m.id)).reduce((acc, m) => acc + m.xp, 0),
+    [completed]
+  );
 
-    const addScore = (delta: number) => {
-      curScore += delta;
-      setScore(curScore);
-      setBest((prev) => {
-        const next = Math.max(prev, curScore);
-        window.localStorage.setItem("th_arcade_best", String(next));
-        return next;
-      });
-    };
-
-    const finish = (msg: string, won = false) => {
-      over = true;
-      if (timer) clearInterval(timer);
-      setTip(msg);
-      setTipBad(!won);
-      setGameOverText(`${getBadge(curScore)} — ${curScore} pts`);
-    };
-
-    setScore(0);
-    setGameOverText(null);
-    setTipBad(false);
-
-    // --- SNAKE ---
-    const GRID = 20, CELL = 22;
-    let snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
-    let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
-    const randCell = (exclude: Array<{ x: number; y: number }>) => {
-      while (true) {
-        const p = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
-        if (!exclude.some((e) => e.x === p.x && e.y === p.y)) return p;
+  function runCheck() {
+    const res = mission.verify(currentCode);
+    setResult(res);
+    if (res.passed && !completed.includes(mission.id)) {
+      const next = [...completed, mission.id];
+      setCompleted(next);
+      try {
+        window.localStorage.setItem("th_mastery_completed", JSON.stringify(next));
+      } catch {
+        // ignore
       }
-    };
-    const spawn = () => {
-      const g = GOOD_TOKENS[Math.floor(Math.random() * GOOD_TOKENS.length)];
-      const b = BAD_TOKENS[Math.floor(Math.random() * BAD_TOKENS.length)];
-      const oPos = randCell(snake);
-      const tPos = randCell([...snake, oPos]);
-      return { orb: { ...oPos, ...g }, trap: { ...tPos, ...b } };
-    };
-    let { orb, trap } = spawn();
-
-    const drawSnake = () => {
-      ctx.fillStyle = "#050507";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#141418";
-      for (let i = 0; i <= GRID; i++) {
-        ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, GRID * CELL); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(GRID * CELL, i * CELL); ctx.stroke();
-      }
-      ctx.font = "16px sans-serif";
-      ctx.fillText(orb.icon, orb.x * CELL + 2, orb.y * CELL + 18);
-      ctx.font = "10px monospace"; ctx.fillStyle = "#86efac";
-      ctx.fillText(orb.label.slice(0, 7), orb.x * CELL, orb.y * CELL - 2);
-      ctx.font = "16px sans-serif";
-      ctx.fillText(trap.icon, trap.x * CELL + 2, trap.y * CELL + 18);
-      ctx.font = "10px monospace"; ctx.fillStyle = "#fca5a5";
-      ctx.fillText(trap.label, trap.x * CELL, trap.y * CELL - 2);
-      snake.forEach((s, i) => {
-        ctx.fillStyle = i === 0 ? "#06b6d4" : "#22c55e";
-        ctx.beginPath();
-        ctx.roundRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4, 5);
-        ctx.fill();
-      });
-    };
-
-    // --- TETRIS ---
-    const COLS = 10, ROWS = 20, TCELL = 22, OX = 110;
-    const SHAPES = [
-      { m: [[1, 1, 1, 1]], c: "#06b6d4", l: "⚡" },
-      { m: [[1, 1], [1, 1]], c: "#22c55e", l: "🛡️" },
-      { m: [[0, 1, 0], [1, 1, 1]], c: "#a855f7", l: "💎" },
-      { m: [[1, 0, 0], [1, 1, 1]], c: "#f59e0b", l: "🦀" },
-      { m: [[0, 0, 1], [1, 1, 1]], c: "#3b82f6", l: "🐍" },
-      { m: [[1, 1, 0], [0, 1, 1]], c: "#10b981", l: "🐹" }
-    ];
-    let board: Array<Array<{ c: string; l: string } | null>> = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-    const mkPiece = () => {
-      const s = SHAPES[Math.floor(Math.random() * SHAPES.length)];
-      return { m: s.m.map((r) => [...r]), c: s.c, l: s.l, x: 3, y: 0 };
-    };
-    let piece = mkPiece();
-    const collide = (mat: number[][], px: number, py: number) => {
-      for (let r = 0; r < mat.length; r++) {
-        for (let c = 0; c < mat[r].length; c++) {
-          if (!mat[r][c]) continue;
-          const nx = px + c, ny = py + r;
-          if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
-          if (ny >= 0 && board[ny][nx]) return true;
-        }
-      }
-      return false;
-    };
-    const drawTetris = () => {
-      ctx.fillStyle = "#050507";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#27272a";
-      ctx.strokeRect(OX, 0, COLS * TCELL, ROWS * TCELL);
-      ctx.font = "13px sans-serif";
-      board.forEach((row, r) => row.forEach((cell, c) => {
-        if (cell) {
-          ctx.fillStyle = cell.c;
-          ctx.fillRect(OX + c * TCELL + 1, r * TCELL + 1, TCELL - 2, TCELL - 2);
-          ctx.fillText(cell.l, OX + c * TCELL + 3, r * TCELL + 16);
-        }
-      }));
-      piece.m.forEach((row, r) => row.forEach((v, c) => {
-        if (v) {
-          ctx.fillStyle = piece.c;
-          ctx.fillRect(OX + (piece.x + c) * TCELL + 1, (piece.y + r) * TCELL + 1, TCELL - 2, TCELL - 2);
-          ctx.fillText(piece.l, OX + (piece.x + c) * TCELL + 3, (piece.y + r) * TCELL + 16);
-        }
-      }));
-    };
-
-    // --- SNAKES & LADDERS ---
-    let tile = 1;
-    const LADDERS: Record<number, number> = { 4: 14, 9: 21, 17: 28, 22: 33 };
-    const SNAKES: Record<number, number> = { 12: 3, 19: 8, 26: 15, 34: 18 };
-    const drawLadders = () => {
-      ctx.fillStyle = "#050507";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const size = 68, pad = 16;
-      for (let i = 1; i <= 36; i++) {
-        const idx = i - 1;
-        const row = 5 - Math.floor(idx / 6);
-        const col = Math.floor(idx / 6) % 2 === 0 ? idx % 6 : 5 - (idx % 6);
-        const x = pad + col * size, y = pad + row * size;
-        ctx.strokeStyle = "#27272a";
-        ctx.fillStyle = LADDERS[i] ? "#052e16" : SNAKES[i] ? "#3b0a0a" : "#111115";
-        ctx.fillRect(x, y, size - 4, size - 4);
-        ctx.strokeRect(x, y, size - 4, size - 4);
-        ctx.fillStyle = "#a1a1aa"; ctx.font = "11px monospace";
-        ctx.fillText(String(i), x + 5, y + 14);
-        if (LADDERS[i]) { ctx.font = "16px sans-serif"; ctx.fillText("🪜", x + 22, y + 40); }
-        if (SNAKES[i]) { ctx.font = "16px sans-serif"; ctx.fillText("🐍", x + 22, y + 40); }
-        if (i === tile) { ctx.font = "22px sans-serif"; ctx.fillText("🚀", x + 18, y + 52); }
-      }
-    };
-
-    // --- POLYGLOT RACE ---
-    const racers = [
-      { name: ".th Native", icon: "⚡", x: 20, speed: 5.4, color: "#06b6d4" },
-      { name: "Rust", icon: "🦀", x: 20, speed: 5.2, color: "#f59e0b" },
-      { name: "Go", icon: "🐹", x: 20, speed: 4.6, color: "#22c55e" },
-      { name: "Python (IPC)", icon: "🐍", x: 20, speed: 3.1, color: "#a855f7" }
-    ];
-    const drawRace = () => {
-      ctx.fillStyle = "#050507";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#22c55e";
-      ctx.beginPath(); ctx.moveTo(395, 20); ctx.lineTo(395, 410); ctx.stroke();
-      racers.forEach((r, idx) => {
-        const y = 75 + idx * 90;
-        ctx.fillStyle = "#18181b";
-        ctx.fillRect(20, y, 375, 40);
-        ctx.fillStyle = r.color;
-        ctx.fillRect(20, y, Math.min(375, r.x), 40);
-        ctx.font = "22px sans-serif";
-        ctx.fillText(r.icon, Math.min(370, r.x), y + 28);
-        ctx.fillStyle = "#fafafa"; ctx.font = "12px monospace";
-        ctx.fillText(r.name, 26, y - 8);
-      });
-    };
-
-    actionRef.current.rollDice = () => {
-      if (over) return;
-      const roll = Math.floor(Math.random() * 6) + 1;
-      tile = Math.min(36, tile + roll);
-      addScore(roll * 10);
-      if (LADDERS[tile]) {
-        const d = LADDERS[tile];
-        setTip(`🎲 Rolled ${roll}! 🪜 Ladder boosted ${tile} → ${d}!`);
-        setTipBad(false);
-        tile = d;
-        addScore(40);
-      } else if (SNAKES[tile]) {
-        const d = SNAKES[tile];
-        setTip(`🎲 Rolled ${roll}! 🐿️💩 O(n^2) Squirrel Snake slid ${tile} → ${d}!`);
-        setTipBad(true);
-        tile = d;
-      } else {
-        setTip(`🎲 Rolled ${roll} → landed on tile #${tile}.`);
-        setTipBad(false);
-      }
-      drawLadders();
-      if (tile >= 36) {
-        addScore(100);
-        finish("🏆 Reached tile 36! Shipped production .th code!", true);
-      }
-    };
-
-    actionRef.current.startRace = () => {
-      if (timer) clearInterval(timer);
-      racers.forEach((r) => { r.x = 20; });
-      over = false;
-      setGameOverText(null);
-      timer = setInterval(() => {
-        let winner: (typeof racers)[number] | null = null;
-        for (const r of racers) {
-          r.x += r.speed + Math.random() * 4.5;
-          if (r.x >= 380 && !winner) winner = r;
-        }
-        drawRace();
-        if (winner) {
-          if (timer) clearInterval(timer);
-          addScore(winner.name === ".th Native" ? 150 : 80);
-          finish(`🏁 ${winner.icon} ${winner.name} won the polyglot race!`, true);
-        }
-      }, 60);
-    };
-
-    if (mode === "snake") {
-      setTip("Eat green .th icons. Dodge 💩/🐿️ legacy traps!");
-      drawSnake();
-      timer = setInterval(() => {
-        if (over) return;
-        dir = nextDir;
-        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-        if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) return finish("SANDBOX_BOUNDARY: Hit wall!");
-        if (snake.some((s) => s.x === head.x && s.y === head.y)) return finish("CYCLE_ERROR: Bit yourself!");
-        if (head.x === trap.x && head.y === trap.y) return finish(`${trap.icon} ${trap.label}: ${trap.reason}`);
-        snake.unshift(head);
-        if (head.x === orb.x && head.y === orb.y) {
-          addScore(10);
-          setTip(`+10 ${orb.icon} [${orb.label}] ${orb.tip}`);
-          setTipBad(false);
-          ({ orb, trap } = spawn());
-        } else {
-          snake.pop();
-        }
-        drawSnake();
-      }, 115);
-    } else if (mode === "tetris") {
-      setTip("Stack icon blocks (🦀 Rust, 🐍 Python, 🐹 Go, 🛡️ allow, 💎 dec)!");
-      drawTetris();
-      timer = setInterval(() => {
-        if (over) return;
-        if (!collide(piece.m, piece.x, piece.y + 1)) {
-          piece.y++;
-        } else {
-          piece.m.forEach((row, r) => row.forEach((v, c) => {
-            if (v && piece.y + r >= 0) board[piece.y + r][piece.x + c] = { c: piece.c, l: piece.l };
-          }));
-          let cleared = 0;
-          board = board.filter((row) => { if (row.every(Boolean)) { cleared++; return false; } return true; });
-          while (board.length < ROWS) board.unshift(Array(COLS).fill(null));
-          if (cleared > 0) {
-            addScore(cleared * 100);
-            setTip(`Cleared ${cleared} line(s) with ${piece.l}! +${cleared * 100}`);
-            setTipBad(false);
-          }
-          piece = mkPiece();
-          if (collide(piece.m, piece.x, piece.y)) finish("STACK_OVERFLOW: Board full!");
-        }
-        drawTetris();
-      }, 360);
-    } else if (mode === "ladders") {
-      setTip("Click Roll Dice! Climb 🪜 Ladders, dodge 🐍/🐿️💩 Snakes.");
-      drawLadders();
-    } else {
-      setTip("Click Start Polyglot Race to watch .th, Rust, Go & Python race!");
-      drawRace();
     }
+  }
 
-    const onKey = (e: KeyboardEvent) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
-      if (over) return;
-      if (mode === "snake") {
-        if ((e.key === "ArrowUp" || e.key === "w") && dir.y !== 1) nextDir = { x: 0, y: -1 };
-        if ((e.key === "ArrowDown" || e.key === "s") && dir.y !== -1) nextDir = { x: 0, y: 1 };
-        if ((e.key === "ArrowLeft" || e.key === "a") && dir.x !== 1) nextDir = { x: -1, y: 0 };
-        if ((e.key === "ArrowRight" || e.key === "d") && dir.x !== -1) nextDir = { x: 1, y: 0 };
-      } else if (mode === "tetris") {
-        if (e.key === "ArrowLeft" && !collide(piece.m, piece.x - 1, piece.y)) piece.x--;
-        if (e.key === "ArrowRight" && !collide(piece.m, piece.x + 1, piece.y)) piece.x++;
-        if (e.key === "ArrowDown" && !collide(piece.m, piece.x, piece.y + 1)) piece.y++;
-        if (e.key === "ArrowUp") {
-          const r = piece.m[0].map((_, i) => piece.m.map((row) => row[i]).reverse());
-          if (!collide(r, piece.x, piece.y)) piece.m = r;
-        }
-        if (e.key === " ") {
-          while (!collide(piece.m, piece.x, piece.y + 1)) piece.y++;
-        }
-        drawTetris();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      if (timer) clearInterval(timer);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [mode, runSeed]);
+  function resetMission() {
+    setCodes((prev) => ({ ...prev, [mission.id]: mission.starterCode }));
+    setResult(null);
+    setShowHint(false);
+  }
 
-  const shareText = `Unlocked ${getBadge(score)} (${score} pts) in TypeHuman (.th) Arcade! Zero legacy bugs, sandboxed polyglot execution. https://typehuman.cedzlabs.com/play`;
+  function shareProgress() {
+    const badges = MISSIONS.filter((m) => completed.includes(m.id))
+      .map((m) => m.badge)
+      .join(", ");
+    const text = `I just earned ${totalXp} XP mastering TypeHuman (.th) — ${completed.length}/${MISSIONS.length} engineering missions (${badges || "in progress"}) at https://typehuman.cedzlabs.com/play`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <Link
-        href="/"
-        className="mb-5 inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Home
-      </Link>
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <Link
+          href="/community"
+          className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Community
+        </Link>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
-            <Gamepad2 className="h-3.5 w-3.5" />
-            Interactive Browser Arcade (or run `th play` locally)
-          </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-            TypeHuman (<code>.th</code>) Arcade
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {(["snake", "tetris", "ladders", "race"] as Mode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={`rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
-                mode === m
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {m === "snake" && "🐍 Snake"}
-              {m === "tetris" && "🧱 Tetris"}
-              {m === "ladders" && "🎲 Snakes & Ladders"}
-              {m === "race" && "🏁 Polyglot Race"}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-foreground">
+            <Award className="h-3.5 w-3.5 text-primary" />
+            {totalXp} XP · {completed.length}/{MISSIONS.length} Missions
+          </span>
           <button
             type="button"
-            onClick={() => setRunSeed((s) => s + 1)}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-1.5 font-mono text-xs text-foreground hover:bg-accent"
+            onClick={shareProgress}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-muted-foreground hover:text-foreground"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Restart
+            <Share2 className="h-3.5 w-3.5" />
+            Share Badge
           </button>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-4 lg:col-span-7">
-          <canvas
-            ref={canvasRef}
-            width={440}
-            height={440}
-            className="max-w-full rounded-lg border border-border bg-[#050507]"
-          />
-          {mode === "ladders" && (
-            <button
-              type="button"
-              onClick={() => actionRef.current.rollDice?.()}
-              className="rounded-md bg-primary px-4 py-2 font-mono text-xs font-semibold text-primary-foreground"
-            >
-              🎲 Roll Dice
-            </button>
-          )}
-          {mode === "race" && (
-            <button
-              type="button"
-              onClick={() => actionRef.current.startRace?.()}
-              className="rounded-md bg-primary px-4 py-2 font-mono text-xs font-semibold text-primary-foreground"
-            >
-              🏁 Start Polyglot Race
-            </button>
-          )}
+      <div className="mb-8 border-b border-border pb-6">
+        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
+          <Sparkles className="h-3.5 w-3.5 text-primary" />
+          Gamified Project Mastery · CLI: <code>th play</code>
         </div>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          Learn TypeHuman by Fixing Real Project Problems
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          Each mission teaches a practical skill you use in real <code>.th</code> projects: locking down AI sandboxes, eliminating float drift, optimizing <code>O(n²)</code> loops, signing ASTs with <code>th sign</code>, and publishing packages.
+        </p>
+      </div>
 
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5 lg:col-span-5">
-          <div className="space-y-2 font-mono text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Score</span>
-              <strong className="text-foreground">{score}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Best</span>
-              <strong className="text-foreground">{best}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Achievement</span>
-              <strong className="text-foreground">{getBadge(score)}</strong>
-            </div>
-          </div>
+      <div className="grid gap-8 lg:grid-cols-12">
+        {/* Left Mission Selector */}
+        <aside className="space-y-2.5 lg:col-span-4">
+          {MISSIONS.map((m) => {
+            const done = completed.includes(m.id);
+            const active = m.id === mission.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setActiveId(m.id);
+                  setResult(null);
+                  setShowHint(false);
+                }}
+                className={`w-full rounded-xl border p-4 text-left transition-colors ${
+                  active
+                    ? "border-primary bg-card"
+                    : "border-border bg-card/60 hover:bg-accent/50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
+                  <span>
+                    Mission {m.number} · {m.category}
+                  </span>
+                  <span className={done ? "text-emerald-400" : "text-primary"}>
+                    {done ? "✓ Completed" : `+${m.xp} XP`}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-foreground">{m.title}</span>
+                  {done && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />}
+                </div>
+              </button>
+            );
+          })}
+        </aside>
 
-          <div
-            className={`rounded-lg border border-border bg-background p-3 font-mono text-xs leading-relaxed ${
-              tipBad ? "text-red-400" : "text-emerald-400"
-            }`}
-          >
-            {tip}
-          </div>
+        {/* Right Interactive Mission Workbench */}
+        <section className="space-y-5 lg:col-span-8">
+          <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-xs text-primary">
+                Mission {mission.number} · Badge: {mission.badge}
+              </span>
+              <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                +{mission.xp} XP
+              </span>
+            </div>
 
-          {gameOverText && (
-            <div className="space-y-2 rounded-lg border border-primary/40 bg-background p-3">
-              <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground">
-                <Share2 className="h-3.5 w-3.5" />
-                {gameOverText}
+            <h2 className="text-xl font-semibold text-foreground">{mission.title}</h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">{mission.problem}</p>
+
+            <div className="rounded-lg border border-border bg-background p-3 text-xs">
+              <span className="font-mono font-semibold text-foreground">Objective: </span>
+              <span className="text-muted-foreground">{mission.goal}</span>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-border bg-background">
+              <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-2 font-mono text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Terminal className="h-3.5 w-3.5" />
+                  mission_{mission.number}.th
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowHint((h) => !h)}
+                    className="rounded px-2 py-0.5 text-[11px] hover:bg-accent hover:text-foreground"
+                  >
+                    {showHint ? "Hide Hint" : "Show Hint"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetMission}
+                    className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] hover:bg-accent hover:text-foreground"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-md bg-primary px-3 py-1.5 font-mono text-xs font-medium text-primary-foreground"
-                >
-                  Post on X
-                </a>
+
+              <textarea
+                aria-label="Mission code editor"
+                value={currentCode}
+                onChange={(e) =>
+                  setCodes((prev) => ({ ...prev, [mission.id]: e.target.value }))
+                }
+                rows={8}
+                spellCheck={false}
+                className="w-full resize-y bg-background p-4 font-mono text-xs leading-relaxed text-foreground outline-none sm:text-[13px]"
+              />
+            </div>
+
+            {showHint && (
+              <div className="rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs text-muted-foreground">
+                Hint: <span className="text-foreground">{mission.hint}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigator.clipboard.writeText(shareText)}
-                  className="rounded-md border border-border bg-card px-3 py-1.5 font-mono text-xs text-foreground"
+                  onClick={runCheck}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
-                  Copy Badge
+                  <Play className="h-3.5 w-3.5" />
+                  Verify Solution
                 </button>
+                <Link
+                  href={`/ide?name=${encodeURIComponent(`mission_${mission.number}.th`)}&code=${encodeURIComponent(currentCode)}`}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent"
+                >
+                  <Code2 className="h-3.5 w-3.5" />
+                  Open in IDE
+                </Link>
               </div>
-            </div>
-          )}
 
-          <div className="text-xs leading-relaxed text-muted-foreground">
-            <strong>Controls:</strong> Arrow keys or WASD for Snake; ←/→/↑/↓/Space for Tetris; click Roll Dice / Start Race for board &amp; race modes.
+              {mission.number < MISSIONS.length && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveId(MISSIONS[mission.number].id);
+                    setResult(null);
+                    setShowHint(false);
+                  }}
+                  className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Next Mission
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            {result && (
+              <div
+                aria-live="polite"
+                className={`rounded-xl border p-4 text-xs space-y-1 ${
+                  result.passed
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                }`}
+              >
+                <div className="font-mono font-semibold">
+                  {result.passed ? "✓ MISSION PASSED" : "✗ NEEDS WORK"} · {result.metric}
+                </div>
+                <p>{result.feedback}</p>
+              </div>
+            )}
           </div>
-        </div>
+
+          {/* Earned Badges Summary */}
+          <div className="grid gap-3 sm:grid-cols-5">
+            {MISSIONS.map((m) => {
+              const unlocked = completed.includes(m.id);
+              const Icon =
+                m.number === 1
+                  ? Lock
+                  : m.number === 2
+                    ? Sparkles
+                    : m.number === 3
+                      ? Gauge
+                      : m.number === 4
+                        ? ShieldCheck
+                        : Package;
+              return (
+                <div
+                  key={m.id}
+                  className={`rounded-xl border p-3 text-center space-y-1.5 ${
+                    unlocked ? "border-emerald-500/40 bg-card" : "border-border bg-card/40 opacity-60"
+                  }`}
+                >
+                  <Icon className={`mx-auto h-4 w-4 ${unlocked ? "text-emerald-400" : "text-muted-foreground"}`} />
+                  <div className="font-mono text-[11px] font-medium text-foreground">{m.badge}</div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </main>
   );
