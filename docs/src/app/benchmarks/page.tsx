@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Code2, Cpu, Gauge, ShieldAlert, XCircle } from "lucide-react";
+import { AnimatedBenchmarkBars } from "@/components/AnimatedBenchmarkBars";
 
 export const metadata: Metadata = {
   title: "Benchmarks & Case Studies",
@@ -89,8 +90,25 @@ export default function BenchmarksPage() {
           Same task. Nine runtimes. One honest table.
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Every number below was measured directly on an Apple M1 MacBook Air. We show both where TypeHuman wins (exactness, safety, polyglot ergonomics) and where raw native languages win.
+          Every number below was measured directly on an Apple M1 MacBook Air. We show both where TypeHuman wins (orchestration, safety, exactness, polyglot ergonomics) and where raw native languages win.
         </p>
+
+        <div className="grid gap-4 pt-2 sm:grid-cols-2 text-xs">
+          <div className="rounded-xl border border-border bg-card p-4 space-y-1.5">
+            <div className="font-mono font-semibold text-muted-foreground">TypeHuman is NOT trying to be:</div>
+            <ul className="space-y-1 text-muted-foreground">
+              <li>✗ Faster than pure Rust or C on raw CPU loops</li>
+              <li>✗ A replacement for PyTorch or npm libraries</li>
+            </ul>
+          </div>
+          <div className="rounded-xl border border-primary/40 bg-card p-4 space-y-1.5">
+            <div className="font-mono font-semibold text-primary">TypeHuman IS built to be:</div>
+            <ul className="space-y-1 text-foreground">
+              <li>✓ The safest AI-era polyglot orchestrator (9 runtimes, 1 file)</li>
+              <li>✓ Exact base-10 math + capability sandbox + Ed25519 provenance</li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       {/* Correctness Table */}
@@ -188,34 +206,7 @@ export default function BenchmarksPage() {
             </tbody>
           </table>
         </div>
-        <div className="grid gap-6 md:grid-cols-2">
-          {PERF_BARS.map((group) => (
-            <div key={group.label} className="rounded-xl border border-border bg-card p-6 space-y-4">
-              <div>
-                <h3 className="text-base font-semibold text-foreground">{group.label}</h3>
-                <p className="font-mono text-xs text-muted-foreground">{group.unit}</p>
-              </div>
-              <div className="space-y-3">
-                {group.items.map((item) => (
-                  <div key={item.name} className="space-y-1">
-                    <div className="flex justify-between font-mono text-xs">
-                      <span className="text-foreground">{item.name}</span>
-                      <span className={item.highlight ? "text-primary font-semibold" : "text-muted-foreground"}>
-                        {item.value} ms
-                      </span>
-                    </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className={`h-full rounded-full ${item.highlight ? "bg-primary" : "bg-muted-foreground/50"}`}
-                        style={{ width: `${item.pct}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <AnimatedBenchmarkBars />
 
         {/* 1-Billion-Point Streaming Benchmark */}
         <div className="rounded-xl border border-border bg-card p-6 space-y-3">
