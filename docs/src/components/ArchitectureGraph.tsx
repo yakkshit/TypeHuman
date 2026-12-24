@@ -177,6 +177,26 @@ export function ArchitectureGraph() {
           ))}
         </svg>
       </div>
+
+      {/* Step-by-step compiler execution stages */}
+      <div className="mt-6 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+        <div className="rounded-lg border border-border bg-background p-3 space-y-1">
+          <div className="font-mono text-[11px] font-semibold text-primary">1. Preprocessor &amp; Lexer</div>
+          <p className="text-muted-foreground">Normalizes Unicode math (π, ∑, ∫, √), <code>1..10</code> ranges, <code>|&gt;</code> pipes, and safe pointers (<code>-&gt;</code>).</p>
+        </div>
+        <div className="rounded-lg border border-border bg-background p-3 space-y-1">
+          <div className="font-mono text-[11px] font-semibold text-primary">2. Checker &amp; AST Hash</div>
+          <p className="text-muted-foreground">Enforces <code>TH001–TH023</code>, validates <code>allow &#123; fs, net, exec &#125;</code>, and computes canonical SHA-256 + <code>th sign</code>.</p>
+        </div>
+        <div className="rounded-lg border border-border bg-background p-3 space-y-1">
+          <div className="font-mono text-[11px] font-semibold text-primary">3. Lowering &amp; Sandbox VM</div>
+          <p className="text-muted-foreground">Lowers to strict JS/TS/TSX and executes inside an isolated <code>node:vm</code> context with capability-gated <code>os</code>/<code>rest</code>.</p>
+        </div>
+        <div className="rounded-lg border border-border bg-background p-3 space-y-1">
+          <div className="font-mono text-[11px] font-semibold text-primary">4. Polyglot Bridges &amp; Profiler</div>
+          <p className="text-muted-foreground">Runs SHA-256 cached native binaries (Rust/Go/C/Zig) &amp; <code>.typehuman/venv</code> (Python), reporting Time &amp; Heap in <code>th debug</code>.</p>
+        </div>
+      </div>
     </div>
   );
 }

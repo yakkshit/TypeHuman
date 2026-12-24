@@ -132,6 +132,62 @@ export default function BenchmarksPage() {
       {/* Measured Performance Bars */}
       <section className="space-y-6">
         <h2 className="text-2xl font-semibold text-foreground">Measured Apple M1 Timings</h2>
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-border bg-muted/50 text-muted-foreground">
+                <th className="px-4 py-3 font-medium">Program (<code>th debug</code>)</th>
+                <th className="px-4 py-3 font-mono font-medium">Total Time</th>
+                <th className="px-4 py-3 font-mono font-medium">Space (Heap Delta)</th>
+                <th className="px-4 py-3 font-medium">Measured Bridge / Breakdown</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              <tr>
+                <td className="px-4 py-3 font-mono text-primary">packages/th-dungeon/dungeon.th</td>
+                <td className="px-4 py-3 font-mono font-semibold text-emerald-400">2.05 ms</td>
+                <td className="px-4 py-3 font-mono text-foreground">0.0 KB</td>
+                <td className="px-4 py-3 text-muted-foreground">Pure .th + exact <code>dec()</code> + contracts</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-primary">examples/fintech-ledger/main.th</td>
+                <td className="px-4 py-3 font-mono font-semibold text-emerald-400">2.45 ms</td>
+                <td className="px-4 py-3 font-mono text-foreground">0.0 KB</td>
+                <td className="px-4 py-3 text-muted-foreground">Exact USD ledger + Graph fraud cycle detection</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-primary">examples/hello.th</td>
+                <td className="px-4 py-3 font-mono font-semibold text-emerald-400">5.37 ms</td>
+                <td className="px-4 py-3 font-mono text-foreground">0.0 KB</td>
+                <td className="px-4 py-3 text-muted-foreground"><code>∑([1,2,3])</code> + typed <code>fn momentum()</code></td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-primary">examples/fullstack-app/benchmark.th</td>
+                <td className="px-4 py-3 font-mono font-semibold text-emerald-400">23.68 ms</td>
+                <td className="px-4 py-3 font-mono text-foreground">0.0 KB</td>
+                <td className="px-4 py-3 text-muted-foreground">.th 5,000x ∑: 1.00ms · Rust: 4.35ms · Python: 17.55ms</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-primary">examples/billion-scale/main.th</td>
+                <td className="px-4 py-3 font-mono font-semibold text-emerald-400">33.48 ms</td>
+                <td className="px-4 py-3 font-mono text-foreground">0.0 KB</td>
+                <td className="px-4 py-3 text-muted-foreground">Rust 1B stream: 12.03ms · Python ML: 19.46ms · L2 weight table</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-primary">examples/data-science-matrix/main.th</td>
+                <td className="px-4 py-3 font-mono font-semibold text-emerald-400">50.58 ms</td>
+                <td className="px-4 py-3 font-mono text-foreground">0.0 KB</td>
+                <td className="px-4 py-3 text-muted-foreground">∫, ∂, dot, A*B, det · Rust L2: 5.11ms · Python stats: 44.00ms</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-primary">examples/phase2_polyglot.th</td>
+                <td className="px-4 py-3 font-mono font-semibold text-emerald-400">167.20 ms</td>
+                <td className="px-4 py-3 font-mono text-foreground">0.0 KB</td>
+                <td className="px-4 py-3 text-muted-foreground">Live REST + Py: 48.71ms + Go: 30.37ms + Matrix + Queue</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div className="grid gap-6 md:grid-cols-2">
           {PERF_BARS.map((group) => (
             <div key={group.label} className="rounded-xl border border-border bg-card p-6 space-y-4">
