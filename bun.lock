@@ -27,9 +27,13 @@
         "typescript": "^5.8.0",
       },
     },
+    "packages/th-dungeon": {
+      "name": "@typehuman/dungeon",
+      "version": "0.6.7",
+    },
     "packages/th-honeypot": {
       "name": "@typehuman/honeypot",
-      "version": "0.6.4",
+      "version": "0.6.7",
       "devDependencies": {
         "@types/node": "^22.0.0",
         "typescript": "^5.8.0",
@@ -37,7 +41,7 @@
     },
     "packages/thc": {
       "name": "typehuman",
-      "version": "0.6.4",
+      "version": "0.6.7",
       "bin": {
         "th": "dist/src/cli.js",
       },
@@ -51,7 +55,7 @@
     },
     "packages/vscode-typehuman": {
       "name": "vscode-typehuman",
-      "version": "0.6.4",
+      "version": "0.6.7",
     },
   },
   "packages": {
@@ -184,6 +188,8 @@
     "@turbo/windows-64": ["@turbo/windows-64@2.11.17", "", { "os": "win32", "cpu": "x64" }, "sha512-KMDGd+pWezbzjY8u7ThpDTUdAjMq0joj+SlfjgFCiMTf0vuQgvFE1YEd4vQydeHWYao7MZrvYIf2fJMrkA9IUw=="],
 
     "@turbo/windows-arm64": ["@turbo/windows-arm64@2.11.17", "", { "os": "win32", "cpu": "arm64" }, "sha512-5/uqWt1QcGV9uMcIhAwVmr3iN4KiQNV6a16+MgXjl77Qqcg+guwerDfwvWoJ6vqEIz3oY6srD+NLbUWSNcGScQ=="],
+
+    "@typehuman/dungeon": ["@typehuman/dungeon@workspace:packages/th-dungeon"],
 
     "@typehuman/honeypot": ["@typehuman/honeypot@workspace:packages/th-honeypot"],
 

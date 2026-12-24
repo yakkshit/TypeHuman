@@ -31,12 +31,23 @@ const PERF_BARS: BarGroup[] = [
       { name: "TypeHuman dec() (zero drift)", value: 63.04, pct: 100, highlight: true },
       { name: "Python float (drifts +1.4e-11)", value: 0.55, pct: 4, highlight: false }
     ]
+  },
+  {
+    label: "1,000,000 Integer Sum: Rust vs Go vs Python vs .th",
+    unit: "ms (Apple M1, lower is faster)",
+    note: "Rust & Go win raw CPU loops — that is why .th lets you call rust.run() & go.run() from one file.",
+    items: [
+      { name: "Rust (-O native)", value: 0.01, pct: 2, highlight: false },
+      { name: "Go (native binary)", value: 0.36, pct: 4, highlight: false },
+      { name: "Python 3.11 (C range sum)", value: 8.23, pct: 26, highlight: false },
+      { name: "TypeHuman (.th / Bun loop)", value: 31.88, pct: 100, highlight: true }
+    ]
   }
 ];
 
 export function AnimatedBenchmarkBars() {
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-3">
       {PERF_BARS.map((group) => (
         <div key={group.label} className="rounded-xl border border-border bg-card p-6 space-y-4">
           <div>

@@ -20,6 +20,7 @@ import { WhyThSimulator } from "@/components/WhyThSimulator";
 import { ScrollArea } from "@/components/ScrollArea";
 import { MotionReveal } from "@/components/MotionReveal";
 import { TourButtonAndModal } from "@/components/TourModal";
+import { AnimatedBenchmarkBars } from "@/components/AnimatedBenchmarkBars";
 
 const FEATURES = [
   {
@@ -198,6 +199,8 @@ export default function HomePage() {
               <div className="text-xs text-muted-foreground">Python, Rust, Go, C, C++20, PHP, R, C#, TS</div>
             </Link>
           </div>
+
+          <AnimatedBenchmarkBars />
 
           {/* Vector Layer Graph: How .th works under the hood */}
           <div className="pt-4 space-y-2">
