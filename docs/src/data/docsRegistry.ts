@@ -33,8 +33,15 @@ export const DOC_GROUPS: DocNavGroup[] = [
         id: "updates",
         slug: "Updates-and-CLI",
         label: "Updates & CLI Reference",
-        keywords: "update upgrade security-fix check debug graph adapters doctor version fmt edit play",
-        summary: "Single-command CLI reference synced with llms.txt: th check, debug, graph, adapters, update, and security-fix."
+        keywords: "update upgrade security-fix check debug graph adapters doctor version fmt edit play pkg skill",
+        summary: "Single-command CLI reference synced with llms.txt: th check, debug, graph, adapters, pkg, skill, update, and security-fix."
+      },
+      {
+        id: "packages-skills",
+        slug: "Packages-and-AI-Skills",
+        label: "Packages & AI Skills",
+        keywords: "package pkg init check add pkgs remove publish duplicate skill init SKILL.md agents O(1)",
+        summary: "Create, validate, and install zero-postinstall .th packages and O(1)-context AI agent skills."
       },
       {
         id: "play-fmt-edit",

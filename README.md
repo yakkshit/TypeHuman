@@ -75,29 +75,36 @@ th update
 th update --security
 ```
 
-### Publishing a `.th` Package
+### Creating & Publishing a `.th` Package
 
-TypeHuman packages can be distributed and consumed in three ways today:
+TypeHuman packages install into `.typehuman/pkgs/` with **zero `postinstall` scripts**, AST/function duplicate protection, and explicit `allow {}` capability sandboxes:
 
-1. **Publish to npm (recommended for JS/TS & Next.js consumers):**
-   Compile your `.th` module to TypeScript or TSX, then publish it as a standard npm package:
+1. **Scaffold, validate, & sign a native `.th` package:**
    ```bash
-   # Compile your .th entry file to TypeScript (or --target=tsx for React)
-   th build mypkg.th --target=ts
-
-   # Publish to npm (include the generated .th.ts/.js + .th source)
-   npm publish --access public
+   th pkg init my-math-pkg
+   cd my-math-pkg
+   th test test.th     # run built-in package tests
+   th pkg check .      # validate th.json, TH001-TH023 rules, allow {}, & AST hash
+   th sign index.th    # attach Ed25519 human provenance signature
    ```
-   Consumers can then `npm install your-pkg` and import the compiled helpers directly.
-
-2. **Share `.th` modules directly via `th.json` + `use`:**
-   Initialize a manifest with `th init` (`th.json`), expose your `.th` entry file in a Git repository or npm tarball, and import it in another `.th` file with `use`:
+   Consumers install it with `th add ./my-math-pkg` and import via:
    ```th
-   use { calcTotal } from "./mypkg.th"
+   use math from "my-math-pkg"
+   print(math.addExact("0.1", "0.2")) // "0.3"
    ```
 
-3. **Python / Polyglot consumers:**
-   Include your `.th` source alongside a `pyproject.toml` or `requirements.txt` (`th run` / `py.import()` automatically manages `.th` Python dependencies).
+2. **Compile for JS/TS, React, or Next.js (`--target=ts|react|nextjs-api`):**
+   ```bash
+   th build index.th --target=ts          # TypeScript module
+   th build HeroCard.thx                  # React .tsx component
+   th build api.th --target=nextjs-api    # Next.js App Router route handler
+   ```
+
+3. **`O(1)` AI Agent Skill (`th skill init`):**
+   Install TypeHuman's compact `< 4 KB` skill file into any project so AI coding agents follow `.th` rules without context bloat:
+   ```bash
+   th skill init   # writes .agents/skills/typehuman/SKILL.md (also at /skill.md)
+   ```
 
 ## Documentation
 

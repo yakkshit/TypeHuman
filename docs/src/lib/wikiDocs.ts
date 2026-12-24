@@ -99,9 +99,60 @@ These commands match \`/llms.txt\` 1:1:
 | \`th edit <file.th>\` | Open in terminal editor with \`th check\` on save |
 | \`th fmt [--check] <file.th>\` | Format \`.th\` source consistently |
 | \`th doctor\` | Verify local runtimes (\`bun\`, \`python3\`, \`rustc\`, \`go\`, \`cc\`, \`zig\`, etc.) |
+| \`th add <dir>\` / \`th pkgs\` / \`th remove <pkg>\` | Install, list, or remove \`.th\` packages in \`.typehuman/pkgs/\` (zero \`postinstall\`) |
+| \`th pkg init <name>\` / \`th pkg check [dir]\` | Scaffold and validate a \`.th\` package (\`th.json\`, \`index.th\`, \`test.th\`) |
+| \`th skill init\` | Install compact \`< 4 KB\` \`O(1)\`-context AI \`SKILL.md\` into \`.agents/skills/typehuman/\` |
 | \`th update\` | Update CLI/runtime to the latest release |
 | \`th security-fix\` | Apply security & bug-fix patches only |
 | \`th keygen\` / \`th sign\` / \`th verify\` | Ed25519 human provenance |`,
+  "Packages-and-AI-Skills": `## 1. Creating a \`.th\` Package
+
+Scaffold a clean, sandboxed package in one command:
+
+\`\`\`bash
+th pkg init my-math-pkg
+cd my-math-pkg
+\`\`\`
+
+This creates three files:
+- \`th.json\` — package manifest (\`name\`, \`version\`, \`main: "index.th"\`, \`license: "MIT"\`)
+- \`index.th\` — starts with \`allow { fs: false, net: false, exec: false }\` and typed \`fn\` exports
+- \`test.th\` — built-in \`test "..." { assert(...) }\` suite
+
+Validate your package before sharing or publishing:
+
+\`\`\`bash
+th test test.th     # run package tests
+th pkg check .      # validate th.json, TH001-TH023 rules, allow {}, and AST hash
+th sign index.th    # attach Ed25519 human provenance signature
+\`\`\`
+
+## 2. Installing & Importing Packages
+
+TypeHuman installs packages into \`.typehuman/pkgs/\` with **zero \`postinstall\` scripts** and records AST hashes + capabilities in \`.typehuman/th.lock.json\`:
+
+\`\`\`bash
+th add ./my-math-pkg
+th pkgs
+\`\`\`
+
+\`\`\`th
+use math from "my-math-pkg"
+print(math.addExact("0.1", "0.2")) // "0.3"
+\`\`\`
+
+> [!IMPORTANT]
+> **Duplicate & Clone Protection:** \`th add\` blocks identical package ASTs (\`DuplicatePackageError\`) and duplicate function bodies (\`DuplicateFunctionError\`). Reuse existing packages via \`use\` instead of copying utilities.
+
+## 3. \`O(1)\` AI Agent Skill (\`th skill init\`)
+
+Instead of pasting huge docs into prompts, install TypeHuman's compact \`< 4 KB\` skill file once per project:
+
+\`\`\`bash
+th skill init
+\`\`\`
+
+This writes \`.agents/skills/typehuman/SKILL.md\` (also hosted at [https://typehuman.cedzlabs.com/skill.md](/skill.md)), giving AI coding agents exact syntax, sandbox, complexity, and package-authoring rules with \`O(1)\` context overhead.`,
   "OS-Sandbox-Allow": `## Capability Manifest
 
 Every \`.th\` file starts locked down. Sensitive operations require an explicit \`allow\` manifest at the top of the file:

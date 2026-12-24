@@ -28,7 +28,10 @@ th hello.th
 - `th check <file.th>` — Validate syntax rules & AST hash (`--json` supported)
 - `th debug <file.th>` — Run with Time & Space (heap delta) trace
 - `th graph <file.th>` — Emit deterministic Knowledge Graph JSON
-- `th adapters` — List installed polyglot adapters (`py`, `rust`, `go`)
+- `th adapters` — List installed polyglot adapters (`py`, `rust`, `go`, `zig`, `c`, `cpp`, `php`, `r`, `csharp`)
+- `th pkg init <name>` / `th pkg check [dir]` — Scaffold and validate a `.th` package (`th.json`, `index.th`, `test.th`)
+- `th add <dir>` / `th pkgs` / `th remove <pkg>` — Install/list/remove `.th` packages in `.typehuman/pkgs/` (zero `postinstall`, duplicate-guarded)
+- `th skill init` — Install compact `< 4 KB` `O(1)`-context AI `SKILL.md` into `.agents/skills/typehuman/`
 - `th keygen` / `th sign` / `th verify` — Passphrase-encrypted Ed25519 human provenance
 
 Developed by **CedzLabs** · Maintained by **Yakkshit** · MIT License.
