@@ -84,12 +84,20 @@ export default async function DocSlugPage({
               Edit this page on GitHub Wiki
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
-            <Link
-              href="/playground"
-              className="font-mono text-muted-foreground hover:text-foreground"
-            >
-              Test in Playground →
-            </Link>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href="/play"
+                className="font-mono text-primary hover:underline"
+              >
+                ⚔️ Test this rule in TH Dungeon →
+              </Link>
+              <Link
+                href="/ide"
+                className="font-mono text-muted-foreground hover:text-foreground"
+              >
+                Open in IDE →
+              </Link>
+            </div>
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">

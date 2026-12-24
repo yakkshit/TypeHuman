@@ -7,96 +7,51 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BookOpen,
   FileCode2,
+  Flame,
+  Play,
   RotateCcw,
   Share2,
+  ShieldAlert,
+  Sparkles,
+  Terminal,
   Volume2,
-  VolumeX
+  VolumeX,
+  X
 } from "lucide-react";
+import roomsData from "@/data/dungeonRooms.json";
+import { runDungeonCode, type DungeonExecResult } from "@/lib/dungeonRunner";
 
-type Tile = "." | "#" | "K" | "D" | "S" | "L" | "E" | "F" | "G";
-
-interface LevelDef {
+interface DungeonRoom {
   id: string;
+  zone: string;
+  number: number;
   name: string;
   fileName: string;
-  subtitle: string;
-  thLesson: string;
-  map: string[];
-  patrols: Array<{ x: number; y: number; dx: number; dy: number }>;
+  enemy: string;
+  prompt: string;
+  starterCode: string;
+  hint: string;
+  codexTitle: string;
+  codexLesson: string;
+  docSlug: string;
+  errorCode: string;
+  xp: number;
 }
 
-const LEVELS: LevelDef[] = [
-  {
-    id: "sandbox-clearing",
-    name: "Sector 1: Sandbox Clearing",
-    fileName: "hello.th",
-    subtitle: "Grab the allow{} Key (🔑) to unlock the gate (🧱) and reach the Portal (🏁).",
-    thLesson: "Every .th file starts locked. Explicit allow { ... } opens only what you permit.",
-    map: [
-      "############",
-      "#P..#......#",
-      "#.#.#.####.#",
-      "#K#...#..#.#",
-      "###.###.##.#",
-      "#...F...G.E#",
-      "############"
-    ],
-    patrols: [{ x: 6, y: 1, dx: 1, dy: 0 }]
-  },
-  {
-    id: "drift-swamp",
-    name: "Sector 2: Float Drift Swamp",
-    fileName: "fintech_ledger.th",
-    subtitle: "Collect the Decimal Gem (💎) to cross Float Drift (💧) without losing HP!",
-    thLesson: "0.1 + 0.2 drifts in IEEE-754 floats; dec() keeps your ledger exact.",
-    map: [
-      "############",
-      "#P.D.#.....#",
-      "#.##.#.###.#",
-      "#..F...#K#.#",
-      "##.###.#G#.#",
-      "#..F..S...E#",
-      "############"
-    ],
-    patrols: [
-      { x: 5, y: 1, dx: 0, dy: 1 },
-      { x: 8, y: 5, dx: -1, dy: 0 }
-    ]
-  },
-  {
-    id: "squirrel-canopy",
-    name: "Sector 3: O(n²) Squirrel Canopy",
-    fileName: "vega_nav.th",
-    subtitle: "Grab the Human Sign Shield (🛡️) to freeze AI Bots (👾) & reach the Temple!",
-    thLesson: "th sign binds your Ed25519 key to the AST so unverified AI bots can't spoof you.",
-    map: [
-      "############",
-      "#P...#..K..#",
-      "#.##.#.###.#",
-      "#D.F...#S..#",
-      "####.#.#.#.#",
-      "#....F...GE#",
-      "############"
-    ],
-    patrols: [
-      { x: 3, y: 1, dx: 1, dy: 0 },
-      { x: 6, y: 5, dx: -1, dy: 0 },
-      { x: 9, y: 3, dx: 0, dy: 1 }
-    ]
-  }
-];
+const ROOMS = roomsData as DungeonRoom[];
 
-const PROJECT_FILES_SAMPLE = [
-  { name: "hello.th", isTh: true },
-  { name: "fintech_ledger.th", isTh: true },
-  { name: "vega_nav.th", isTh: true },
-  { name: "package.json", isTh: false },
-  { name: "README.md", isTh: false },
-  { name: "tsconfig.json", isTh: false }
-];
+const INERT_NON_TH_FILES = ["package.json", "README.md", "tsconfig.json"];
 
-function playBeep(muted: boolean, freq: number, dur = 0.08) {
+function getRank(xp: number): string {
+  if (xp >= 900) return "AST Knight";
+  if (xp >= 500) return "Sandbox Guardian";
+  if (xp >= 200) return "Verified Human";
+  return "Draft AI";
+}
+
+function playTone(muted: boolean, freq: number, dur = 0.08) {
   if (muted || typeof window === "undefined") return;
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -106,364 +61,319 @@ function playBeep(muted: boolean, freq: number, dur = 0.08) {
     const gain = ctx.createGain();
     osc.type = "square";
     osc.frequency.value = freq;
-    gain.gain.value = 0.04;
+    gain.gain.value = 0.035;
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + dur);
   } catch {
-    // ignore audio block
+    // ignore
   }
 }
 
 export default function PlayPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [levelIdx, setLevelIdx] = useState(0);
+  const [roomIdx, setRoomIdx] = useState(0);
+  const [code, setCode] = useState(ROOMS[0].starterCode);
+  const [hp, setHp] = useState(5);
+  const [xp, setXp] = useState(0);
+  const [drift, setDrift] = useState(0);
+  const [codex, setCodex] = useState<string[]>([]);
+  const [unlockedRooms, setUnlockedRooms] = useState<string[]>([]);
+  const [execResult, setExecResult] = useState<DungeonExecResult | null>(null);
+  const [showHint, setShowHint] = useState(false);
+  const [showCodex, setShowCodex] = useState(false);
+  const [crtOn, setCrtOn] = useState(true);
   const [muted, setMuted] = useState(false);
-  const [selectedFile, setSelectedFile] = useState("hello.th");
-  const [customThName, setCustomThName] = useState<string | null>(null);
-  const [score, setScore] = useState(0);
-  const [best, setBest] = useState(0);
-  const [hp, setHp] = useState(3);
-  const [hasKey, setHasKey] = useState(false);
-  const [hasDec, setHasDec] = useState(false);
-  const [hasShield, setHasShield] = useState(false);
-  const [statusMsg, setStatusMsg] = useState("Use Arrow Keys / WASD to survive the Code Jungle!");
-  const [wonLevel, setWonLevel] = useState(false);
-  const [gameOver, setGameOver] = useState(false);
+  const [shaking, setShaking] = useState(false);
+  const [player, setPlayer] = useState({ x: 1, y: 3 });
+  const [enemyPos, setEnemyPos] = useState({ x: 7, y: 3, dx: 0, dy: 1 });
+  const [roomNotice, setRoomNotice] = useState("Approach the Code Lock (🔒) or run .th in the Dungeon Terminal!");
 
-  const level = LEVELS[levelIdx];
+  const room = ROOMS[roomIdx];
+  const isUnlocked = unlockedRooms.includes(room.id);
+  const hasArmor = codex.includes(room.id);
 
-  const initialGrid = useMemo(() => {
-    let px = 1;
-    let py = 1;
-    const grid: Tile[][] = level.map.map((row, y) =>
-      row.split("").map((ch, x) => {
-        if (ch === "P") {
-          px = x;
-          py = y;
-          return ".";
-        }
-        return ch as Tile;
-      })
-    );
-    return { grid, px, py };
-  }, [level]);
-
-  const [grid, setGrid] = useState<Tile[][]>(initialGrid.grid);
-  const [player, setPlayer] = useState({ x: initialGrid.px, y: initialGrid.py });
-  const [bots, setBots] = useState(level.patrols);
-
-  const resetLevel = useCallback(
-    (idx = levelIdx) => {
-      const target = LEVELS[idx];
-      let px = 1;
-      let py = 1;
-      const fresh = target.map.map((row, y) =>
-        row.split("").map((ch, x) => {
-          if (ch === "P") {
-            px = x;
-            py = y;
-            return ".";
-          }
-          return ch as Tile;
-        })
-      );
-      setGrid(fresh);
-      setPlayer({ x: px, y: py });
-      setBots(target.patrols.map((b) => ({ ...b })));
-      setHp(3);
-      setHasKey(false);
-      setHasDec(false);
-      setHasShield(false);
-      setWonLevel(false);
-      setGameOver(false);
-      setStatusMsg(`Loaded ${target.fileName} — Use Arrow Keys / WASD!`);
-    },
-    [levelIdx]
-  );
-
+  // Load saved state + ?room= deep link
   useEffect(() => {
-    const saved = Number(window.localStorage.getItem("th_jungle_best") || "0");
-    setBest(saved);
-  }, []);
-
-  useEffect(() => {
-    resetLevel(levelIdx);
-  }, [levelIdx, resetLevel]);
-
-  const updateBest = useCallback((nextScore: number) => {
-    setBest((prev) => {
-      const bestVal = Math.max(prev, nextScore);
-      try {
-        window.localStorage.setItem("th_jungle_best", String(bestVal));
-      } catch {
-        // ignore
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("th_dungeon_save") || "null");
+      if (saved) {
+        if (typeof saved.xp === "number") setXp(saved.xp);
+        if (typeof saved.hp === "number") setHp(Math.max(1, saved.hp));
+        if (Array.isArray(saved.codex)) setCodex(saved.codex);
+        if (Array.isArray(saved.unlockedRooms)) setUnlockedRooms(saved.unlockedRooms);
       }
-      return bestVal;
-    });
+      const params = new URLSearchParams(window.location.search);
+      const qRoom = params.get("room");
+      if (qRoom) {
+        const found = ROOMS.findIndex((r) => r.id === qRoom);
+        if (found !== -1) {
+          setRoomIdx(found);
+          setCode(ROOMS[found].starterCode);
+        }
+      }
+    } catch {
+      // ignore
+    }
   }, []);
+
+  // Persist save
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "th_dungeon_save",
+        JSON.stringify({ xp, hp, codex, unlockedRooms })
+      );
+    } catch {
+      // ignore
+    }
+  }, [xp, hp, codex, unlockedRooms]);
+
+  const selectRoom = useCallback((idx: number) => {
+    setRoomIdx(idx);
+    setCode(ROOMS[idx].starterCode);
+    setExecResult(null);
+    setShowHint(false);
+    setPlayer({ x: 1, y: 3 });
+    setEnemyPos({ x: 7, y: 3, dx: 0, dy: 1 });
+    setRoomNotice(`Entered ${ROOMS[idx].name} (${ROOMS[idx].fileName})`);
+  }, []);
+
+  function triggerShake() {
+    setShaking(true);
+    setTimeout(() => setShaking(false), 320);
+  }
+
+  function handleRunTerminal() {
+    const res = runDungeonCode(room.id, code);
+    setExecResult(res);
+
+    if (res.driftDelta !== 0) {
+      setDrift((prev) => {
+        const next = Math.max(0, Math.min(100, prev + res.driftDelta));
+        if (next >= 100) {
+          playTone(muted, 110, 0.2);
+          triggerShake();
+          setHp((h) => Math.max(0, h - 1));
+          setRoomNotice("🌊 Drift Meter hit 100%! Room flooded (-1 HP). Meter reset.");
+          return 0;
+        }
+        return next;
+      });
+    }
+
+    if (res.errorCode) {
+      playTone(muted, 140, 0.14);
+      triggerShake();
+      setHp((h) => Math.max(0, h - 1));
+      setRoomNotice(`Trap ${res.errorCode} triggered! (-1 HP)`);
+      return;
+    }
+
+    if (res.passed) {
+      playTone(muted, 780, 0.15);
+      if (!unlockedRooms.includes(room.id)) {
+        setUnlockedRooms((prev) => [...prev, room.id]);
+        setCodex((prev) => (prev.includes(room.id) ? prev : [...prev, room.id]));
+        setXp((prev) => prev + room.xp);
+      }
+      setRoomNotice(`✨ Code Lock opened! +${room.xp} XP · Codex unlocked: ${room.codexTitle}`);
+    } else {
+      playTone(muted, 240, 0.08);
+      setRoomNotice(res.feedback);
+    }
+  }
 
   const movePlayer = useCallback(
     (dx: number, dy: number) => {
-      if (wonLevel || gameOver) return;
+      if (hp <= 0) return;
       const nx = player.x + dx;
       const ny = player.y + dy;
-      if (ny < 0 || ny >= grid.length || nx < 0 || nx >= grid[0].length) return;
-
-      const tile = grid[ny][nx];
-      if (tile === "#") {
-        playBeep(muted, 140, 0.05);
-        return;
-      }
-      if (tile === "G" && !hasKey) {
-        playBeep(muted, 180, 0.07);
-        setStatusMsg("Gate locked by allow { fs: false }! Grab the 🔑 Key first.");
-        return;
-      }
-
-      const nextGrid = grid.map((r) => [...r]);
-      if (tile === "G" && hasKey) {
-        nextGrid[ny][nx] = ".";
-        playBeep(muted, 520, 0.08);
-        setStatusMsg("Gate unlocked with allow {} capability!");
-      } else if (tile === "K") {
-        nextGrid[ny][nx] = ".";
-        setHasKey(true);
-        playBeep(muted, 660, 0.1);
-        setScore((s) => {
-          const ns = s + 50;
-          updateBest(ns);
-          return ns;
-        });
-        setStatusMsg("Picked up 🔑 allow{} Key (+50 pts)!");
-      } else if (tile === "D") {
-        nextGrid[ny][nx] = ".";
-        setHasDec(true);
-        playBeep(muted, 740, 0.1);
-        setScore((s) => {
-          const ns = s + 60;
-          updateBest(ns);
-          return ns;
-        });
-        setStatusMsg("Picked up 💎 dec() Gem — immune to Float Drift (+60 pts)!");
-      } else if (tile === "S") {
-        nextGrid[ny][nx] = ".";
-        setHasShield(true);
-        playBeep(muted, 880, 0.12);
-        setScore((s) => {
-          const ns = s + 80;
-          updateBest(ns);
-          return ns;
-        });
-        setStatusMsg("Picked up 🛡️ th sign Shield — AI Bots won't hurt you (+80 pts)!");
-      } else if (tile === "F") {
-        if (hasDec) {
-          setStatusMsg("💎 dec() protected you from Float Drift!");
-          playBeep(muted, 440, 0.05);
-        } else {
-          playBeep(muted, 120, 0.15);
-          setHp((prev) => {
-            const nh = prev - 1;
-            if (nh <= 0) {
-              setGameOver(true);
-              setStatusMsg("Lost to 0.1 + 0.2 Float Drift! Press R to retry.");
-            } else {
-              setStatusMsg("Stepped in 💧 Float Drift without dec()! (-1 HP)");
-            }
-            return nh;
-          });
+      if (nx <= 0 || nx >= 11 || ny <= 0 || ny >= 6) return;
+      // Door tile at (10, 3)
+      if (nx === 10 && ny === 3) {
+        if (!isUnlocked) {
+          playTone(muted, 180, 0.07);
+          setRoomNotice("🔒 Code Lock is sealed! Solve the prompt in the Dungeon Terminal below.");
+          return;
         }
-      } else if (tile === "E") {
-        playBeep(muted, 980, 0.18);
-        setWonLevel(true);
-        setScore((s) => {
-          const ns = s + 150;
-          updateBest(ns);
-          return ns;
-        });
-        setStatusMsg(`🎉 Sector Cleared! ${level.thLesson}`);
+        if (roomIdx < ROOMS.length - 1) {
+          playTone(muted, 880, 0.12);
+          selectRoom(roomIdx + 1);
+          return;
+        }
+        setRoomNotice("🏆 You defeated THE AMBIGUITY and restored the Lost AST!");
+        return;
       }
-
-      setGrid(nextGrid);
+      // Inert non-.th prop at (4, 1)
+      if (nx === 4 && ny === 1) {
+        setRoomNotice(`📦 Inert Prop (${INERT_NON_TH_FILES[roomIdx % INERT_NON_TH_FILES.length]}): Not .th — the dungeon ignores this.`);
+        return;
+      }
       setPlayer({ x: nx, y: ny });
     },
-    [gameOver, grid, hasDec, hasKey, level.thLesson, muted, player.x, player.y, updateBest, wonLevel]
+    [hp, isUnlocked, muted, player.x, player.y, roomIdx, selectRoom]
   );
 
-  // Patrol AI Bots every 550ms
+  // Patrol enemy
   useEffect(() => {
-    if (wonLevel || gameOver) return;
+    if (hp <= 0 || isUnlocked) return;
     const timer = setInterval(() => {
-      setBots((prev) =>
-        prev.map((bot) => {
-          const bx = bot.x + bot.dx;
-          const by = bot.y + bot.dy;
-          const hitWall =
-            by < 0 ||
-            by >= grid.length ||
-            bx < 0 ||
-            bx >= grid[0].length ||
-            grid[by][bx] === "#" ||
-            grid[by][bx] === "G";
-          if (hitWall) {
-            return { ...bot, dx: -bot.dx, dy: -bot.dy };
-          }
-          return { ...bot, x: bx, y: by };
-        })
-      );
-    }, 550);
+      setEnemyPos((prev) => {
+        const ny = prev.y + prev.dy;
+        if (ny <= 1 || ny >= 5) return { ...prev, dy: -prev.dy };
+        return { ...prev, y: ny };
+      });
+    }, 650);
     return () => clearInterval(timer);
-  }, [gameOver, grid, wonLevel]);
+  }, [hp, isUnlocked]);
 
-  // Bot collision check
+  // Enemy collision — Knowledge is Armor!
   useEffect(() => {
-    if (wonLevel || gameOver) return;
-    const hit = bots.some((b) => b.x === player.x && b.y === player.y);
-    if (hit) {
-      if (hasShield) {
-        playBeep(muted, 620, 0.08);
-        setStatusMsg("🛡️ th sign Shield blocked an unverified AI Bot!");
+    if (hp <= 0 || isUnlocked) return;
+    if (player.x === enemyPos.x && player.y === enemyPos.y) {
+      if (hasArmor) {
+        playTone(muted, 660, 0.08);
+        setRoomNotice(`🛡️ Codex Armor active! ${room.enemy} flees from your knowledge.`);
       } else {
-        playBeep(muted, 110, 0.15);
-        setHp((prev) => {
-          const nh = prev - 1;
-          if (nh <= 0) {
-            setGameOver(true);
-            setStatusMsg("Caught by unverified AI Bot! Grab 🛡️ th sign next time. Press R to retry.");
-          } else {
-            setStatusMsg("Hit by unverified AI Bot! (-1 HP)");
-          }
-          return nh;
-        });
+        playTone(muted, 120, 0.15);
+        triggerShake();
+        setHp((h) => Math.max(0, h - 1));
+        setRoomNotice(`💥 Hit by ${room.enemy}! (-1 HP) — Unlock this rule in the Codex for armor.`);
       }
     }
-  }, [bots, gameOver, hasShield, muted, player.x, player.y, wonLevel]);
+  }, [enemyPos.x, enemyPos.y, hasArmor, hp, isUnlocked, muted, player.x, player.y, room.enemy]);
 
-  // Keyboard controls
+  // Keyboard movement (ignored when typing in textarea)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
-        e.preventDefault();
-      }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
       const k = e.key.toLowerCase();
       if (k === "arrowup" || k === "w") movePlayer(0, -1);
       else if (k === "arrowdown" || k === "s") movePlayer(0, 1);
       else if (k === "arrowleft" || k === "a") movePlayer(-1, 0);
       else if (k === "arrowright" || k === "d") movePlayer(1, 0);
-      else if (k === "r") resetLevel(levelIdx);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [levelIdx, movePlayer, resetLevel]);
+  }, [movePlayer]);
 
-  // Retro Pixel Canvas Render
+  // Render 12x7 Dungeon Room Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-
     const CELL = 40;
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#0a0f0d";
+    ctx.fillStyle = "#0A0A0B";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    grid.forEach((row, y) => {
-      row.forEach((tile, x) => {
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 12; x++) {
         const px = x * CELL;
         const py = y * CELL;
-        ctx.fillStyle = (x + y) % 2 === 0 ? "#0e1713" : "#111c17";
-        ctx.fillRect(px, py, CELL, CELL);
-
-        if (tile === "#") {
-          ctx.fillStyle = "#1f352a";
-          ctx.fillRect(px + 2, py + 2, CELL - 4, CELL - 4);
-          ctx.fillStyle = "#2d523f";
-          ctx.fillRect(px + 5, py + 5, CELL - 10, 6);
-        } else if (tile === "G") {
-          ctx.fillStyle = "#92400e";
-          ctx.fillRect(px + 4, py + 4, CELL - 8, CELL - 8);
-        } else if (tile === "F") {
-          ctx.fillStyle = "#0c4a6e";
-          ctx.fillRect(px + 4, py + 4, CELL - 8, CELL - 8);
+        const isWall = x === 0 || x === 11 || y === 0 || y === 6;
+        if (isWall) {
+          ctx.fillStyle = "#1F3D2B";
+          ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2);
+        } else {
+          ctx.fillStyle = (x + y) % 2 === 0 ? "#0e1311" : "#121815";
+          ctx.fillRect(px, py, CELL, CELL);
         }
+      }
+    }
 
-        ctx.font = "22px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const cx = px + CELL / 2;
-        const cy = py + CELL / 2 + 1;
-        if (tile === "K") ctx.fillText("🔑", cx, cy);
-        else if (tile === "D") ctx.fillText("💎", cx, cy);
-        else if (tile === "S") ctx.fillText("🛡️", cx, cy);
-        else if (tile === "G") ctx.fillText("🔒", cx, cy);
-        else if (tile === "F") ctx.fillText("💧", cx, cy);
-        else if (tile === "E") ctx.fillText("🏁", cx, cy);
-      });
-    });
+    // Drift lava tint along bottom row if drift > 0
+    if (drift > 0) {
+      ctx.fillStyle = `rgba(255, 77, 77, ${Math.min(0.45, drift / 180)})`;
+      ctx.fillRect(CELL, 5 * CELL, 10 * CELL, CELL);
+    }
 
-    bots.forEach((b) => {
-      ctx.font = "22px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("👾", b.x * CELL + CELL / 2, b.y * CELL + CELL / 2 + 1);
-    });
-
-    ctx.font = "24px sans-serif";
+    ctx.font = "22px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("🧑", player.x * CELL + CELL / 2, player.y * CELL + CELL / 2 + 1);
-  }, [bots, grid, player]);
 
-  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.name.endsWith(".th")) {
-      setStatusMsg(`Ignored ${file.name} — only .th files are active in the Code Jungle!`);
-      return;
+    // Inert non-.th crate at (4,1)
+    ctx.fillText("📦", 4 * CELL + CELL / 2, 1 * CELL + CELL / 2);
+
+    // Code Lock Door at (10,3)
+    ctx.fillText(isUnlocked ? "🚪" : "🔒", 10 * CELL + CELL / 2, 3 * CELL + CELL / 2);
+
+    // Enemy
+    if (!isUnlocked) {
+      const emoji = room.enemy.split(" ")[0] || "👾";
+      ctx.fillText(emoji, enemyPos.x * CELL + CELL / 2, enemyPos.y * CELL + CELL / 2);
     }
-    setCustomThName(file.name);
-    setSelectedFile(file.name);
-    setStatusMsg(`Loaded ${file.name} (.th) into Jungle Sector!`);
-    resetLevel(levelIdx);
+
+    // Provenance Knight
+    ctx.fillText("🛡️", player.x * CELL + CELL / 2, player.y * CELL + CELL / 2);
+  }, [drift, enemyPos.x, enemyPos.y, isUnlocked, player.x, player.y, room.enemy]);
+
+  const activeThFiles = useMemo(
+    () => Array.from(new Set(ROOMS.map((r) => r.fileName).filter((f) => f.endsWith(".th")))),
+    []
+  );
+
+  function restartRun() {
+    setHp(5);
+    setDrift(0);
+    selectRoom(0);
   }
 
-  function shareScore() {
-    const text = `I survived ${level.name} in TypeHuman (.th) Code Jungle with ${score} pts! Play at https://typehuman.cedzlabs.com/play`;
+  function shareRank() {
+    const text = `I reached ${getRank(xp)} (${xp} XP, ${codex.length}/${ROOMS.length} Codex rules) in TH DUNGEON: The Lost AST! Play at https://typehuman.cedzlabs.com/play`;
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/community"
-          className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Community
-        </Link>
+    <main className={`mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6 ${shaking ? "animate-pulse" : ""}`}>
+      {/* Pixel HUD */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+          <Link href="/community" className="text-muted-foreground hover:text-foreground">
+            ← Community
+          </Link>
+          <span className="font-semibold text-primary">TH DUNGEON: The Lost AST</span>
+          <span className="rounded bg-background px-2 py-0.5 text-foreground">
+            Rank: {getRank(xp)} ({xp} XP)
+          </span>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <span className="rounded-full border border-border bg-card px-3 py-1 text-foreground">
-            HP: {"❤️".repeat(Math.max(0, hp)) || "💀"}
+          <span className="rounded border border-border bg-background px-2.5 py-1">
+            HP: {"❤️".repeat(hp) || "💀"}
           </span>
-          <span className="rounded-full border border-border bg-card px-3 py-1 text-primary">
-            Score: {score} · Best: {best}
-          </span>
+          <button
+            type="button"
+            onClick={() => setShowCodex((c) => !c)}
+            className="inline-flex items-center gap-1 rounded border border-border bg-background px-2.5 py-1 text-foreground hover:bg-accent"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-primary" />
+            Codex ({codex.length}/{ROOMS.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setCrtOn((c) => !c)}
+            className="rounded border border-border bg-background px-2 py-1 text-muted-foreground hover:text-foreground"
+          >
+            CRT: {crtOn ? "ON" : "OFF"}
+          </button>
           <button
             type="button"
             aria-label="Toggle sound"
             onClick={() => setMuted((m) => !m)}
-            className="rounded-full border border-border bg-card p-1.5 text-muted-foreground hover:text-foreground"
+            className="rounded border border-border bg-background p-1.5 text-muted-foreground hover:text-foreground"
           >
             {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
           <button
             type="button"
-            onClick={shareScore}
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-muted-foreground hover:text-foreground"
+            onClick={shareRank}
+            className="inline-flex items-center gap-1 rounded border border-border bg-background px-2.5 py-1 text-muted-foreground hover:text-foreground"
           >
             <Share2 className="h-3.5 w-3.5" />
             Share
@@ -471,166 +381,269 @@ export default function PlayPage() {
         </div>
       </div>
 
+      {/* Drift Meter */}
+      <div className="rounded-xl border border-border bg-card px-4 py-2.5 space-y-1.5">
+        <div className="flex items-center justify-between font-mono text-xs">
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            <Flame className="h-3.5 w-3.5 text-amber-400" />
+            Float Drift Meter
+          </span>
+          <span className={drift >= 70 ? "text-red-400 font-semibold" : "text-muted-foreground"}>
+            {drift}% (100% floods room)
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-amber-400 transition-all"
+            style={{ width: `${drift}%` }}
+          />
+        </div>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left: Project .th Filter & Sector Picker */}
+        {/* Left: Rooms + .th-only World Filter */}
         <aside className="space-y-4 lg:col-span-4">
           <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-            <h1 className="text-xl font-semibold text-foreground">
-              TypeHuman Code Jungle
-            </h1>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              A retro survival puzzle where you survive Float Drift (💧), unlock <code>allow &#123;&#125;</code> gates (🔑), and shield against unverified AI Bots (👾) using <code>th sign</code> (🛡️).
-            </p>
-
-            <div className="space-y-1.5 pt-2">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Select Jungle Sector
-              </div>
-              {LEVELS.map((lv, idx) => (
-                <button
-                  key={lv.id}
-                  type="button"
-                  onClick={() => {
-                    setLevelIdx(idx);
-                    setSelectedFile(lv.fileName);
-                  }}
-                  className={`w-full rounded-lg border px-3 py-2 text-left font-mono text-xs transition-colors ${
-                    levelIdx === idx
-                      ? "border-primary bg-accent text-foreground"
-                      : "border-border bg-background text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {lv.name} ({lv.fileName})
-                </button>
-              ))}
+            <div className="font-mono text-xs font-semibold text-foreground">
+              Dungeon Zones (15 Rooms)
+            </div>
+            <div className="max-h-[300px] space-y-1.5 overflow-y-auto shadcn-scroll pr-1">
+              {ROOMS.map((r, idx) => {
+                const done = unlockedRooms.includes(r.id);
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => selectRoom(idx)}
+                    className={`w-full rounded-lg border px-3 py-2 text-left font-mono text-xs transition-colors ${
+                      idx === roomIdx
+                        ? "border-primary bg-accent text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {r.number}. {r.name}
+                      </span>
+                      <span className={done ? "text-emerald-400" : "text-muted-foreground"}>
+                        {done ? "✓" : `+${r.xp}`}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Project Files Tray — only .th files are active */}
             <div className="border-t border-border pt-3 space-y-2">
-              <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-                <span>Project Scope (.th only)</span>
-                <label className="cursor-pointer text-primary hover:underline">
-                  Load .th
-                  <input type="file" accept=".th" onChange={handleFileUpload} className="hidden" />
-                </label>
+              <div className="font-mono text-[11px] text-muted-foreground">
+                Active .th World Files
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {PROJECT_FILES_SAMPLE.map((f) => (
+                {activeThFiles.map((f) => (
                   <span
-                    key={f.name}
+                    key={f}
                     className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] ${
-                      f.isTh
-                        ? selectedFile === f.name
-                          ? "border border-primary bg-primary/15 text-foreground"
-                          : "border border-border bg-background text-foreground"
-                        : "border border-border/40 bg-background/40 text-muted-foreground/50 line-through"
+                      room.fileName === f
+                        ? "border border-primary bg-primary/15 text-foreground"
+                        : "border border-border bg-background text-muted-foreground"
                     }`}
-                    title={f.isTh ? "Active .th file" : "Non-.th file (ignored by Jungle)"}
                   >
                     <FileCode2 className="h-2.5 w-2.5" />
-                    {f.name}
+                    {f}
                   </span>
                 ))}
-                {customThName && (
-                  <span className="rounded border border-primary bg-primary/15 px-2 py-0.5 font-mono text-[10px] text-primary">
-                    {customThName}
-                  </span>
-                )}
               </div>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-card p-4 space-y-2 text-xs">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Inventory
-            </div>
-            <div className="flex flex-wrap gap-2 font-mono">
-              <span className={`rounded px-2 py-1 ${hasKey ? "bg-emerald-500/20 text-emerald-300" : "bg-background text-muted-foreground"}`}>
-                🔑 allow&#123;&#125; {hasKey ? "READY" : "MISSING"}
-              </span>
-              <span className={`rounded px-2 py-1 ${hasDec ? "bg-emerald-500/20 text-emerald-300" : "bg-background text-muted-foreground"}`}>
-                💎 dec() {hasDec ? "ACTIVE" : "NONE"}
-              </span>
-              <span className={`rounded px-2 py-1 ${hasShield ? "bg-emerald-500/20 text-emerald-300" : "bg-background text-muted-foreground"}`}>
-                🛡️ th sign {hasShield ? "SIGNED" : "UNVERIFIED"}
-              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {INERT_NON_TH_FILES.map((f) => (
+                  <span
+                    key={f}
+                    title="Not .th — the dungeon ignores this."
+                    className="rounded border border-border/40 bg-background/40 px-2 py-0.5 font-mono text-[10px] text-muted-foreground/50 line-through"
+                  >
+                    {f}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </aside>
 
-        {/* Right: Retro Canvas + Controls */}
+        {/* Right: Dungeon Canvas + Real .th Terminal */}
         <section className="space-y-4 lg:col-span-8">
           <div className="rounded-xl border border-border bg-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-mono text-sm font-semibold text-foreground">{level.name}</h2>
-                <p className="text-xs text-muted-foreground">{level.subtitle}</p>
+                <div className="font-mono text-[11px] text-primary">{room.zone}</div>
+                <h1 className="text-lg font-semibold text-foreground">
+                  Room {room.number}: {room.name}
+                </h1>
               </div>
               <button
                 type="button"
-                onClick={() => resetLevel(levelIdx)}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground hover:bg-accent"
+                onClick={restartRun}
+                className="inline-flex items-center gap-1 rounded border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground hover:bg-accent"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Restart (R)
+                Restart
               </button>
             </div>
 
-            <div className="flex justify-center overflow-x-auto rounded-lg border border-border bg-[#0a0f0d] p-3">
-              <canvas
-                ref={canvasRef}
-                width={480}
-                height={280}
-                className="max-w-full rounded"
-              />
+            <div className="relative flex justify-center overflow-x-auto rounded-lg border border-border bg-[#0A0A0B] p-3">
+              <canvas ref={canvasRef} width={480} height={280} className="max-w-full rounded" />
+              {crtOn && (
+                <div className="pointer-events-none absolute inset-0 opacity-15 [background:repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(0,229,255,0.25)_2px,rgba(0,229,255,0.25)_4px)]" />
+              )}
             </div>
 
-            <div
-              aria-live="polite"
-              className={`rounded-lg border px-3 py-2 font-mono text-xs ${
-                wonLevel
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : gameOver
-                    ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
-                    : "border-border bg-background text-foreground"
-              }`}
-            >
-              {statusMsg}
+            <div aria-live="polite" className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground">
+              {hp <= 0 ? "💀 Out of HP! Click Restart to respawn." : roomNotice}
             </div>
 
-            {/* Touch & Click D-Pad + Next Level */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+            {/* Movement D-Pad */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-1.5">
-                <button type="button" aria-label="Move Left" onClick={() => movePlayer(-1, 0)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <button type="button" aria-label="Move Up" onClick={() => movePlayer(0, -1)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button type="button" aria-label="Move Down" onClick={() => movePlayer(0, 1)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-                <button type="button" aria-label="Move Right" onClick={() => movePlayer(1, 0)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <span className="ml-2 font-mono text-[11px] text-muted-foreground">
-                  WASD / Arrow Keys
-                </span>
+                <button type="button" aria-label="Left" onClick={() => movePlayer(-1, 0)} className="rounded border border-border bg-background p-2 hover:bg-accent"><ArrowLeft className="h-4 w-4" /></button>
+                <button type="button" aria-label="Up" onClick={() => movePlayer(0, -1)} className="rounded border border-border bg-background p-2 hover:bg-accent"><ArrowUp className="h-4 w-4" /></button>
+                <button type="button" aria-label="Down" onClick={() => movePlayer(0, 1)} className="rounded border border-border bg-background p-2 hover:bg-accent"><ArrowDown className="h-4 w-4" /></button>
+                <button type="button" aria-label="Right" onClick={() => movePlayer(1, 0)} className="rounded border border-border bg-background p-2 hover:bg-accent"><ArrowRight className="h-4 w-4" /></button>
+                <span className="ml-2 font-mono text-[11px] text-muted-foreground">WASD / Arrows · Walk to 🚪 after unlocking</span>
               </div>
-
-              {wonLevel && levelIdx < LEVELS.length - 1 && (
+              {isUnlocked && roomIdx < ROOMS.length - 1 && (
                 <button
                   type="button"
-                  onClick={() => setLevelIdx((i) => i + 1)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 font-mono text-xs font-semibold text-primary-foreground"
+                  onClick={() => selectRoom(roomIdx + 1)}
+                  className="rounded-md bg-primary px-3 py-1.5 font-mono text-xs font-semibold text-primary-foreground"
                 >
-                  Next Sector →
+                  Next Room →
                 </button>
               )}
             </div>
           </div>
+
+          {/* Code Lock Terminal */}
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground">
+                <Terminal className="h-3.5 w-3.5 text-primary" />
+                Code Lock Prompt ({room.fileName})
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHint((h) => !h)}
+                className="font-mono text-xs text-primary hover:underline"
+              >
+                {showHint ? "Hide Hint" : "Hint"}
+              </button>
+            </div>
+
+            <p className="text-sm text-foreground">{room.prompt}</p>
+            {showHint && (
+              <div className="rounded border border-border bg-background px-3 py-2 font-mono text-xs text-muted-foreground">
+                Hint: <span className="text-foreground">{room.hint}</span>
+              </div>
+            )}
+
+            <textarea
+              aria-label="Dungeon .th terminal"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              rows={5}
+              spellCheck={false}
+              className="w-full rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground outline-none sm:text-[13px]"
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRunTerminal}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Run .th in Dungeon
+              </button>
+              <Link
+                href={`/doc/${room.docSlug}`}
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-2 font-mono text-xs text-muted-foreground hover:text-foreground"
+              >
+                Read {room.docSlug} →
+              </Link>
+            </div>
+
+            {execResult && (
+              <div
+                aria-live="polite"
+                className={`rounded-lg border p-3 font-mono text-xs space-y-1.5 ${
+                  execResult.passed
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : execResult.errorCode
+                      ? "border-red-500/40 bg-red-500/10 text-red-300"
+                      : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                }`}
+              >
+                {execResult.logs.length > 0 && (
+                  <div className="text-foreground">▷ OUTPUT: {execResult.logs.join(" | ")}</div>
+                )}
+                {execResult.errorMessage && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1">
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                      {execResult.errorMessage}
+                    </span>
+                    <Link href="/doc/Error-Codes" className="underline">
+                      Read the rule →
+                    </Link>
+                  </div>
+                )}
+                {execResult.driftWarning && <div>🌊 {execResult.driftWarning}</div>}
+                <div>{execResult.feedback}</div>
+              </div>
+            )}
+          </div>
         </section>
       </div>
+
+      {/* Codex Modal */}
+      {showCodex && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 px-4 backdrop-blur-sm"
+          onClick={() => setShowCodex(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 space-y-4 max-h-[80vh] overflow-y-auto shadcn-scroll"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 font-mono text-sm font-semibold text-foreground">
+                <Sparkles className="h-4 w-4 text-primary" />
+                AST Codex ({codex.length}/{ROOMS.length} Rules Mastered)
+              </div>
+              <button type="button" onClick={() => setShowCodex(false)} aria-label="Close codex">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {ROOMS.map((r) => {
+                const unlocked = codex.includes(r.id);
+                return (
+                  <div
+                    key={r.id}
+                    className={`rounded-xl border p-3 text-xs space-y-1 ${
+                      unlocked ? "border-emerald-500/40 bg-background" : "border-border bg-background/40 opacity-50"
+                    }`}
+                  >
+                    <div className="font-mono font-semibold text-foreground">
+                      {unlocked ? "✓" : "🔒"} {r.codexTitle}
+                    </div>
+                    <p className="text-muted-foreground">
+                      {unlocked ? r.codexLesson : `Unlock Room ${r.number} (${r.name}) to learn this rule.`}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
