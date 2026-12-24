@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "./checker.js";
-import { compileSource, compileToNextApiRoute, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
+import { compileSource, compileThxComponent, compileToNextApiRoute, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
@@ -932,8 +932,10 @@ if (command === "build") {
     );
     process.exit(1);
   }
-  const compiled =
-    targetFlag === "nextjs-api"
+  const isThx = resolved.endsWith(".thx");
+  const compiled = isThx
+    ? compileThxComponent(resolved, source)
+    : targetFlag === "nextjs-api"
       ? compileToNextApiRoute(resolved, source)
       : targetFlag === "tsx" || targetFlag === "react"
         ? compileToTsxComponent(resolved, source)
@@ -944,13 +946,14 @@ if (command === "build") {
     }
     process.exit(1);
   }
-  const ext =
-    targetFlag === "nextjs-api"
+  const ext = isThx
+    ? ".tsx"
+    : targetFlag === "nextjs-api"
       ? ".route.ts"
       : targetFlag === "tsx" || targetFlag === "react"
         ? ".th.tsx"
         : ".th.ts";
-  const outPath = resolved.replace(/\.th$/, ext);
+  const outPath = resolved.replace(/\.thx?$/, ext);
   fs.writeFileSync(outPath, compiled.tsCode, "utf8");
   console.log(`Built ${target} -> ${path.relative(baseDir, outPath)}`);
   process.exit(0);

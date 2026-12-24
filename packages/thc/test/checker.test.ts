@@ -894,4 +894,16 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
     assert.ok(built.tsCode.includes("export async function POST(req: Request)"));
     assert.ok(built.tsCode.includes("export function quote"));
   });
+
+  it("compiles .thx components (TypeHuman + JSX) to React .tsx", () => {
+    const { compileThxComponent } = require("../src/compiler.js");
+    const built = compileThxComponent(
+      "HeroCard.thx",
+      `allow { fs: false, net: false }\nfn HeroCard(title: str) {\n  return <section className="p-6">{title}</section>\n}`
+    );
+    assert.equal(built.check.ok, true);
+    assert.ok(built.tsCode.includes('"use client";'));
+    assert.ok(built.tsCode.includes("export function HeroCard(title: string)"));
+    assert.ok(built.tsCode.includes('<section className="p-6">{title}</section>'));
+  });
 });

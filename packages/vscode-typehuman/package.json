@@ -20,8 +20,8 @@
     "languages": [
       {
         "id": "typehuman",
-        "aliases": ["TypeHuman", "th"],
-        "extensions": [".th"],
+        "aliases": ["TypeHuman", "th", "thx"],
+        "extensions": [".th", ".thx"],
         "configuration": "./language-configuration.json"
       }
     ],
