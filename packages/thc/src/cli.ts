@@ -63,6 +63,7 @@ Safety & Discovery:
 const args = process.argv.slice(2);
 const jsonFlag = args.includes("--json");
 const targetFlag = args.find((a) => a.startsWith("--target="))?.split("=")[1] ?? "ts";
+const outDirFlag = args.find((a) => a.startsWith("--out-dir="))?.split("=")[1];
 const positional = args.filter((a, i) => (i === 0 && (a === "--version" || a === "-v" || a === "--help" || a === "-h" || a === "--update")) || !a.startsWith("-"));
 let command = positional[0];
 let target = positional[1];
@@ -1139,7 +1140,11 @@ if (command === "build") {
       : targetFlag === "tsx" || targetFlag === "react"
         ? ".th.tsx"
         : ".th.ts";
-  const outPath = resolved.replace(/\.thx?$/, ext);
+  const outFileName = path.basename(resolved).replace(/\.thx?$/, ext);
+  const outPath = outDirFlag
+    ? path.resolve(baseDir, outDirFlag, outFileName)
+    : resolved.replace(/\.thx?$/, ext);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, compiled.tsCode, "utf8");
   console.log(`Built ${target} -> ${path.relative(baseDir, outPath)}`);
   process.exit(0);

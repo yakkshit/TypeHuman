@@ -963,4 +963,25 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
     assert.ok(out.includes("## [v0.6.8]"));
     assert.ok(out.includes("th skill init"));
   });
+
+  it("supports --out-dir= on th build to keep compiled .tsx separate from .thx sources", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "th-outdir-test-"));
+    const cliEntry = path.resolve(__dirname, "../src/cli.js");
+    try {
+      const compDir = path.join(tmpDir, "src", "components");
+      fs.mkdirSync(compDir, { recursive: true });
+      const thxPath = path.join(compDir, "Badge.thx");
+      fs.writeFileSync(thxPath, `allow { fs: false, net: false }\nfn Badge() { return <span>ok</span> }\n`);
+      execFileSync(process.execPath, [cliEntry, "build", thxPath, "--out-dir=src/generated"], {
+        cwd: tmpDir,
+        encoding: "utf8"
+      });
+      assert.equal(fs.existsSync(path.join(tmpDir, "src", "generated", "Badge.tsx")), true);
+      assert.equal(fs.existsSync(path.join(compDir, "Badge.tsx")), false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
