@@ -841,4 +841,33 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("blocks duplicate clone packages and conflicting versions in th add (Play Store style)", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "th-dup-test-"));
+    const cliEntry = path.resolve(__dirname, "../src/cli.js");
+    try {
+      const pkgA = path.join(tmpDir, "pkg-a");
+      const pkgB = path.join(tmpDir, "pkg-b");
+      fs.mkdirSync(pkgA, { recursive: true });
+      fs.mkdirSync(pkgB, { recursive: true });
+      const code = `fn ping() -> str { return "pong" }\n`;
+      fs.writeFileSync(path.join(pkgA, "th.json"), JSON.stringify({ name: "@cedz/alpha", version: "1.0.0", main: "index.th" }));
+      fs.writeFileSync(path.join(pkgA, "index.th"), code);
+      fs.writeFileSync(path.join(pkgB, "th.json"), JSON.stringify({ name: "@cedz/beta", version: "1.0.0", main: "index.th" }));
+      fs.writeFileSync(path.join(pkgB, "index.th"), code);
+
+      execFileSync(process.execPath, [cliEntry, "add", pkgA], { cwd: tmpDir, encoding: "utf8" });
+      const sameOut = execFileSync(process.execPath, [cliEntry, "add", pkgA], { cwd: tmpDir, encoding: "utf8" });
+      assert.ok(sameOut.includes("Already installed"));
+
+      assert.throws(
+        () => execFileSync(process.execPath, [cliEntry, "add", pkgB], { cwd: tmpDir, encoding: "utf8", stdio: "pipe" }),
+        /DuplicatePackageError/
+      );
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

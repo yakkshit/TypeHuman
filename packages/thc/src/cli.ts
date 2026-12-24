@@ -197,16 +197,43 @@ if (command === "add") {
 
   const entryCode = fs.readFileSync(entrySrc, "utf8");
   const graph = buildKnowledgeGraph(entryRel, entryCode);
-  const destDir = path.join(cwd, ".typehuman", "pkgs", pkgName);
-  fs.mkdirSync(destDir, { recursive: true });
-  fs.cpSync(srcDir, destDir, { recursive: true });
-
   const lockPath = path.join(cwd, ".typehuman", "th.lock.json");
   const lockData: {
     python?: Record<string, string>;
     packages?: Record<string, { version: string; entry: string; astHash: string; capabilities: unknown }>;
   } = fs.existsSync(lockPath) ? JSON.parse(fs.readFileSync(lockPath, "utf8")) : {};
   lockData.packages = lockData.packages ?? {};
+
+  // Play-Store-style uniqueness & duplicate guards
+  if (!/^(@[a-z0-9-_]+\/)?[a-z0-9-_]+$/i.test(pkgName)) {
+    console.error(`InvalidPackageId: "${pkgName}". Use lowercase letters, numbers, '-', '_' (or @scope/name).`);
+    process.exit(1);
+  }
+  const forceFlag = args.includes("--force");
+  const existing = lockData.packages[pkgName];
+  if (existing && !forceFlag) {
+    if (existing.version === pkgVersion && existing.astHash === graph.astHash) {
+      console.log(`Already installed: ${pkgName}@${pkgVersion} (identical AST ${graph.astHash.slice(0, 12)}...).`);
+      process.exit(0);
+    }
+    console.error(
+      `PackageConflict: ${pkgName}@${existing.version} is already installed. Run \`th remove ${pkgName}\` or pass \`--force\` to upgrade to ${pkgVersion}.`
+    );
+    process.exit(1);
+  }
+  for (const [otherName, otherInfo] of Object.entries(lockData.packages)) {
+    if (otherName !== pkgName && otherInfo.astHash === graph.astHash && !forceFlag) {
+      console.error(
+        `DuplicatePackageError: "${otherName}" already provides identical AST (${graph.astHash.slice(0, 12)}...). Duplicate clones are blocked.`
+      );
+      process.exit(1);
+    }
+  }
+
+  const destDir = path.join(cwd, ".typehuman", "pkgs", pkgName);
+  fs.mkdirSync(destDir, { recursive: true });
+  fs.cpSync(srcDir, destDir, { recursive: true });
+
   lockData.packages[pkgName] = {
     version: pkgVersion,
     entry: entryRel,
