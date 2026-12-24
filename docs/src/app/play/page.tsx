@@ -1,267 +1,442 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  Award,
-  CheckCircle2,
-  Code2,
-  Gauge,
-  Lock,
-  Package,
-  Play,
+  ArrowUp,
+  FileCode2,
   RotateCcw,
   Share2,
-  ShieldCheck,
-  Sparkles,
-  Terminal
+  Volume2,
+  VolumeX
 } from "lucide-react";
 
-interface Mission {
+type Tile = "." | "#" | "K" | "D" | "S" | "L" | "E" | "F" | "G";
+
+interface LevelDef {
   id: string;
-  number: number;
-  title: string;
-  badge: string;
-  xp: number;
-  category: string;
-  problem: string;
-  goal: string;
-  hint: string;
-  starterCode: string;
-  verify: (code: string) => { passed: boolean; feedback: string; metric: string };
+  name: string;
+  fileName: string;
+  subtitle: string;
+  thLesson: string;
+  map: string[];
+  patrols: Array<{ x: number; y: number; dx: number; dy: number }>;
 }
 
-const MISSIONS: Mission[] = [
+const LEVELS: LevelDef[] = [
   {
-    id: "sandbox-audit",
-    number: 1,
-    title: "Block an Unverified AI Sandbox Leak",
-    badge: "Sandbox Guardian",
-    xp: 100,
-    category: "Security · allow { ... }",
-    problem:
-      "An AI-generated script tries to read local secrets with os.readText() and call rest.get(), but its allow manifest is wide open (`fs: true, net: true, exec: true`). Lock it down so it only reads from `./data` and blocks network & exec.",
-    goal: 'Set `fs: "./data"`, `net: false`, and `exec: false` in the `allow` block.',
-    hint: 'Update the top block to: allow { fs: "./data", net: false, exec: false }',
-    starterCode: `allow { fs: true, net: true, exec: true }
-
-report = os.readText("./data/summary.txt")
-print("Loaded:", report)`,
-    verify: (code) => {
-      const hasScopedFs = /fs\s*:\s*["']\.\/data["']/.test(code);
-      const netFalse = /net\s*:\s*false/.test(code);
-      const execFalse = /exec\s*:\s*false/.test(code);
-      if (hasScopedFs && netFalse && execFalse) {
-        return {
-          passed: true,
-          feedback: "Sandbox locked! Network & subprocess execution are denied, and filesystem access is scoped strictly to ./data.",
-          metric: "Risk reduced: 3 OS vectors → 1 scoped directory"
-        };
-      }
-      return {
-        passed: false,
-        feedback: 'Still exposed: ensure fs: "./data", net: false, and exec: false are all set in allow { ... }.',
-        metric: "Audit status: UNSAFE"
-      };
-    }
+    id: "sandbox-clearing",
+    name: "Sector 1: Sandbox Clearing",
+    fileName: "hello.th",
+    subtitle: "Grab the allow{} Key (🔑) to unlock the gate (🧱) and reach the Portal (🏁).",
+    thLesson: "Every .th file starts locked. Explicit allow { ... } opens only what you permit.",
+    map: [
+      "############",
+      "#P..#......#",
+      "#.#.#.####.#",
+      "#K#...#..#.#",
+      "###.###.##.#",
+      "#...F...G.E#",
+      "############"
+    ],
+    patrols: [{ x: 6, y: 1, dx: 1, dy: 0 }]
   },
   {
-    id: "exact-math",
-    number: 2,
-    title: "Eliminate Billing Drift with Exact Decimals",
-    badge: "Zero-Drift Engineer",
-    xp: 120,
-    category: "Precision · dec()",
-    problem:
-      "Your checkout function uses IEEE-754 floats (`0.1 + 0.2`), producing `0.30000000000000004` and failing the strict `==` audit. Fix it using `dec()` and add a `requires()` contract.",
-    goal: 'Replace `0.1 + 0.2` with `dec("0.1").add("0.2")` and add `requires(qty > 0, ...)` inside `charge`.',
-    hint: 'Use dec("0.1").add("0.2") and requires(qty > 0, "qty must be positive")',
-    starterCode: `allow { fs: false, net: false }
-
-fn charge(qty: int) -> float {
-  total = 0.1 + 0.2
-  return total
-}
-
-print("Check:", charge(1) == 0.3)`,
-    verify: (code) => {
-      const usesDec = /dec\(\s*["']0\.1["']\s*\)\.add\(\s*["']0\.2["']\s*\)/.test(code);
-      const usesRequires = /requires\s*\(/.test(code);
-      if (usesDec && usesRequires) {
-        return {
-          passed: true,
-          feedback: 'Exact base-10 arithmetic verified: dec("0.1").add("0.2") == "0.3" with contract guard!',
-          metric: "Float drift: 0.00000000000000004 → 0.0"
-        };
-      }
-      return {
-        passed: false,
-        feedback: 'Make sure you use dec("0.1").add("0.2") AND include a requires(...) contract.',
-        metric: "Drift detected"
-      };
-    }
+    id: "drift-swamp",
+    name: "Sector 2: Float Drift Swamp",
+    fileName: "fintech_ledger.th",
+    subtitle: "Collect the Decimal Gem (💎) to cross Float Drift (💧) without losing HP!",
+    thLesson: "0.1 + 0.2 drifts in IEEE-754 floats; dec() keeps your ledger exact.",
+    map: [
+      "############",
+      "#P.D.#.....#",
+      "#.##.#.###.#",
+      "#..F...#K#.#",
+      "##.###.#G#.#",
+      "#..F..S...E#",
+      "############"
+    ],
+    patrols: [
+      { x: 5, y: 1, dx: 0, dy: 1 },
+      { x: 8, y: 5, dx: -1, dy: 0 }
+    ]
   },
   {
-    id: "complexity-opt",
-    number: 3,
-    title: "Turn O(n²) Nested Loops into O(n)",
-    badge: "O(n) Optimizer",
-    xp: 150,
-    category: "Performance · th debug",
-    problem:
-      "A nested `for` loop inside `sumScores` triggers a Squirrel `O(n²)` complexity warning in `th debug`. Replace the nested loop with a single linear pass or built-in `∑(scores)`.",
-    goal: "Remove the nested loop so only 0 or 1 loop remains, and use `∑(scores)` or `sum(scores)`.",
-    hint: "Replace the nested loops with: total = ∑(scores)",
-    starterCode: `allow { fs: false, net: false }
-
-fn sumScores(scores: list) -> float {
-  total = 0
-  for (i of scores) {
-    for (j of scores) {
-      total = total + i
-    }
-  }
-  return total
-}`,
-    verify: (code) => {
-      const loopCount = (code.match(/\b(for|while)\b/g) || []).length;
-      const usesSum = /(∑|sum)\s*\(/.test(code);
-      if (loopCount <= 1 && usesSum) {
-        return {
-          passed: true,
-          feedback: "Optimized from O(n²) to O(n)! For 100,000 items, that cuts operations from 10B down to 100k.",
-          metric: "Complexity: O(n²) → O(n)"
-        };
-      }
-      return {
-        passed: false,
-        feedback: "Remove the nested loop and compute the result with ∑(scores) or sum(scores).",
-        metric: `Loops detected: ${loopCount}`
-      };
-    }
-  },
-  {
-    id: "human-provenance",
-    number: 4,
-    title: "Sign & Verify Human Provenance",
-    badge: "Human Signer",
-    xp: 150,
-    category: "Trust · th sign",
-    problem:
-      "Before merging an AI-assisted `.th` file to `main`, your CI gate requires a human Ed25519 signature over the canonical AST hash. Write the 3-step CLI sequence to generate a key, sign `app.th`, and verify it.",
-    goal: "Include `th keygen`, `th sign app.th`, and `th verify app.th` (or `th explain app.th`).",
-    hint: "Run th keygen, then th sign app.th, then th verify app.th",
-    starterCode: `# Run the 3 provenance commands for app.th:
-th check app.th`,
-    verify: (code) => {
-      const hasKeygen = /\bth\s+keygen\b/.test(code);
-      const hasSign = /\bth\s+sign\s+app\.th\b/.test(code);
-      const hasVerify = /\bth\s+(verify|explain)\s+app\.th\b/.test(code);
-      if (hasKeygen && hasSign && hasVerify) {
-        return {
-          passed: true,
-          feedback: "Provenance verified! `app.th` transitions from AI_UNVERIFIED to HUMAN_VERIFIED via Ed25519 AST-hash signing.",
-          metric: "Status: HUMAN_VERIFIED"
-        };
-      }
-      return {
-        passed: false,
-        feedback: "Include all 3 commands: `th keygen`, `th sign app.th`, and `th verify app.th`.",
-        metric: "Status: AI_UNVERIFIED"
-      };
-    }
-  },
-  {
-    id: "publish-package",
-    number: 5,
-    title: "Compile & Publish a Reusable .th Package",
-    badge: "Package Publisher",
-    xp: 180,
-    category: "Distribution · th build",
-    problem:
-      "You built a deterministic tax module `tax.th`. Compile it to a TypeScript package target and publish it so any Next.js or Node project can `npm install` it.",
-    goal: "Write the build command `th build tax.th --target=ts` and `npm publish`.",
-    hint: "th build tax.th --target=ts && npm publish --access public",
-    starterCode: `# Compile tax.th to TypeScript and publish:
-th check tax.th`,
-    verify: (code) => {
-      const hasBuild = /\bth\s+build\s+tax\.th\s+--target=ts(x)?\b/.test(code);
-      const hasPublish = /\bnpm\s+publish\b/.test(code);
-      if (hasBuild && hasPublish) {
-        return {
-          passed: true,
-          feedback: "Package ready! Compiled deterministic .th logic to TypeScript and published to npm.",
-          metric: "Target: .th.ts + npm"
-        };
-      }
-      return {
-        passed: false,
-        feedback: "Include `th build tax.th --target=ts` and `npm publish`.",
-        metric: "Not yet packaged"
-      };
-    }
+    id: "squirrel-canopy",
+    name: "Sector 3: O(n²) Squirrel Canopy",
+    fileName: "vega_nav.th",
+    subtitle: "Grab the Human Sign Shield (🛡️) to freeze AI Bots (👾) & reach the Temple!",
+    thLesson: "th sign binds your Ed25519 key to the AST so unverified AI bots can't spoof you.",
+    map: [
+      "############",
+      "#P...#..K..#",
+      "#.##.#.###.#",
+      "#D.F...#S..#",
+      "####.#.#.#.#",
+      "#....F...GE#",
+      "############"
+    ],
+    patrols: [
+      { x: 3, y: 1, dx: 1, dy: 0 },
+      { x: 6, y: 5, dx: -1, dy: 0 },
+      { x: 9, y: 3, dx: 0, dy: 1 }
+    ]
   }
 ];
 
+const PROJECT_FILES_SAMPLE = [
+  { name: "hello.th", isTh: true },
+  { name: "fintech_ledger.th", isTh: true },
+  { name: "vega_nav.th", isTh: true },
+  { name: "package.json", isTh: false },
+  { name: "README.md", isTh: false },
+  { name: "tsconfig.json", isTh: false }
+];
+
+function playBeep(muted: boolean, freq: number, dur = 0.08) {
+  if (muted || typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.04;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  } catch {
+    // ignore audio block
+  }
+}
+
 export default function PlayPage() {
-  const [activeId, setActiveId] = useState(MISSIONS[0].id);
-  const [codes, setCodes] = useState<Record<string, string>>(() =>
-    Object.fromEntries(MISSIONS.map((m) => [m.id, m.starterCode]))
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [levelIdx, setLevelIdx] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [selectedFile, setSelectedFile] = useState("hello.th");
+  const [customThName, setCustomThName] = useState<string | null>(null);
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState(0);
+  const [hp, setHp] = useState(3);
+  const [hasKey, setHasKey] = useState(false);
+  const [hasDec, setHasDec] = useState(false);
+  const [hasShield, setHasShield] = useState(false);
+  const [statusMsg, setStatusMsg] = useState("Use Arrow Keys / WASD to survive the Code Jungle!");
+  const [wonLevel, setWonLevel] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+
+  const level = LEVELS[levelIdx];
+
+  const initialGrid = useMemo(() => {
+    let px = 1;
+    let py = 1;
+    const grid: Tile[][] = level.map.map((row, y) =>
+      row.split("").map((ch, x) => {
+        if (ch === "P") {
+          px = x;
+          py = y;
+          return ".";
+        }
+        return ch as Tile;
+      })
+    );
+    return { grid, px, py };
+  }, [level]);
+
+  const [grid, setGrid] = useState<Tile[][]>(initialGrid.grid);
+  const [player, setPlayer] = useState({ x: initialGrid.px, y: initialGrid.py });
+  const [bots, setBots] = useState(level.patrols);
+
+  const resetLevel = useCallback(
+    (idx = levelIdx) => {
+      const target = LEVELS[idx];
+      let px = 1;
+      let py = 1;
+      const fresh = target.map.map((row, y) =>
+        row.split("").map((ch, x) => {
+          if (ch === "P") {
+            px = x;
+            py = y;
+            return ".";
+          }
+          return ch as Tile;
+        })
+      );
+      setGrid(fresh);
+      setPlayer({ x: px, y: py });
+      setBots(target.patrols.map((b) => ({ ...b })));
+      setHp(3);
+      setHasKey(false);
+      setHasDec(false);
+      setHasShield(false);
+      setWonLevel(false);
+      setGameOver(false);
+      setStatusMsg(`Loaded ${target.fileName} — Use Arrow Keys / WASD!`);
+    },
+    [levelIdx]
   );
-  const [completed, setCompleted] = useState<string[]>([]);
-  const [result, setResult] = useState<{ passed: boolean; feedback: string; metric: string } | null>(null);
-  const [showHint, setShowHint] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem("th_mastery_completed") || "[]");
-      if (Array.isArray(saved)) setCompleted(saved);
-    } catch {
-      // ignore
-    }
+    const saved = Number(window.localStorage.getItem("th_jungle_best") || "0");
+    setBest(saved);
   }, []);
 
-  const mission = MISSIONS.find((m) => m.id === activeId) ?? MISSIONS[0];
-  const currentCode = codes[mission.id] ?? mission.starterCode;
+  useEffect(() => {
+    resetLevel(levelIdx);
+  }, [levelIdx, resetLevel]);
 
-  const totalXp = useMemo(
-    () => MISSIONS.filter((m) => completed.includes(m.id)).reduce((acc, m) => acc + m.xp, 0),
-    [completed]
-  );
-
-  function runCheck() {
-    const res = mission.verify(currentCode);
-    setResult(res);
-    if (res.passed && !completed.includes(mission.id)) {
-      const next = [...completed, mission.id];
-      setCompleted(next);
+  const updateBest = useCallback((nextScore: number) => {
+    setBest((prev) => {
+      const bestVal = Math.max(prev, nextScore);
       try {
-        window.localStorage.setItem("th_mastery_completed", JSON.stringify(next));
+        window.localStorage.setItem("th_jungle_best", String(bestVal));
       } catch {
         // ignore
       }
+      return bestVal;
+    });
+  }, []);
+
+  const movePlayer = useCallback(
+    (dx: number, dy: number) => {
+      if (wonLevel || gameOver) return;
+      const nx = player.x + dx;
+      const ny = player.y + dy;
+      if (ny < 0 || ny >= grid.length || nx < 0 || nx >= grid[0].length) return;
+
+      const tile = grid[ny][nx];
+      if (tile === "#") {
+        playBeep(muted, 140, 0.05);
+        return;
+      }
+      if (tile === "G" && !hasKey) {
+        playBeep(muted, 180, 0.07);
+        setStatusMsg("Gate locked by allow { fs: false }! Grab the 🔑 Key first.");
+        return;
+      }
+
+      const nextGrid = grid.map((r) => [...r]);
+      if (tile === "G" && hasKey) {
+        nextGrid[ny][nx] = ".";
+        playBeep(muted, 520, 0.08);
+        setStatusMsg("Gate unlocked with allow {} capability!");
+      } else if (tile === "K") {
+        nextGrid[ny][nx] = ".";
+        setHasKey(true);
+        playBeep(muted, 660, 0.1);
+        setScore((s) => {
+          const ns = s + 50;
+          updateBest(ns);
+          return ns;
+        });
+        setStatusMsg("Picked up 🔑 allow{} Key (+50 pts)!");
+      } else if (tile === "D") {
+        nextGrid[ny][nx] = ".";
+        setHasDec(true);
+        playBeep(muted, 740, 0.1);
+        setScore((s) => {
+          const ns = s + 60;
+          updateBest(ns);
+          return ns;
+        });
+        setStatusMsg("Picked up 💎 dec() Gem — immune to Float Drift (+60 pts)!");
+      } else if (tile === "S") {
+        nextGrid[ny][nx] = ".";
+        setHasShield(true);
+        playBeep(muted, 880, 0.12);
+        setScore((s) => {
+          const ns = s + 80;
+          updateBest(ns);
+          return ns;
+        });
+        setStatusMsg("Picked up 🛡️ th sign Shield — AI Bots won't hurt you (+80 pts)!");
+      } else if (tile === "F") {
+        if (hasDec) {
+          setStatusMsg("💎 dec() protected you from Float Drift!");
+          playBeep(muted, 440, 0.05);
+        } else {
+          playBeep(muted, 120, 0.15);
+          setHp((prev) => {
+            const nh = prev - 1;
+            if (nh <= 0) {
+              setGameOver(true);
+              setStatusMsg("Lost to 0.1 + 0.2 Float Drift! Press R to retry.");
+            } else {
+              setStatusMsg("Stepped in 💧 Float Drift without dec()! (-1 HP)");
+            }
+            return nh;
+          });
+        }
+      } else if (tile === "E") {
+        playBeep(muted, 980, 0.18);
+        setWonLevel(true);
+        setScore((s) => {
+          const ns = s + 150;
+          updateBest(ns);
+          return ns;
+        });
+        setStatusMsg(`🎉 Sector Cleared! ${level.thLesson}`);
+      }
+
+      setGrid(nextGrid);
+      setPlayer({ x: nx, y: ny });
+    },
+    [gameOver, grid, hasDec, hasKey, level.thLesson, muted, player.x, player.y, updateBest, wonLevel]
+  );
+
+  // Patrol AI Bots every 550ms
+  useEffect(() => {
+    if (wonLevel || gameOver) return;
+    const timer = setInterval(() => {
+      setBots((prev) =>
+        prev.map((bot) => {
+          const bx = bot.x + bot.dx;
+          const by = bot.y + bot.dy;
+          const hitWall =
+            by < 0 ||
+            by >= grid.length ||
+            bx < 0 ||
+            bx >= grid[0].length ||
+            grid[by][bx] === "#" ||
+            grid[by][bx] === "G";
+          if (hitWall) {
+            return { ...bot, dx: -bot.dx, dy: -bot.dy };
+          }
+          return { ...bot, x: bx, y: by };
+        })
+      );
+    }, 550);
+    return () => clearInterval(timer);
+  }, [gameOver, grid, wonLevel]);
+
+  // Bot collision check
+  useEffect(() => {
+    if (wonLevel || gameOver) return;
+    const hit = bots.some((b) => b.x === player.x && b.y === player.y);
+    if (hit) {
+      if (hasShield) {
+        playBeep(muted, 620, 0.08);
+        setStatusMsg("🛡️ th sign Shield blocked an unverified AI Bot!");
+      } else {
+        playBeep(muted, 110, 0.15);
+        setHp((prev) => {
+          const nh = prev - 1;
+          if (nh <= 0) {
+            setGameOver(true);
+            setStatusMsg("Caught by unverified AI Bot! Grab 🛡️ th sign next time. Press R to retry.");
+          } else {
+            setStatusMsg("Hit by unverified AI Bot! (-1 HP)");
+          }
+          return nh;
+        });
+      }
     }
+  }, [bots, gameOver, hasShield, muted, player.x, player.y, wonLevel]);
+
+  // Keyboard controls
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+      }
+      const k = e.key.toLowerCase();
+      if (k === "arrowup" || k === "w") movePlayer(0, -1);
+      else if (k === "arrowdown" || k === "s") movePlayer(0, 1);
+      else if (k === "arrowleft" || k === "a") movePlayer(-1, 0);
+      else if (k === "arrowright" || k === "d") movePlayer(1, 0);
+      else if (k === "r") resetLevel(levelIdx);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [levelIdx, movePlayer, resetLevel]);
+
+  // Retro Pixel Canvas Render
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const CELL = 40;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#0a0f0d";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    grid.forEach((row, y) => {
+      row.forEach((tile, x) => {
+        const px = x * CELL;
+        const py = y * CELL;
+        ctx.fillStyle = (x + y) % 2 === 0 ? "#0e1713" : "#111c17";
+        ctx.fillRect(px, py, CELL, CELL);
+
+        if (tile === "#") {
+          ctx.fillStyle = "#1f352a";
+          ctx.fillRect(px + 2, py + 2, CELL - 4, CELL - 4);
+          ctx.fillStyle = "#2d523f";
+          ctx.fillRect(px + 5, py + 5, CELL - 10, 6);
+        } else if (tile === "G") {
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(px + 4, py + 4, CELL - 8, CELL - 8);
+        } else if (tile === "F") {
+          ctx.fillStyle = "#0c4a6e";
+          ctx.fillRect(px + 4, py + 4, CELL - 8, CELL - 8);
+        }
+
+        ctx.font = "22px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const cx = px + CELL / 2;
+        const cy = py + CELL / 2 + 1;
+        if (tile === "K") ctx.fillText("🔑", cx, cy);
+        else if (tile === "D") ctx.fillText("💎", cx, cy);
+        else if (tile === "S") ctx.fillText("🛡️", cx, cy);
+        else if (tile === "G") ctx.fillText("🔒", cx, cy);
+        else if (tile === "F") ctx.fillText("💧", cx, cy);
+        else if (tile === "E") ctx.fillText("🏁", cx, cy);
+      });
+    });
+
+    bots.forEach((b) => {
+      ctx.font = "22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("👾", b.x * CELL + CELL / 2, b.y * CELL + CELL / 2 + 1);
+    });
+
+    ctx.font = "24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🧑", player.x * CELL + CELL / 2, player.y * CELL + CELL / 2 + 1);
+  }, [bots, grid, player]);
+
+  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.name.endsWith(".th")) {
+      setStatusMsg(`Ignored ${file.name} — only .th files are active in the Code Jungle!`);
+      return;
+    }
+    setCustomThName(file.name);
+    setSelectedFile(file.name);
+    setStatusMsg(`Loaded ${file.name} (.th) into Jungle Sector!`);
+    resetLevel(levelIdx);
   }
 
-  function resetMission() {
-    setCodes((prev) => ({ ...prev, [mission.id]: mission.starterCode }));
-    setResult(null);
-    setShowHint(false);
-  }
-
-  function shareProgress() {
-    const badges = MISSIONS.filter((m) => completed.includes(m.id))
-      .map((m) => m.badge)
-      .join(", ");
-    const text = `I just earned ${totalXp} XP mastering TypeHuman (.th) — ${completed.length}/${MISSIONS.length} engineering missions (${badges || "in progress"}) at https://typehuman.cedzlabs.com/play`;
+  function shareScore() {
+    const text = `I survived ${level.name} in TypeHuman (.th) Code Jungle with ${score} pts! Play at https://typehuman.cedzlabs.com/play`;
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/community"
           className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
@@ -271,213 +446,188 @@ export default function PlayPage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-foreground">
-            <Award className="h-3.5 w-3.5 text-primary" />
-            {totalXp} XP · {completed.length}/{MISSIONS.length} Missions
+          <span className="rounded-full border border-border bg-card px-3 py-1 text-foreground">
+            HP: {"❤️".repeat(Math.max(0, hp)) || "💀"}
+          </span>
+          <span className="rounded-full border border-border bg-card px-3 py-1 text-primary">
+            Score: {score} · Best: {best}
           </span>
           <button
             type="button"
-            onClick={shareProgress}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-muted-foreground hover:text-foreground"
+            aria-label="Toggle sound"
+            onClick={() => setMuted((m) => !m)}
+            className="rounded-full border border-border bg-card p-1.5 text-muted-foreground hover:text-foreground"
+          >
+            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={shareScore}
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-muted-foreground hover:text-foreground"
           >
             <Share2 className="h-3.5 w-3.5" />
-            Share Badge
+            Share
           </button>
         </div>
       </div>
 
-      <div className="mb-8 border-b border-border pb-6">
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
-          <Sparkles className="h-3.5 w-3.5 text-primary" />
-          Gamified Project Mastery · CLI: <code>th play</code>
-        </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Learn TypeHuman by Fixing Real Project Problems
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Each mission teaches a practical skill you use in real <code>.th</code> projects: locking down AI sandboxes, eliminating float drift, optimizing <code>O(n²)</code> loops, signing ASTs with <code>th sign</code>, and publishing packages.
-        </p>
-      </div>
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Project .th Filter & Sector Picker */}
+        <aside className="space-y-4 lg:col-span-4">
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+            <h1 className="text-xl font-semibold text-foreground">
+              TypeHuman Code Jungle
+            </h1>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              A retro survival puzzle where you survive Float Drift (💧), unlock <code>allow &#123;&#125;</code> gates (🔑), and shield against unverified AI Bots (👾) using <code>th sign</code> (🛡️).
+            </p>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        {/* Left Mission Selector */}
-        <aside className="space-y-2.5 lg:col-span-4">
-          {MISSIONS.map((m) => {
-            const done = completed.includes(m.id);
-            const active = m.id === mission.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  setActiveId(m.id);
-                  setResult(null);
-                  setShowHint(false);
-                }}
-                className={`w-full rounded-xl border p-4 text-left transition-colors ${
-                  active
-                    ? "border-primary bg-card"
-                    : "border-border bg-card/60 hover:bg-accent/50"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
-                  <span>
-                    Mission {m.number} · {m.category}
+            <div className="space-y-1.5 pt-2">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Select Jungle Sector
+              </div>
+              {LEVELS.map((lv, idx) => (
+                <button
+                  key={lv.id}
+                  type="button"
+                  onClick={() => {
+                    setLevelIdx(idx);
+                    setSelectedFile(lv.fileName);
+                  }}
+                  className={`w-full rounded-lg border px-3 py-2 text-left font-mono text-xs transition-colors ${
+                    levelIdx === idx
+                      ? "border-primary bg-accent text-foreground"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {lv.name} ({lv.fileName})
+                </button>
+              ))}
+            </div>
+
+            {/* Project Files Tray — only .th files are active */}
+            <div className="border-t border-border pt-3 space-y-2">
+              <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+                <span>Project Scope (.th only)</span>
+                <label className="cursor-pointer text-primary hover:underline">
+                  Load .th
+                  <input type="file" accept=".th" onChange={handleFileUpload} className="hidden" />
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {PROJECT_FILES_SAMPLE.map((f) => (
+                  <span
+                    key={f.name}
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] ${
+                      f.isTh
+                        ? selectedFile === f.name
+                          ? "border border-primary bg-primary/15 text-foreground"
+                          : "border border-border bg-background text-foreground"
+                        : "border border-border/40 bg-background/40 text-muted-foreground/50 line-through"
+                    }`}
+                    title={f.isTh ? "Active .th file" : "Non-.th file (ignored by Jungle)"}
+                  >
+                    <FileCode2 className="h-2.5 w-2.5" />
+                    {f.name}
                   </span>
-                  <span className={done ? "text-emerald-400" : "text-primary"}>
-                    {done ? "✓ Completed" : `+${m.xp} XP`}
+                ))}
+                {customThName && (
+                  <span className="rounded border border-primary bg-primary/15 px-2 py-0.5 font-mono text-[10px] text-primary">
+                    {customThName}
                   </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-foreground">{m.title}</span>
-                  {done && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />}
-                </div>
-              </button>
-            );
-          })}
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4 space-y-2 text-xs">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+              Inventory
+            </div>
+            <div className="flex flex-wrap gap-2 font-mono">
+              <span className={`rounded px-2 py-1 ${hasKey ? "bg-emerald-500/20 text-emerald-300" : "bg-background text-muted-foreground"}`}>
+                🔑 allow&#123;&#125; {hasKey ? "READY" : "MISSING"}
+              </span>
+              <span className={`rounded px-2 py-1 ${hasDec ? "bg-emerald-500/20 text-emerald-300" : "bg-background text-muted-foreground"}`}>
+                💎 dec() {hasDec ? "ACTIVE" : "NONE"}
+              </span>
+              <span className={`rounded px-2 py-1 ${hasShield ? "bg-emerald-500/20 text-emerald-300" : "bg-background text-muted-foreground"}`}>
+                🛡️ th sign {hasShield ? "SIGNED" : "UNVERIFIED"}
+              </span>
+            </div>
+          </div>
         </aside>
 
-        {/* Right Interactive Mission Workbench */}
-        <section className="space-y-5 lg:col-span-8">
-          <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+        {/* Right: Retro Canvas + Controls */}
+        <section className="space-y-4 lg:col-span-8">
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-primary">
-                Mission {mission.number} · Badge: {mission.badge}
-              </span>
-              <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                +{mission.xp} XP
-              </span>
-            </div>
-
-            <h2 className="text-xl font-semibold text-foreground">{mission.title}</h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">{mission.problem}</p>
-
-            <div className="rounded-lg border border-border bg-background p-3 text-xs">
-              <span className="font-mono font-semibold text-foreground">Objective: </span>
-              <span className="text-muted-foreground">{mission.goal}</span>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-border bg-background">
-              <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-2 font-mono text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <Terminal className="h-3.5 w-3.5" />
-                  mission_{mission.number}.th
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowHint((h) => !h)}
-                    className="rounded px-2 py-0.5 text-[11px] hover:bg-accent hover:text-foreground"
-                  >
-                    {showHint ? "Hide Hint" : "Show Hint"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetMission}
-                    className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] hover:bg-accent hover:text-foreground"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    Reset
-                  </button>
-                </div>
+              <div>
+                <h2 className="font-mono text-sm font-semibold text-foreground">{level.name}</h2>
+                <p className="text-xs text-muted-foreground">{level.subtitle}</p>
               </div>
+              <button
+                type="button"
+                onClick={() => resetLevel(levelIdx)}
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground hover:bg-accent"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Restart (R)
+              </button>
+            </div>
 
-              <textarea
-                aria-label="Mission code editor"
-                value={currentCode}
-                onChange={(e) =>
-                  setCodes((prev) => ({ ...prev, [mission.id]: e.target.value }))
-                }
-                rows={8}
-                spellCheck={false}
-                className="w-full resize-y bg-background p-4 font-mono text-xs leading-relaxed text-foreground outline-none sm:text-[13px]"
+            <div className="flex justify-center overflow-x-auto rounded-lg border border-border bg-[#0a0f0d] p-3">
+              <canvas
+                ref={canvasRef}
+                width={480}
+                height={280}
+                className="max-w-full rounded"
               />
             </div>
 
-            {showHint && (
-              <div className="rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs text-muted-foreground">
-                Hint: <span className="text-foreground">{mission.hint}</span>
-              </div>
-            )}
+            <div
+              aria-live="polite"
+              className={`rounded-lg border px-3 py-2 font-mono text-xs ${
+                wonLevel
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  : gameOver
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                    : "border-border bg-background text-foreground"
+              }`}
+            >
+              {statusMsg}
+            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={runCheck}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  Verify Solution
+            {/* Touch & Click D-Pad + Next Level */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+              <div className="flex items-center gap-1.5">
+                <button type="button" aria-label="Move Left" onClick={() => movePlayer(-1, 0)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
+                  <ArrowLeft className="h-4 w-4" />
                 </button>
-                <Link
-                  href={`/ide?name=${encodeURIComponent(`mission_${mission.number}.th`)}&code=${encodeURIComponent(currentCode)}`}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent"
-                >
-                  <Code2 className="h-3.5 w-3.5" />
-                  Open in IDE
-                </Link>
+                <button type="button" aria-label="Move Up" onClick={() => movePlayer(0, -1)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+                <button type="button" aria-label="Move Down" onClick={() => movePlayer(0, 1)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
+                  <ArrowDown className="h-4 w-4" />
+                </button>
+                <button type="button" aria-label="Move Right" onClick={() => movePlayer(1, 0)} className="rounded-md border border-border bg-background p-2 hover:bg-accent">
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                  WASD / Arrow Keys
+                </span>
               </div>
 
-              {mission.number < MISSIONS.length && (
+              {wonLevel && levelIdx < LEVELS.length - 1 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveId(MISSIONS[mission.number].id);
-                    setResult(null);
-                    setShowHint(false);
-                  }}
-                  className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+                  onClick={() => setLevelIdx((i) => i + 1)}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 font-mono text-xs font-semibold text-primary-foreground"
                 >
-                  Next Mission
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  Next Sector →
                 </button>
               )}
             </div>
-
-            {result && (
-              <div
-                aria-live="polite"
-                className={`rounded-xl border p-4 text-xs space-y-1 ${
-                  result.passed
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                    : "border-amber-500/40 bg-amber-500/10 text-amber-300"
-                }`}
-              >
-                <div className="font-mono font-semibold">
-                  {result.passed ? "✓ MISSION PASSED" : "✗ NEEDS WORK"} · {result.metric}
-                </div>
-                <p>{result.feedback}</p>
-              </div>
-            )}
-          </div>
-
-          {/* Earned Badges Summary */}
-          <div className="grid gap-3 sm:grid-cols-5">
-            {MISSIONS.map((m) => {
-              const unlocked = completed.includes(m.id);
-              const Icon =
-                m.number === 1
-                  ? Lock
-                  : m.number === 2
-                    ? Sparkles
-                    : m.number === 3
-                      ? Gauge
-                      : m.number === 4
-                        ? ShieldCheck
-                        : Package;
-              return (
-                <div
-                  key={m.id}
-                  className={`rounded-xl border p-3 text-center space-y-1.5 ${
-                    unlocked ? "border-emerald-500/40 bg-card" : "border-border bg-card/40 opacity-60"
-                  }`}
-                >
-                  <Icon className={`mx-auto h-4 w-4 ${unlocked ? "text-emerald-400" : "text-muted-foreground"}`} />
-                  <div className="font-mono text-[11px] font-medium text-foreground">{m.badge}</div>
-                </div>
-              );
-            })}
           </div>
         </section>
       </div>
