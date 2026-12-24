@@ -256,7 +256,8 @@ export function compileToTsxComponent(fileName: string, sourceText: string): Com
   const res = compileToTypeScriptModule(fileName, sourceText);
   if (!res.check.ok) return res;
   const baseName = path
-    .basename(fileName, ".th")
+    .basename(fileName)
+    .replace(/\.thx?$/, "")
     .replace(/[^A-Za-z0-9]+(.)/g, (_m, c: string) => c.toUpperCase())
     .replace(/^[a-z]/, (c) => c.toUpperCase()) || "TypeHumanWidget";
   const tsxCode = `"use client";\n\nimport React from "react";\n\n${res.tsCode}\n\nexport default function ${baseName}() {\n  return (\n    <div className="rounded-xl border p-4 font-mono text-sm">\n      TypeHuman (${baseName}) module ready.\n    </div>\n  );\n}\n`;

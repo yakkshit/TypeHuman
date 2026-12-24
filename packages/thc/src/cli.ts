@@ -31,7 +31,7 @@ import {
 } from "./provenance.js";
 
 function printHelp(): void {
-  console.log(`TypeHuman (th) v0.6.8
+  console.log(`TypeHuman (th) v0.6.9
 
 Core (everyday use):
   th <file.th>                  Run a .th file
@@ -64,18 +64,19 @@ const args = process.argv.slice(2);
 const jsonFlag = args.includes("--json");
 const targetFlag = args.find((a) => a.startsWith("--target="))?.split("=")[1] ?? "ts";
 const outDirFlag = args.find((a) => a.startsWith("--out-dir="))?.split("=")[1];
+const outFileFlag = args.find((a) => a.startsWith("--out-file="))?.split("=")[1];
 const positional = args.filter((a, i) => (i === 0 && (a === "--version" || a === "-v" || a === "--help" || a === "-h" || a === "--update")) || !a.startsWith("-"));
 let command = positional[0];
 let target = positional[1];
 
-// Support `th <file.th>` shorthand
-if (command && command.endsWith(".th") && !target) {
+// Support `th <file.th>` or `th <file.thx>` shorthand
+if (command && /\.thx?$/.test(command) && !target) {
   target = command;
   command = "run";
 }
 
 if (command === "--version" || command === "-v" || command === "version") {
-  console.log("TypeHuman (th) v0.6.8");
+  console.log("TypeHuman (th) v0.6.9");
   process.exit(0);
 }
 
@@ -540,7 +541,7 @@ if (command === "skill") {
 }
 
 if (command === "repl") {
-  runRepl("0.6.8");
+  runRepl("0.6.9");
   return;
 }
 
@@ -699,7 +700,7 @@ async function playMascotAnimation(frames: string[], finalLine: string): Promise
 }
 
 if (command === "update" || command === "--update" || command === "upgrade") {
-  const CURRENT_VERSION = "0.6.8";
+  const CURRENT_VERSION = "0.6.9";
   const securityOnly =
     args.includes("--security") || target === "security" || args.includes("--patch");
   const dryRun = args.includes("--dry-run");
@@ -801,7 +802,7 @@ if (command === "doctor") {
   const thBin = whichBin("th");
   const typehumanBin = whichBin("typehuman");
   const hasMacApp = os.platform() === "darwin" && fs.existsSync("/Applications/TypeHuman.app");
-  console.log("TypeHuman Doctor (v0.6.8):");
+  console.log("TypeHuman Doctor (v0.6.9):");
   console.log(`  ✓ Node/Runtime:  ${process.version}`);
   console.log(`  ${thBin ? "✓" : "○"} th CLI:        ${thBin ?? "not on PATH (using local/npx)"}`);
   console.log(`  ${typehumanBin ? "✓" : "○"} typehuman CLI: ${typehumanBin ?? "not on PATH"}`);
@@ -1136,14 +1137,19 @@ if (command === "build") {
   const ext = isThx
     ? ".tsx"
     : targetFlag === "nextjs-api"
-      ? ".route.ts"
+      ? "route.ts"
       : targetFlag === "tsx" || targetFlag === "react"
         ? ".th.tsx"
         : ".th.ts";
-  const outFileName = path.basename(resolved).replace(/\.thx?$/, ext);
-  const outPath = outDirFlag
-    ? path.resolve(baseDir, outDirFlag, outFileName)
-    : resolved.replace(/\.thx?$/, ext);
+  const outFileName =
+    targetFlag === "nextjs-api" && !isThx
+      ? "route.ts"
+      : path.basename(resolved).replace(/\.thx?$/, ext);
+  const outPath = outFileFlag
+    ? path.resolve(baseDir, outFileFlag)
+    : outDirFlag
+      ? path.resolve(baseDir, outDirFlag, outFileName)
+      : path.join(path.dirname(resolved), outFileName);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, compiled.tsCode, "utf8");
   console.log(`Built ${target} -> ${path.relative(baseDir, outPath)}`);

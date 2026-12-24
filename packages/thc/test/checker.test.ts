@@ -980,6 +980,24 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
       });
       assert.equal(fs.existsSync(path.join(tmpDir, "src", "generated", "Badge.tsx")), true);
       assert.equal(fs.existsSync(path.join(compDir, "Badge.tsx")), false);
+
+      const apiPath = path.join(tmpDir, "quote.th");
+      fs.writeFileSync(apiPath, `allow { fs: false, net: false }\nfn ping() -> str { return "ok" }\n`);
+      execFileSync(process.execPath, [cliEntry, "build", apiPath, "--target=nextjs-api"], {
+        cwd: tmpDir,
+        encoding: "utf8"
+      });
+      assert.equal(fs.existsSync(path.join(tmpDir, "route.ts")), true);
+
+      execFileSync(process.execPath, [cliEntry, "build", apiPath, "--out-file=custom/quote.ts"], {
+        cwd: tmpDir,
+        encoding: "utf8"
+      });
+      assert.equal(fs.existsSync(path.join(tmpDir, "custom", "quote.ts")), true);
+
+      const { compileToTsxComponent } = require("../src/compiler.js");
+      const card = compileToTsxComponent("MyCard.thx", `fn hi() -> str { return "hi" }`);
+      assert.ok(card.tsCode.includes("export default function MyCard()"));
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

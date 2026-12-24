@@ -127,7 +127,7 @@ function resolveUseImports(
       }
       seenAliases.add(alias);
 
-      const target = spec.endsWith(".th") || spec.startsWith(".")
+      const target = /\.thx?$/.test(spec) || spec.startsWith(".")
         ? path.resolve(baseDir, spec)
         : resolvePackageEntry(baseDir, spec);
 
@@ -158,7 +158,7 @@ function resolveUseImports(
   result = result.replace(
     /^\s*use\s+["']([^"']+)["']\s*;?\s*$/gm,
     (_m, spec: string) => {
-      const target = spec.endsWith(".th") || spec.startsWith(".")
+      const target = /\.thx?$/.test(spec) || spec.startsWith(".")
         ? path.resolve(baseDir, spec)
         : resolvePackageEntry(baseDir, spec);
 

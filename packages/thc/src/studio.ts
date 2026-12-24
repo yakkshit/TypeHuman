@@ -794,12 +794,12 @@ export function startIdeServer(port = 4321): void {
     if (req.method === "GET" && reqUrl.pathname === "/api/workspace") {
       const files: string[] = [];
       for (const entry of fs.readdirSync(cwd)) {
-        if (entry.endsWith(".th")) files.push(entry);
+        if (/\.thx?$/.test(entry)) files.push(entry);
       }
       const exDir = path.join(cwd, "examples");
       if (fs.existsSync(exDir)) {
         for (const entry of fs.readdirSync(exDir)) {
-          if (entry.endsWith(".th")) files.push(`examples/${entry}`);
+          if (/\.thx?$/.test(entry)) files.push(`examples/${entry}`);
         }
       }
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -858,7 +858,7 @@ export function startIdeServer(port = 4321): void {
               res.end(JSON.stringify({ ok: false, error: out.check.diagnostics.map((d) => d.message).join("\n") }));
               return;
             }
-            const outFile = fileName.replace(/\.th$/, target === "tsx" ? ".th.tsx" : ".th.ts");
+            const outFile = fileName.replace(/\.thx?$/, target === "tsx" ? ".th.tsx" : ".th.ts");
             res.writeHead(200, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ ok: true, outFile, code: out.tsCode }));
             return;

@@ -110,7 +110,7 @@ export default function HomePage() {
           <div className="min-w-0 lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              v0.6.8 · Open Source (MIT)
+              v0.6.9 · Open Source (MIT)
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
               Say no to 9 languages.

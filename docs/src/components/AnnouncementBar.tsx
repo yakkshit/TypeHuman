@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Sparkles, X, Download } from "lucide-react";
 
-const CURRENT_DOCS_VERSION = "v0.6.8";
+const CURRENT_DOCS_VERSION = "v0.6.9";
 
 export function AnnouncementBar() {
   const [visible, setVisible] = useState(true);

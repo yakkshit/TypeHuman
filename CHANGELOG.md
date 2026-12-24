@@ -4,6 +4,28 @@ All notable changes, new features, bug fixes, and documentation links for **Type
 
 ---
 
+## [v0.6.9] — 2026-12-24
+
+### What's New
+- **VS Code / Cursor Extension (`.vsix`) `.thx` & Feature Upgrade (`#34`)**:
+  - Full `.thx` JSX tag/attribute/expression syntax highlighting in `typehuman.tmLanguage.json`.
+  - Added `TypeHuman: Build .th / .thx File`, `TypeHuman: Check Package`, and `TypeHuman: Install AI Skill` commands + `.thx` Run button.
+  - Added IntelliSense snippets & badges for `zig.run`, `c.call`, `ui.page`, `requires`, `needs`, `parallel`, `memo`, `BTree`, `->`, and `|>`.
+- **CLI & Build Enhancements (`#35`)**:
+  - Added `th releases [version]` (and `th changelog`) backed by bundled `CHANGELOG.md`.
+  - Added `--out-dir=<dir>` and `--out-file=<path>` to `th build` to keep compiled `.tsx`/`.ts` separate from `.thx`/`.th` sources.
+  - `--target=nextjs-api` now emits `route.ts` directly for Next.js App Router.
+
+### Fixed
+- Fixed `.thx` shorthand execution (`th <file.thx>`), Studio IDE `.thx` file discovery/export, `compileToTsxComponent("*.thx")` component naming, and `.thx` import resolution in `preprocessor.ts` (`#35`).
+
+### Links
+- [Release `v0.6.9`](https://github.com/yakkshit/TypeHuman/releases/tag/v0.6.9)
+- [Packages & AI Skills Docs](https://typehuman.cedzlabs.com/doc/Packages-and-AI-Skills)
+- [Full Diff (`v0.6.8..v0.6.9`)](https://github.com/yakkshit/TypeHuman/compare/v0.6.8...v0.6.9)
+
+---
+
 ## [v0.6.8] — 2026-12-24
 
 ### What's New
