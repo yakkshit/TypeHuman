@@ -21,8 +21,35 @@ function createMiniDecimal(val: string | number) {
   };
 }
 
-export function runDungeonCode(roomId: string, code: string): DungeonExecResult {
+export function runDungeonCode(
+  roomId: string,
+  code: string,
+  secondaryCode = ""
+): DungeonExecResult {
   const logs: string[] = [];
+
+  if (roomId === "cli-terminal") {
+    const hasCheck = /\bth\s+check\b/.test(code);
+    const hasDebug = /\bth\s+debug\b/.test(code);
+    const hasSign = /\bth\s+sign\b/.test(code);
+    const passed = hasCheck && hasDebug && hasSign;
+    return {
+      ok: true,
+      logs: [
+        hasCheck ? "✓ th check app.th -> VALID AST" : "missing: th check app.th",
+        hasDebug ? "✓ th debug app.th -> 0.4ms · 0KB heap delta" : "missing: th debug app.th",
+        hasSign ? "✓ th sign app.th -> HUMAN_VERIFIED (Ed25519)" : "missing: th sign app.th"
+      ],
+      errorCode: null,
+      errorMessage: null,
+      driftDelta: 0,
+      driftWarning: null,
+      passed,
+      feedback: passed
+        ? "CLI pipeline mastered! Ready for production."
+        : "Chain all 3 commands: th check app.th && th debug app.th && th sign app.th"
+    };
+  }
 
   // Static TH rule checks (real compiler rules)
   if (/\bvar\b/.test(code)) {
@@ -100,7 +127,12 @@ export function runDungeonCode(roomId: string, code: string): DungeonExecResult 
 
   // Execute in real in-browser .th sandbox
   try {
-    const cleaned = code
+    const combined =
+      roomId === "package-forge" && secondaryCode
+        ? `${secondaryCode}\n${code.replace(/^\s*use\s+.*$/gm, "")}`
+        : code;
+
+    const cleaned = combined
       .replace(/^\s*allow\s*\{[\s\S]*?\}\s*/gm, "")
       .replace(/\bfn\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*[a-zA-Z_<>\[\]]+)?\s*\{/g, (_, name, params) => {
         const cleanParams = params
@@ -230,22 +262,10 @@ export function runDungeonCode(roomId: string, code: string): DungeonExecResult 
     };
   }
 
-  if (roomId === "rogue-pip-bot") {
-    const safe = /fs\s*:\s*false/.test(code) && /exec\s*:\s*false/.test(code);
-    return {
-      ok: true,
-      logs,
-      errorCode: safe ? null : "TH020",
-      errorMessage: safe ? null : "Pip-Bot escaped! fs and exec must both be false.",
-      driftDelta: safe ? 0 : 20,
-      driftWarning: null,
-      passed: safe,
-      feedback: safe ? "Rogue Pip-Bot caged inside allow { fs: false, exec: false }!" : "Set both fs: false and exec: false!"
-    };
-  }
-
-  if (roomId === "contract-bridge") {
-    const passed = /requires\s*\(/.test(code) && out.length > 0;
+  if (roomId === "package-forge") {
+    const hasUse = /\buse\s+factorial\s+from\s+["']math_utils["']/.test(code);
+    const hasFn = /\bfn\s+factorial\b/.test(secondaryCode);
+    const passed = hasUse && hasFn && out.includes("120");
     return {
       ok: true,
       logs,
@@ -254,12 +274,55 @@ export function runDungeonCode(roomId: string, code: string): DungeonExecResult 
       driftDelta: 0,
       driftWarning: null,
       passed,
-      feedback: passed ? "Contract Bridge holds!" : "Add a requires(...) precondition and print the result."
+      feedback: passed
+        ? "Package forged! math_utils.th compiled and imported (5! = 120)."
+        : "Define fn factorial(n) in math_utils.th and import it in main.th to print 120."
     };
   }
 
-  if (roomId === "final-boss-ambiguity") {
-    const passed = /\bfn\s+/.test(code) && /requires\s*\(/.test(code) && /dec\s*\(/.test(code) && out.length > 0;
+  if (roomId === "combat-arena") {
+    const hasNone = /\bnone\b/.test(code);
+    const hasReq = /\brequires\s*\(/.test(code);
+    const passed = hasNone && hasReq && out.length > 0;
+    return {
+      ok: true,
+      logs,
+      errorCode: null,
+      errorMessage: null,
+      driftDelta: 0,
+      driftWarning: null,
+      passed,
+      feedback: passed
+        ? "Null Pointer defeated! Unified `none` + `requires()` held the line."
+        : "Use `none` and `requires(...)` together to defeat Null Pointer!"
+    };
+  }
+
+  if (roomId === "optimization-chamber") {
+    const loopCount = (code.match(/\b(for|while)\b/g) || []).length;
+    const usesSum = /(∑|sum)\s*\(/.test(code);
+    const passed = loopCount <= 1 && usesSum && out.length > 0;
+    return {
+      ok: true,
+      logs,
+      errorCode: null,
+      errorMessage: null,
+      driftDelta: passed ? -15 : 20,
+      driftWarning: loopCount > 1 ? "O(n²) nested loop detected!" : null,
+      passed,
+      feedback: passed
+        ? "Optimized to O(n) Time · O(1) Space! (100ms → 10ms)"
+        : "Avoid nested loops — use ∑(scores) or sum(scores)."
+    };
+  }
+
+  if (roomId === "provenance-vault") {
+    const passed =
+      /\ballow\s*\{/.test(code) &&
+      /\bfn\s+/.test(code) &&
+      /\brequires\s*\(/.test(code) &&
+      /\bdec\s*\(/.test(code) &&
+      out.length > 0;
     return {
       ok: true,
       logs,
@@ -269,8 +332,8 @@ export function runDungeonCode(roomId: string, code: string): DungeonExecResult 
       driftWarning: null,
       passed,
       feedback: passed
-        ? "THE AMBIGUITY DISSOLVES! English for intent. .th for truth."
-        : "Include `fn`, `requires(...)`, `dec(...)`, and `print(...)` to defeat The Ambiguity!"
+        ? "Ed25519: 0b391fe45dee... HUMAN_VERIFIED! The Provenance Vault opens!"
+        : "Include allow {}, fn, requires(), dec(), and print() to sign and open the vault!"
     };
   }
 

@@ -29,11 +29,14 @@ interface DungeonRoom {
   id: string;
   zone: string;
   number: number;
+  mode?: "hack" | "combat" | "craft" | "verify" | "complexity" | "cli";
   name: string;
   fileName: string;
   enemy: string;
   prompt: string;
   starterCode: string;
+  secondaryFile?: string;
+  secondaryCode?: string;
   hint: string;
   codexTitle: string;
   codexLesson: string;
@@ -48,10 +51,20 @@ const INERT_NON_TH_FILES = ["package.json", "README.md", "tsconfig.json"];
 type ActiveModal = null | "lock" | "battle" | "free-terminal" | "inventory" | "codex" | "hint" | "victory";
 
 function getRank(xp: number): string {
-  if (xp >= 900) return "AST Knight";
-  if (xp >= 500) return "Sandbox Guardian";
-  if (xp >= 200) return "Verified Human";
+  if (xp >= 2500) return ".th Legend";
+  if (xp >= 1700) return "Provenance Lord";
+  if (xp >= 1200) return "Polyglot Master";
+  if (xp >= 800) return "Code Wizard";
+  if (xp >= 500) return "AST Knight";
+  if (xp >= 250) return "Sandbox Guardian";
+  if (xp >= 100) return "Verified Human";
   return "Draft AI";
+}
+
+function getSquirrelSkin(xp: number): string {
+  if (xp >= 800) return "👑";
+  if (xp >= 250) return "🦊";
+  return "🐿️";
 }
 
 function playTone(muted: boolean, freq: number, dur = 0.08) {
@@ -80,9 +93,13 @@ export default function PlayPage() {
 
   const [roomIdx, setRoomIdx] = useState(0);
   const [code, setCode] = useState(ROOMS[0].starterCode);
-  const [freeCode, setFreeCode] = useState('allow { fs: false, net: false }\n\nprint("Hello from TH Dungeon!")');
+  const [secondaryCode, setSecondaryCode] = useState(ROOMS[0].secondaryCode ?? "");
+  const [craftTab, setCraftTab] = useState<"primary" | "secondary">("primary");
+  const [freeCode, setFreeCode] = useState('use { startDungeon } from "@typehuman/dungeon"\n\nstartDungeon("Squirrel")');
   const [hp, setHp] = useState(5);
   const [xp, setXp] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [roomEnteredAt, setRoomEnteredAt] = useState<number>(() => Date.now());
   const [drift, setDrift] = useState(0);
   const [codex, setCodex] = useState<string[]>([]);
   const [inventory, setInventory] = useState<string[]>(["🔑 allow()"]);
@@ -155,6 +172,9 @@ export default function PlayPage() {
     const r = ROOMS[idx];
     setRoomIdx(idx);
     setCode(r.starterCode);
+    setSecondaryCode(r.secondaryCode ?? "");
+    setCraftTab("primary");
+    setRoomEnteredAt(Date.now());
     setExecResult(null);
     setCrackedDoor(false);
     setHintsUsed(0);
@@ -178,7 +198,7 @@ export default function PlayPage() {
       return;
     }
 
-    const res = runDungeonCode(room.id, code);
+    const res = runDungeonCode(room.id, code, secondaryCode);
     setExecResult(res);
 
     if (res.driftDelta !== 0) {
@@ -199,6 +219,7 @@ export default function PlayPage() {
     if (res.errorCode) {
       playTone(muted, 140, 0.14);
       triggerShake();
+      setCombo(0);
       setHp((h) => Math.max(0, h - 1));
       setHudNotice(`Trap ${res.errorCode} triggered! (-1 HP)`);
       return;
@@ -207,12 +228,17 @@ export default function PlayPage() {
     if (res.passed) {
       playTone(muted, 880, 0.16);
       setCrackedDoor(false);
+      const nextCombo = combo + 1;
+      setCombo(nextCombo);
+      const fastBonus = Date.now() - roomEnteredAt < 30000 ? 25 : 0;
+      const comboBonus = nextCombo >= 3 ? 30 : 0;
+      const earned = room.xp + fastBonus + comboBonus;
       if (!unlockedRooms.includes(room.id)) {
         setUnlockedRooms((prev) => [...prev, room.id]);
         setCodex((prev) => (prev.includes(room.id) ? prev : [...prev, room.id]));
-        setXp((prev) => prev + room.xp);
+        setXp((prev) => prev + earned);
       }
-      setFloatingXp(`+${room.xp} XP`);
+      setFloatingXp(`+${earned} XP${comboBonus ? " COMBO!" : fastBonus ? " SPEED!" : ""}`);
       setTimeout(() => setFloatingXp(null), 1600);
       setHudNotice(`✨ Unlocked! Walk through 🚪 (right wall) to advance.`);
       if (roomIdx === ROOMS.length - 1) {
@@ -221,6 +247,7 @@ export default function PlayPage() {
         setTimeout(() => setModal(null), 900);
       }
     } else {
+      setCombo(0);
       playTone(muted, 240, 0.08);
     }
   }
@@ -390,8 +417,8 @@ export default function PlayPage() {
       ctx.fillText(room.enemy.split(" ")[0] || "👾", enemyPos.x * CELL + CELL / 2, enemyPos.y * CELL + CELL / 2);
     }
 
-    ctx.fillText("🛡️", player.x * CELL + CELL / 2, player.y * CELL + CELL / 2);
-  }, [crackedDoor, drift, enemyPos.x, enemyPos.y, isUnlocked, itemPos, player.x, player.y, room.enemy]);
+    ctx.fillText(getSquirrelSkin(xp), player.x * CELL + CELL / 2, player.y * CELL + CELL / 2);
+  }, [crackedDoor, drift, enemyPos.x, enemyPos.y, isUnlocked, itemPos, player.x, player.y, room.enemy, xp]);
 
   const activeThFiles = useMemo(
     () => Array.from(new Set(ROOMS.map((r) => r.fileName).filter((f) => f.endsWith(".th")))),
@@ -544,14 +571,36 @@ export default function PlayPage() {
 
               {/* IN-WORLD RPG MODAL OVERLAY (Inside the game viewport!) */}
               {(modal === "lock" || modal === "battle" || modal === "free-terminal") && (
-                <div className="absolute inset-2 z-20 flex flex-col justify-between rounded-xl border-2 border-primary bg-[#0A0A0B]/95 p-4 font-mono text-xs shadow-2xl">
+                <div
+                  className={`absolute inset-2 z-20 flex flex-col justify-between rounded-xl border-2 bg-[#0A0A0B]/95 p-4 font-mono text-xs shadow-2xl ${
+                    modal === "free-terminal"
+                      ? "border-primary"
+                      : room.mode === "combat" || modal === "battle"
+                        ? "border-red-500"
+                        : room.mode === "craft"
+                          ? "border-emerald-400"
+                          : room.mode === "verify"
+                            ? "border-purple-400"
+                            : room.mode === "complexity"
+                              ? "border-amber-400"
+                              : "border-primary"
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
                     <span className="font-semibold text-primary">
                       {modal === "free-terminal"
                         ? "⌘ FREE-FORM .th TERMINAL"
-                        : modal === "battle"
-                          ? `⚔️ ENCOUNTER: ${room.enemy}`
-                          : `🔒 ${room.name.toUpperCase()}`}
+                        : room.mode === "combat" || modal === "battle"
+                          ? `⚔️ BATTLE: ${room.enemy}`
+                          : room.mode === "craft"
+                            ? `🔨 FORGING PACKAGE: ${room.name.toUpperCase()}`
+                            : room.mode === "verify"
+                              ? `🔐 VERIFYING AST: ${room.name.toUpperCase()}`
+                              : room.mode === "complexity"
+                                ? `⚡ ANALYZING BIG-O: ${room.name.toUpperCase()}`
+                                : room.mode === "cli"
+                                  ? `💻 CLI TERMINAL: ${room.name.toUpperCase()}`
+                                  : `🔓 DECRYPTING: ${room.name.toUpperCase()}`}
                     </span>
                     <div className="flex items-center gap-2">
                       {modal !== "free-terminal" && (
@@ -565,15 +614,44 @@ export default function PlayPage() {
                     </div>
                   </div>
 
-                  <p className="py-2 text-xs leading-relaxed text-foreground">
-                    {modal === "free-terminal" ? "Experiment with any .th code:" : room.prompt}
+                  {room.mode === "craft" && room.secondaryFile && modal !== "free-terminal" && (
+                    <div className="flex gap-1.5 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setCraftTab("primary")}
+                        className={`rounded px-2.5 py-1 text-[11px] ${craftTab === "primary" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-card text-muted-foreground"}`}
+                      >
+                        {room.fileName}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCraftTab("secondary")}
+                        className={`rounded px-2.5 py-1 text-[11px] ${craftTab === "secondary" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-card text-muted-foreground"}`}
+                      >
+                        {room.secondaryFile}
+                      </button>
+                    </div>
+                  )}
+
+                  <p className="py-1.5 text-xs leading-relaxed text-foreground">
+                    {modal === "free-terminal" ? "Experiment with @typehuman/dungeon or any .th code:" : room.prompt}
                   </p>
 
                   <textarea
                     ref={terminalRef}
                     aria-label="In-world dungeon terminal"
-                    value={modal === "free-terminal" ? freeCode : code}
-                    onChange={(e) => (modal === "free-terminal" ? setFreeCode(e.target.value) : setCode(e.target.value))}
+                    value={
+                      modal === "free-terminal"
+                        ? freeCode
+                        : room.mode === "craft" && craftTab === "secondary"
+                          ? secondaryCode
+                          : code
+                    }
+                    onChange={(e) => {
+                      if (modal === "free-terminal") setFreeCode(e.target.value);
+                      else if (room.mode === "craft" && craftTab === "secondary") setSecondaryCode(e.target.value);
+                      else setCode(e.target.value);
+                    }}
                     onKeyDown={(e) => {
                       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                         e.preventDefault();

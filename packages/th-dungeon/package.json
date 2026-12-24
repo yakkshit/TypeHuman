@@ -1,0 +1,13 @@
+{
+  "name": "@typehuman/dungeon",
+  "version": "0.6.6",
+  "description": "Official TypeHuman (.th) interactive dungeon puzzle package — play in Terminal or import into your .th project.",
+  "main": "dungeon.th",
+  "license": "MIT",
+  "keywords": ["typehuman", "th", "dungeon", "squirrel", "learning", "game"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yakkshit/TypeHuman.git",
+    "directory": "packages/th-dungeon"
+  }
+}

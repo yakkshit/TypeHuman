@@ -1,0 +1,30 @@
+allow { fs: false, net: false, exec: false }
+
+// @typehuman/dungeon — Official TypeHuman (.th) Squirrel Dungeon Package
+// Run in Terminal: th packages/th-dungeon/dungeon.th
+// Or import in your .th project: use { checkRoom, totalXp } from "@typehuman/dungeon"
+
+fn checkRoom(roomName: str, answer: str) -> bool {
+  requires(roomName != "", "Room name required")
+  if (roomName == "vault-door") {
+    return dec("0.1").add("0.2").eq("0.3")
+  }
+  return answer != ""
+}
+
+fn totalXp(roomsCleared: int, combo: int) -> int {
+  requires(roomsCleared >= 0, "Rooms cleared must be non-negative")
+  base = roomsCleared * 75
+  bonus = combo * 25
+  return base + bonus
+}
+
+fn startDungeon(playerName: str) -> str {
+  squirrel = "🐿️ " + playerName
+  print("Welcome to TH DUNGEON:", squirrel)
+  print("Vault exact check (0.1 + 0.2 == 0.3):", checkRoom("vault-door", "dec"))
+  print("Sample XP (3 rooms, 2x combo):", totalXp(3, 2))
+  return squirrel
+}
+
+startDungeon("Squirrel Knight")

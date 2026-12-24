@@ -1,0 +1,9 @@
+{
+  "name": "@typehuman/dungeon",
+  "version": "0.6.6",
+  "entry": "dungeon.th",
+  "exports": {
+    "startDungeon": "dungeon.th",
+    "checkRoom": "dungeon.th"
+  }
+}
