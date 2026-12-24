@@ -67,11 +67,16 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - name: Package .vsix
+      - name: Package .vsix for VS Code Marketplace (publisher cedzlabs)
         working-directory: packages/vscode-typehuman
-        run: bunx @vscode/vsce package --no-dependencies --allow-missing-repository --out /tmp/vscode-typehuman.vsix
+        run: bunx @vscode/vsce package --no-dependencies --allow-missing-repository --out /tmp/vscode-typehuman-marketplace.vsix
       - name: Publish to VS Code Marketplace (OIDC Trusted Publishing)
-        run: bunx @vscode/vsce publish --oidc --skip-duplicate -i /tmp/vscode-typehuman.vsix
+        run: bunx @vscode/vsce publish --oidc --skip-duplicate -i /tmp/vscode-typehuman-marketplace.vsix
+      - name: Package .vsix for Open VSX Registry (publisher typehuman)
+        working-directory: packages/vscode-typehuman
+        run: |
+          node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync("package.json","utf8"));p.publisher="typehuman";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
+          bunx @vscode/vsce package --no-dependencies --allow-missing-repository --out /tmp/vscode-typehuman-openvsx.vsix
+          git checkout -- package.json
       - name: Publish to Open VSX Registry (Cursor & Antigravity - OIDC Trusted Publishing)
-        continue-on-error: true
-        run: bunx ovsx publish --trusted-publishing --skip-duplicate /tmp/vscode-typehuman.vsix
+        run: bunx ovsx publish --trusted-publishing --skip-duplicate /tmp/vscode-typehuman-openvsx.vsix
