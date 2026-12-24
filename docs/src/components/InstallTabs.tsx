@@ -44,11 +44,18 @@ pip install typehuman
   },
   {
     id: "windows",
-    label: "Windows",
-    code: `# Native .exe installer is coming in a few days.
-# Use TypeHuman today on Windows PowerShell or WSL2:
-npm install -g typehuman
-npx typehuman examples/hello.th`
+    label: "Windows (.exe)",
+    downloadUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe",
+    downloadLabel: "Download th-windows-x64.exe",
+    shaUrl:
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe.sha256",
+    code: `# PowerShell (native .exe):
+irm https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe -OutFile th.exe
+.\\th.exe --version
+
+# Or via npm:
+npm install -g typehuman`
   },
   {
     id: "dmg",

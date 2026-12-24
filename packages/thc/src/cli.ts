@@ -31,7 +31,7 @@ import {
 } from "./provenance.js";
 
 function printHelp(): void {
-  console.log(`TypeHuman (th) v0.6.10
+  console.log(`TypeHuman (th) v0.6.11
 
 Core (everyday use):
   th <file.th>                  Run a .th file
@@ -76,7 +76,7 @@ if (command && /\.thx?$/.test(command) && !target) {
 }
 
 if (command === "--version" || command === "-v" || command === "version") {
-  console.log("TypeHuman (th) v0.6.10");
+  console.log("TypeHuman (th) v0.6.11");
   process.exit(0);
 }
 
@@ -541,7 +541,7 @@ if (command === "skill") {
 }
 
 if (command === "repl") {
-  runRepl("0.6.10");
+  runRepl("0.6.11");
   return;
 }
 
@@ -700,7 +700,7 @@ async function playMascotAnimation(frames: string[], finalLine: string): Promise
 }
 
 if (command === "update" || command === "--update" || command === "upgrade") {
-  const CURRENT_VERSION = "0.6.10";
+  const CURRENT_VERSION = "0.6.11";
   const securityOnly =
     args.includes("--security") || target === "security" || args.includes("--patch");
   const dryRun = args.includes("--dry-run");
@@ -802,7 +802,7 @@ if (command === "doctor") {
   const thBin = whichBin("th");
   const typehumanBin = whichBin("typehuman");
   const hasMacApp = os.platform() === "darwin" && fs.existsSync("/Applications/TypeHuman.app");
-  console.log("TypeHuman Doctor (v0.6.10):");
+  console.log("TypeHuman Doctor (v0.6.11):");
   console.log(`  ✓ Node/Runtime:  ${process.version}`);
   console.log(`  ${thBin ? "✓" : "○"} th CLI:        ${thBin ?? "not on PATH (using local/npx)"}`);
   console.log(`  ${typehumanBin ? "✓" : "○"} typehuman CLI: ${typehumanBin ?? "not on PATH"}`);

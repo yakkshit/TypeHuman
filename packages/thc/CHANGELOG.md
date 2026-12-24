@@ -4,6 +4,19 @@ All notable changes, new features, bug fixes, and documentation links for **Type
 
 ---
 
+## [v0.6.11] — 2026-12-24
+
+### What's New
+- **Native Windows `.exe` Compiler Binary (`th-windows-x64.exe`, `#38`)**:
+  - Added `windows-latest` (`th-windows-x64.exe`) standalone binary compilation, SHA-256 checksum, and build provenance attestation to `.github/workflows/release.yml`.
+  - Updated the Windows install cards and tabs on `typehuman.cedzlabs.com` with direct `th-windows-x64.exe` download links and PowerShell install instructions.
+
+### Links
+- [Release `v0.6.11`](https://github.com/yakkshit/TypeHuman/releases/tag/v0.6.11)
+- [Full Diff (`v0.6.10..v0.6.11`)](https://github.com/yakkshit/TypeHuman/compare/v0.6.10...v0.6.11)
+
+---
+
 ## [v0.6.10] — 2026-12-24
 
 ### Fixed (Space & Time Compilation Efficiency across All Languages, `#36`)

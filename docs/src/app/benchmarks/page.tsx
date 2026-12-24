@@ -84,7 +84,7 @@ export default function BenchmarksPage() {
       <section className="space-y-4 border-b border-border pb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
           <Gauge className="h-3.5 w-3.5 text-primary" />
-          v0.6.10 · Measured on Apple M1 (Bun + Python 3.11)
+          v0.6.11 · Measured on Apple M1 (Bun + Python 3.11)
         </div>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
           Same task. Nine runtimes. One honest table.
