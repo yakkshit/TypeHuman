@@ -1,4 +1,4 @@
-# TypeHuman (.th) — LLM & Agent Specification (v0.6.6)
+# TypeHuman (.th) — LLM & Agent Specification (v0.6.7)
 
 > Developed by CedzLabs · Maintained by Yakkshit
 > Website: https://typehuman.cedzlabs.com

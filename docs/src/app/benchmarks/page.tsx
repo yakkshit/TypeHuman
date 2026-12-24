@@ -83,7 +83,7 @@ export default function BenchmarksPage() {
       <section className="space-y-4 border-b border-border pb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
           <Gauge className="h-3.5 w-3.5 text-primary" />
-          v0.6.6 · Measured on Apple M1 (Bun + Python 3.11)
+          v0.6.7 · Measured on Apple M1 (Bun + Python 3.11)
         </div>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
           Same task. Nine runtimes. One honest table.
@@ -172,8 +172,51 @@ export default function BenchmarksPage() {
             </span>
           </div>
           <p className="text-sm text-muted-foreground">
-            Loading 1,000,000,000 float64 points into a naive Python list crashes with Out-Of-Memory (~8 GB+ RAM). TypeHuman delegates chunked aggregation to native Rust (<code>rust.run</code>) and passes only summary statistics to Python ML — keeping peak heap flat.
+            Loading 1,000,000,000 float64 points into a naive Python list or JS array crashes with Out-Of-Memory (~8 GB+ RAM). TypeHuman delegates chunked streaming to native Rust (<code>rust.run</code>) and passes only summary statistics to Python ML — keeping peak heap flat.
           </p>
+          <div className="overflow-x-auto rounded-lg border border-border bg-background">
+            <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-border bg-muted/40 text-muted-foreground">
+                  <th className="px-3 py-2 font-medium">Stack (1B Points)</th>
+                  <th className="px-3 py-2 font-medium">Peak Memory</th>
+                  <th className="px-3 py-2 font-medium">OOM Risk</th>
+                  <th className="px-3 py-2 font-medium">ML + Fast Compute</th>
+                  <th className="px-3 py-2 font-medium">AI Sandbox</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                <tr>
+                  <td className="px-3 py-2 font-mono font-semibold text-primary">TypeHuman (.th + Rust + Py)</td>
+                  <td className="px-3 py-2 font-mono text-emerald-400">O(1) (~16 MB)</td>
+                  <td className="px-3 py-2 text-emerald-400">None (chunked)</td>
+                  <td className="px-3 py-2 text-foreground">Built-in</td>
+                  <td className="px-3 py-2 text-emerald-400">allow &#123; exec &#125;</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-mono text-foreground">Pure Python (list)</td>
+                  <td className="px-3 py-2 font-mono text-amber-400">~8–32 GB</td>
+                  <td className="px-3 py-2 text-red-400">High (OOM)</td>
+                  <td className="px-3 py-2 text-muted-foreground">Slow loops</td>
+                  <td className="px-3 py-2 text-muted-foreground">None</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-mono text-foreground">Node.js (Array)</td>
+                  <td className="px-3 py-2 font-mono text-amber-400">Heap limit crash</td>
+                  <td className="px-3 py-2 text-red-400">High (V8 limit)</td>
+                  <td className="px-3 py-2 text-muted-foreground">No PyTorch</td>
+                  <td className="px-3 py-2 text-muted-foreground">None</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 font-mono text-foreground">Pure Rust</td>
+                  <td className="px-3 py-2 font-mono text-emerald-400">O(1)</td>
+                  <td className="px-3 py-2 text-emerald-400">None</td>
+                  <td className="px-3 py-2 text-muted-foreground">Manual PyO3 FFI</td>
+                  <td className="px-3 py-2 text-muted-foreground">Full OS access</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <div className="flex flex-wrap items-center gap-3 pt-1 font-mono text-xs">
             <span className="rounded border border-border bg-background px-2.5 py-1 text-foreground">
               examples/billion_benchmark.th
@@ -182,6 +225,49 @@ export default function BenchmarksPage() {
               Read Polyglot Guide →
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* Why TypeHuman Wins in the AI Era */}
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold text-foreground">
+          Why TypeHuman Wins in the AI Era
+        </h2>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Existing languages were designed when humans wrote 100% of the code. TypeHuman is built for teams where AI writes drafts and humans verify safety, math, and intent.
+        </p>
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[600px] border-collapse text-left text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/50 text-muted-foreground">
+                <th className="px-4 py-3 font-medium">AI-Era Challenge</th>
+                <th className="px-4 py-3 font-mono font-semibold text-primary">TypeHuman (.th)</th>
+                <th className="px-4 py-3 font-medium">Python / JS / Rust / Go</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              <tr>
+                <td className="px-4 py-3 font-medium text-foreground">AI sneaks in `pip install` or network call</td>
+                <td className="px-4 py-3 text-emerald-400">Blocked at compile/run unless `allow &#123; ... &#125;`</td>
+                <td className="px-4 py-3 text-muted-foreground">Full OS &amp; network access by default</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-medium text-foreground">Who approved this code — AI or Human?</td>
+                <td className="px-4 py-3 text-emerald-400">Ed25519 AST signature (`th sign` / `th verify`)</td>
+                <td className="px-4 py-3 text-muted-foreground">No built-in AST-level human signature</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-medium text-foreground">AI writes `0.1 + 0.2` in billing logic</td>
+                <td className="px-4 py-3 text-emerald-400">Exact base-10 `dec()` (`0.0` drift)</td>
+                <td className="px-4 py-3 text-muted-foreground">IEEE-754 binary float drift (`+1.4e-11`)</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-medium text-foreground">AI writes slow `O(n²)` nested loops</td>
+                <td className="px-4 py-3 text-emerald-400">Flagged in `th graph` / `th debug` + Squirrel alert</td>
+                <td className="px-4 py-3 text-muted-foreground">Silent until production timeout</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 

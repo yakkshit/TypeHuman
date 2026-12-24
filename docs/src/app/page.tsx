@@ -109,7 +109,7 @@ export default function HomePage() {
           <div className="min-w-0 lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              v0.6.6 · Open Source (MIT)
+              v0.6.7 · Open Source (MIT)
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
               Say no to 9 languages.
@@ -197,6 +197,21 @@ export default function HomePage() {
               <div className="font-mono text-2xl font-semibold text-foreground">1 file / 9 runtimes</div>
               <div className="text-xs text-muted-foreground">Python, Rust, Go, C, C++20, PHP, R, C#, TS</div>
             </Link>
+          </div>
+
+          {/* Vector Layer Graph: How .th works under the hood */}
+          <div className="pt-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                Under the Hood · Vector Layer Architecture
+              </p>
+              <Link href="/doc/Glossary" className="font-mono text-xs text-primary hover:underline">
+                How it differs from TS/Python/Rust →
+              </Link>
+            </div>
+            <MotionReveal>
+              <ArchitectureGraph />
+            </MotionReveal>
           </div>
         </div>
       </section>

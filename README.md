@@ -5,7 +5,7 @@
 > **Project Charter & AI Verification Spec:** Read [doc.md](./doc.md) before contributing or using an AI agent on this repository.
 
 > [!WARNING]
-> **TypeHuman is in early beta (`v0.6.6`) and will evolve rapidly, with no backward-compatibility guarantee before `1.0`.** Some polyglot adapters and sandbox edge cases are still being hardened, and cryptography/provenance implementations are not yet third-party audited. **Do not use TypeHuman in mission-critical production systems yet** — try it in local tools, prototypes, benchmarks, and non-critical workflows, and report any bugs in [Issues](https://github.com/yakkshit/TypeHuman/issues).
+> **TypeHuman is in early beta (`v0.6.7`) and will evolve rapidly, with no backward-compatibility guarantee before `1.0`.** Some polyglot adapters and sandbox edge cases are still being hardened, and cryptography/provenance implementations are not yet third-party audited. **Do not use TypeHuman in mission-critical production systems yet** — try it in local tools, prototypes, benchmarks, and non-critical workflows, and report any bugs in [Issues](https://github.com/yakkshit/TypeHuman/issues).
 
 ---
 
