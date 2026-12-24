@@ -1,8 +1,61 @@
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const ffiSymbolCache = new Map<string, (...args: number[]) => number>();
+
+function tryCallCNativeFfi(
+  hdr: string,
+  fnName: string,
+  args: number[],
+  cacheRoot: string
+): number | null {
+  if (typeof (globalThis as { Bun?: unknown }).Bun === "undefined") return null;
+  if (args.length > 4 || !args.every((a) => typeof a === "number" && Number.isFinite(a))) {
+    return null;
+  }
+  const cacheKey = `${hdr}:${fnName}:${args.length}`;
+  const cachedFn = ffiSymbolCache.get(cacheKey);
+  if (cachedFn) return cachedFn(...args);
+
+  try {
+    const { dlopen, FFIType } = require("bun:ffi") as {
+      dlopen: (p: string, symbols: Record<string, { args: unknown[]; returns: unknown }>) => {
+        symbols: Record<string, (...a: number[]) => number>;
+      };
+      FFIType: { f64: unknown };
+    };
+    const ext = process.platform === "darwin" ? "dylib" : process.platform === "win32" ? "dll" : "so";
+    const hash = crypto.createHash("sha256").update(cacheKey).digest("hex");
+    const cacheDir = path.join(cacheRoot, ".th-cache", "c-ffi");
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const srcPath = path.join(cacheDir, `${hash}.c`);
+    const libPath = path.join(cacheDir, `lib${hash}.${ext}`);
+
+    if (!fs.existsSync(libPath)) {
+      const params = args.map((_, i) => `double a${i}`).join(", ") || "void";
+      const callArgs = args.map((_, i) => `a${i}`).join(", ");
+      const cSrc = `#include <${hdr}>\ndouble __th_entry(${params}) {\n  return (double)${fnName}(${callArgs});\n}\n`;
+      fs.writeFileSync(srcPath, cSrc, "utf8");
+      execFileSync("cc", ["-shared", "-O2", "-fPIC", srcPath, "-o", libPath], { encoding: "utf8" });
+    }
+
+    const lib = dlopen(libPath, {
+      __th_entry: {
+        args: args.map(() => FFIType.f64),
+        returns: FFIType.f64
+      }
+    });
+    ffiSymbolCache.set(cacheKey, lib.symbols.__th_entry);
+    return lib.symbols.__th_entry(...args);
+  } catch {
+    return null;
+  }
+}
 
 export interface AdapterContext {
   cacheRoot: string;
@@ -240,6 +293,10 @@ fn main() {
 
   if (lang === "c") {
     const [hdr, fnName] = target.includes(":") ? target.split(":", 2) : ["math.h", target];
+    if (args.every((a) => typeof a === "number")) {
+      const ffiRes = tryCallCNativeFfi(hdr, fnName, args as number[], cacheRoot);
+      if (ffiRes !== null) return ffiRes;
+    }
     const cArgs = args.map(formatScalarArg).join(", ");
     const code = `
 #include <stdio.h>

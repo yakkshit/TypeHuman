@@ -789,4 +789,15 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
     assert.equal(res.ok, true);
     assert.deepEqual(res.stdout, ["500000500000"]);
   });
+
+  it("executes numeric c.call() via in-process FFI fast path with sub-millisecond reuse", () => {
+    const { buildAdapterBindings } = require("../src/adapters.js");
+    const bindings = buildAdapterBindings({ exec: true, net: false }, process.cwd());
+    assert.equal(bindings.c.call("math.h:sqrt", 16), 4);
+    const t0 = performance.now();
+    const res = bindings.c.call("math.h:sqrt", 81);
+    const elapsedMs = performance.now() - t0;
+    assert.equal(res, 9);
+    assert.ok(elapsedMs < 5, `Expected FFI reuse < 5ms, got ${elapsedMs}ms`);
+  });
 });
