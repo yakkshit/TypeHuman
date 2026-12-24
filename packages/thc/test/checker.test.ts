@@ -816,4 +816,29 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
     assert.ok(uiRes.stdout[0].includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
     assert.ok(uiRes.stdout[0].includes("cdn.tailwindcss.com"));
   });
+
+  it("resolves native .typehuman/pkgs/ packages before node_modules without postinstall scripts", () => {
+    const os = require("node:os");
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "th-pkg-test-"));
+    try {
+      const pkgDir = path.join(tmpDir, ".typehuman", "pkgs", "@typehuman", "sample");
+      fs.mkdirSync(pkgDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(pkgDir, "th.json"),
+        JSON.stringify({ name: "@typehuman/sample", version: "1.0.0", main: "index.th" })
+      );
+      fs.writeFileSync(
+        path.join(pkgDir, "index.th"),
+        `fn triple(n: int) -> int { return n * 3 }\n`
+      );
+      const entry = path.join(tmpDir, "app.th");
+      const src = `allow { fs: false, net: false }\nuse sample from "@typehuman/sample"\nprint(sample.triple(7))\n`;
+      const compiled = compileSource(entry, src);
+      assert.equal(compiled.check.ok, true);
+      assert.ok(compiled.tsCode.includes("sample"));
+      assert.ok(compiled.tsCode.includes("triple"));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

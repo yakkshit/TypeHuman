@@ -41,6 +41,9 @@ Core (everyday use):
   th build <file.th> --target=ts  Emit importable TypeScript for Next.js / Vite
   th debug <file.th>            Run with Time & Space (memory) trace
   th init                       Create a new th.json + main.th project
+  th add <dir>                  Install a .th package into .typehuman/pkgs/ (zero postinstall)
+  th pkgs                       List installed .typehuman/pkgs/ packages & capabilities
+  th remove <pkg>               Remove a package from .typehuman/pkgs/
 
 Safety & Discovery:
   th explain <file.th>          Plain-English safety & Knowledge Graph summary
@@ -160,6 +163,107 @@ if (command === "init") {
     );
   }
   console.log("Initialized TypeHuman project (th.json + main.th). Run: th main.th");
+  process.exit(0);
+}
+
+if (command === "add") {
+  const cwd = process.env.INIT_CWD || process.cwd();
+  if (!target) {
+    console.error("Usage: th add <local-package-dir>");
+    process.exit(1);
+  }
+  const srcDir = path.resolve(cwd, target);
+  if (!fs.existsSync(srcDir) || !fs.statSync(srcDir).isDirectory()) {
+    console.error(`Package directory not found: ${srcDir}`);
+    process.exit(1);
+  }
+  const manifestPath = path.join(srcDir, "th.json");
+  const meta = fs.existsSync(manifestPath)
+    ? (JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+        name?: string;
+        version?: string;
+        main?: string;
+        entry?: string;
+      })
+    : {};
+  const pkgName = meta.name ?? path.basename(srcDir);
+  const pkgVersion = meta.version ?? "0.1.0";
+  const entryRel = meta.main ?? meta.entry ?? "index.th";
+  const entrySrc = path.join(srcDir, entryRel);
+  if (!fs.existsSync(entrySrc)) {
+    console.error(`Package entry not found: ${entrySrc}`);
+    process.exit(1);
+  }
+
+  const entryCode = fs.readFileSync(entrySrc, "utf8");
+  const graph = buildKnowledgeGraph(entryRel, entryCode);
+  const destDir = path.join(cwd, ".typehuman", "pkgs", pkgName);
+  fs.mkdirSync(destDir, { recursive: true });
+  fs.cpSync(srcDir, destDir, { recursive: true });
+
+  const lockPath = path.join(cwd, ".typehuman", "th.lock.json");
+  const lockData: {
+    python?: Record<string, string>;
+    packages?: Record<string, { version: string; entry: string; astHash: string; capabilities: unknown }>;
+  } = fs.existsSync(lockPath) ? JSON.parse(fs.readFileSync(lockPath, "utf8")) : {};
+  lockData.packages = lockData.packages ?? {};
+  lockData.packages[pkgName] = {
+    version: pkgVersion,
+    entry: entryRel,
+    astHash: graph.astHash,
+    capabilities: graph.capabilities
+  };
+  fs.writeFileSync(lockPath, JSON.stringify(lockData, null, 2) + "\n");
+
+  console.log(`Installed ${pkgName}@${pkgVersion} -> .typehuman/pkgs/${pkgName} (zero postinstall scripts)`);
+  console.log(`AST Hash: ${graph.astHash}`);
+  console.log(`Capabilities: ${JSON.stringify(graph.capabilities)}`);
+  process.exit(0);
+}
+
+if (command === "pkgs") {
+  const cwd = process.env.INIT_CWD || process.cwd();
+  const lockPath = path.join(cwd, ".typehuman", "th.lock.json");
+  if (!fs.existsSync(lockPath)) {
+    console.log("No .typehuman/pkgs/ packages installed yet. Use: th add <dir>");
+    process.exit(0);
+  }
+  const lockData = JSON.parse(fs.readFileSync(lockPath, "utf8")) as {
+    packages?: Record<string, { version: string; astHash: string; capabilities: unknown }>;
+  };
+  const pkgs = lockData.packages ?? {};
+  const entries = Object.entries(pkgs);
+  if (entries.length === 0) {
+    console.log("No .typehuman/pkgs/ packages installed.");
+  } else {
+    for (const [name, info] of entries) {
+      console.log(`${name}@${info.version} | ast=${info.astHash.slice(0, 12)}... | allow=${JSON.stringify(info.capabilities)}`);
+    }
+  }
+  process.exit(0);
+}
+
+if (command === "remove") {
+  const cwd = process.env.INIT_CWD || process.cwd();
+  if (!target) {
+    console.error("Usage: th remove <package-name>");
+    process.exit(1);
+  }
+  const destDir = path.join(cwd, ".typehuman", "pkgs", target);
+  if (fs.existsSync(destDir)) {
+    fs.rmSync(destDir, { recursive: true, force: true });
+  }
+  const lockPath = path.join(cwd, ".typehuman", "th.lock.json");
+  if (fs.existsSync(lockPath)) {
+    const lockData = JSON.parse(fs.readFileSync(lockPath, "utf8")) as {
+      packages?: Record<string, unknown>;
+    };
+    if (lockData.packages && target in lockData.packages) {
+      delete lockData.packages[target];
+      fs.writeFileSync(lockPath, JSON.stringify(lockData, null, 2) + "\n");
+    }
+  }
+  console.log(`Removed ${target} from .typehuman/pkgs/`);
   process.exit(0);
 }
 

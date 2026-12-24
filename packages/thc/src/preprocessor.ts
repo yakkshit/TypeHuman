@@ -74,12 +74,27 @@ function parseAllowBody(body: string, capabilities: CapabilityManifest): void {
 function resolvePackageEntry(baseDir: string, pkgName: string): string | null {
   let cur = path.resolve(baseDir);
   while (true) {
+    // 1. Native TypeHuman safe package directory (.typehuman/pkgs/<pkgName>) — zero postinstall scripts
+    const thPkgDir = path.join(cur, ".typehuman", "pkgs", pkgName);
+    if (fs.existsSync(thPkgDir)) {
+      const thManifest = path.join(thPkgDir, "th.json");
+      if (fs.existsSync(thManifest)) {
+        const meta = JSON.parse(fs.readFileSync(thManifest, "utf8")) as { main?: string; entry?: string };
+        const entry = meta.main ?? meta.entry;
+        if (entry) return path.resolve(thPkgDir, entry);
+      }
+      const indexTh = path.join(thPkgDir, "index.th");
+      if (fs.existsSync(indexTh)) return indexTh;
+    }
+
+    // 2. Fallback: node_modules/<pkgName>
     const pkgDir = path.join(cur, "node_modules", pkgName);
     if (fs.existsSync(pkgDir)) {
       const thManifest = path.join(pkgDir, "th.json");
       if (fs.existsSync(thManifest)) {
-        const meta = JSON.parse(fs.readFileSync(thManifest, "utf8")) as { main?: string };
-        if (meta.main) return path.resolve(pkgDir, meta.main);
+        const meta = JSON.parse(fs.readFileSync(thManifest, "utf8")) as { main?: string; entry?: string };
+        const entry = meta.main ?? meta.entry;
+        if (entry) return path.resolve(pkgDir, entry);
       }
       const indexTh = path.join(pkgDir, "index.th");
       if (fs.existsSync(indexTh)) return indexTh;

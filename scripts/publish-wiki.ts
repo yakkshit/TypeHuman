@@ -134,6 +134,7 @@ th explain main.th
 | \`th play [file.th]\` | Launch AST-aware Arcade |
 | \`th doctor\` | Verify local runtimes (\`bun\`, \`python3\`, \`rustc\`, \`go\`, \`cc\`, \`zig\`, etc.) |
 | \`th update\` | Update CLI/runtime to the latest feature release |
+| \`th add <dir>\` / \`th pkgs\` / \`th remove <pkg>\` | Manage \`.th\` packages in \`.typehuman/pkgs/\` (zero \`postinstall\`, capability-audited) |
 | \`th security-fix\` | Apply security & bug-fix patches only |
 | \`th keygen\` / \`sign\` / \`verify\` | Ed25519 human provenance signatures |
 `,
@@ -372,6 +373,28 @@ api.serve(3000)
 \`\`\`
 `,
   "Polyglot-and-Use": `Orchestrate **9 languages** from one \`.th\` file: Python, Rust, Go, C, C++20, PHP, R, C#/.NET, and TypeScript (plus Zig).
+
+## Native Safe \`.th\` Packages (\`.typehuman/pkgs/\`)
+
+Install \`.th\` packages **without \`npm install\` or \`postinstall\` scripts**:
+
+\\\`\\\`\\\`bash
+# 1. Install a package into .typehuman/pkgs/ (audited & locked in .typehuman/th.lock.json)
+th add ./packages/th-dungeon
+
+# 2. List installed packages, AST hashes, and capabilities
+th pkgs
+
+# 3. Import in your .th file
+use dungeon from "@typehuman/dungeon"
+dungeon.startDungeon("Yakkshit")
+\\\`\\\`\\\`
+
+To remove a package:
+
+\\\`\\\`\\\`bash
+th remove @typehuman/dungeon
+\\\`\\\`\\\`
 
 ## Python with Isolated \`.typehuman/venv\`
 

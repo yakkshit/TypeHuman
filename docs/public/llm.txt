@@ -62,6 +62,7 @@ It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/
 - `th play [file.th]` — Launch project-aware Snake & Tetris Arcade
 - `th doctor` — Verify local runtimes (`bun`, `python3`, `rustc`, `go`, `cc`, `c++`, `php`, `Rscript`)
 - `th update` / `th security-fix` — Update CLI/runtime or apply security patches
+- `th add <dir>` / `th pkgs` / `th remove <pkg>` — Install/list/remove `.th` packages in `.typehuman/pkgs/` (zero `postinstall` scripts, AST-hashed & capability-audited in `.typehuman/th.lock.json`)
 - `th keygen` / `th sign` / `th verify` — Passphrase-encrypted Ed25519 human provenance
 
 ## Time & Space Complexity Rules (For LLMs & Humans)
