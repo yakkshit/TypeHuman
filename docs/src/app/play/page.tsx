@@ -43,6 +43,37 @@ interface DungeonRoom {
   docSlug: string;
   errorCode: string;
   xp: number;
+  layout?: string[];
+}
+
+const DEFAULT_LAYOUT = [
+  "############",
+  "#P..X......#",
+  "#..........#",
+  "#......E..D#",
+  "#..........#",
+  "#..I.......#",
+  "############"
+];
+
+function parseRoomLayout(layout?: string[]) {
+  const rows = layout && layout.length === 7 ? layout : DEFAULT_LAYOUT;
+  let player = { x: 1, y: 1 };
+  let door = { x: 10, y: 3 };
+  let enemy = { x: 7, y: 3 };
+  let crate = { x: 4, y: 1 };
+  let item: { x: number; y: number } | null = null as { x: number; y: number } | null;
+  const grid = rows.map((r, y) =>
+    r.split("").map((ch, x) => {
+      if (ch === "P") { player = { x, y }; return "."; }
+      if (ch === "D") { door = { x, y }; return "."; }
+      if (ch === "E") { enemy = { x, y }; return "."; }
+      if (ch === "X") { crate = { x, y }; return "."; }
+      if (ch === "I") { item = { x, y }; return "."; }
+      return ch;
+    })
+  );
+  return { grid, player, door, enemy, crate, item };
 }
 
 const ROOMS = roomsData as DungeonRoom[];
@@ -114,12 +145,17 @@ export default function PlayPage() {
   const [muted, setMuted] = useState(false);
   const [shaking, setShaking] = useState(false);
 
-  const [player, setPlayer] = useState({ x: 1, y: 3 });
-  const [enemyPos, setEnemyPos] = useState({ x: 7, y: 3, dy: 1 });
-  const [itemPos, setItemPos] = useState<{ x: number; y: number; label: string } | null>({ x: 3, y: 5, label: "💎 dec()" });
   const [hudNotice, setHudNotice] = useState("Walk with WASD/Arrows. Press E next to 🔒 or walk into 👾!");
 
   const room = ROOMS[roomIdx];
+  const parsedRoom = useMemo(() => parseRoomLayout(room.layout), [room.layout]);
+  const [player, setPlayer] = useState(parsedRoom.player);
+  const [enemyPos, setEnemyPos] = useState({ ...parsedRoom.enemy, dy: 1 });
+  const [itemPos, setItemPos] = useState<{ x: number; y: number; label: string } | null>(
+    parsedRoom.item ? { x: parsedRoom.item.x, y: parsedRoom.item.y, label: "💎 dec()" } : null
+  );
+  const [tick, setTick] = useState(0);
+
   const isUnlocked = unlockedRooms.includes(room.id);
   const hasArmor = codex.includes(room.id);
 
@@ -170,6 +206,7 @@ export default function PlayPage() {
 
   const selectRoom = useCallback((idx: number) => {
     const r = ROOMS[idx];
+    const parsed = parseRoomLayout(r.layout);
     setRoomIdx(idx);
     setCode(r.starterCode);
     setSecondaryCode(r.secondaryCode ?? "");
@@ -179,9 +216,13 @@ export default function PlayPage() {
     setCrackedDoor(false);
     setHintsUsed(0);
     setModal(null);
-    setPlayer({ x: 1, y: 3 });
-    setEnemyPos({ x: 7, y: 3, dy: 1 });
-    setItemPos(idx % 2 === 1 ? { x: 3, y: 5, label: "💎 dec()" } : { x: 3, y: 5, label: "📜 π" });
+    setPlayer(parsed.player);
+    setEnemyPos({ ...parsed.enemy, dy: 1 });
+    setItemPos(
+      parsed.item
+        ? { x: parsed.item.x, y: parsed.item.y, label: idx % 2 === 1 ? "💎 dec()" : "📜 π" }
+        : null
+    );
     setHudNotice(`Entered Room ${r.number}: ${r.name} (${r.fileName})`);
   }, []);
 
@@ -252,7 +293,7 @@ export default function PlayPage() {
     }
   }
 
-  const isNearDoor = Math.abs(player.x - 10) + Math.abs(player.y - 3) <= 1;
+  const isNearDoor = Math.abs(player.x - parsedRoom.door.x) + Math.abs(player.y - parsedRoom.door.y) <= 1;
   const isNearEnemy = !isUnlocked && Math.abs(player.x - enemyPos.x) + Math.abs(player.y - enemyPos.y) <= 1;
 
   const movePlayer = useCallback(
@@ -260,16 +301,22 @@ export default function PlayPage() {
       if (hp <= 0 || modal !== null) return;
       const nx = player.x + dx;
       const ny = player.y + dy;
-      if (nx <= 0 || nx >= 11 || ny <= 0 || ny >= 6) return;
+      if (ny < 0 || ny >= parsedRoom.grid.length || nx < 0 || nx >= parsedRoom.grid[0].length) return;
 
-      // Inert non-.th crate at (4, 1)
-      if (nx === 4 && ny === 1) {
+      const tile = parsedRoom.grid[ny][nx];
+      if (tile === "#" || tile === "T") {
+        playTone(muted, 140, 0.04);
+        return;
+      }
+
+      // Inert non-.th crate
+      if (nx === parsedRoom.crate.x && ny === parsedRoom.crate.y) {
         setHudNotice(`📦 ${INERT_NON_TH_FILES[roomIdx % INERT_NON_TH_FILES.length]}: Not .th — the dungeon ignores this.`);
         return;
       }
 
-      // Door tile at (10, 3)
-      if (nx === 10 && ny === 3) {
+      // Door tile
+      if (nx === parsedRoom.door.x && ny === parsedRoom.door.y) {
         if (!isUnlocked) {
           setExecResult(null);
           setModal("lock");
@@ -312,18 +359,28 @@ export default function PlayPage() {
     [enemyPos.x, enemyPos.y, hasArmor, hp, isUnlocked, itemPos, modal, muted, player.x, player.y, room.enemy, roomIdx, selectRoom]
   );
 
-  // Patrol enemy when no modal open
+  // Patrol enemy + weather tick when no modal open
+  useEffect(() => {
+    const weatherTimer = setInterval(() => setTick((t) => t + 1), 350);
+    return () => clearInterval(weatherTimer);
+  }, []);
+
   useEffect(() => {
     if (hp <= 0 || isUnlocked || modal !== null) return;
     const timer = setInterval(() => {
       setEnemyPos((prev) => {
         const ny = prev.y + prev.dy;
-        if (ny <= 1 || ny >= 5) return { ...prev, dy: -prev.dy };
+        const blocked =
+          ny <= 0 ||
+          ny >= parsedRoom.grid.length - 1 ||
+          parsedRoom.grid[ny][prev.x] === "#" ||
+          parsedRoom.grid[ny][prev.x] === "T";
+        if (blocked) return { ...prev, dy: -prev.dy };
         return { ...prev, y: ny };
       });
     }, 650);
     return () => clearInterval(timer);
-  }, [hp, isUnlocked, modal]);
+  }, [hp, isUnlocked, modal, parsedRoom.grid]);
 
   // Global keyboard controls
   useEffect(() => {
@@ -366,7 +423,7 @@ export default function PlayPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isNearDoor, isNearEnemy, isUnlocked, movePlayer, roomIdx, selectRoom]);
 
-  // Render 12x7 Retro Canvas
+  // Render 12x7 Retro Canvas with Zone Biomes & Weather
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -374,23 +431,34 @@ export default function PlayPage() {
     if (!ctx) return;
     const CELL = 40;
     ctx.imageSmoothingEnabled = false;
+
+    const isVault = room.number >= 6 && room.number <= 10;
+    const isDepths = room.number >= 11;
+    const wallColor = isDepths ? "#3b0764" : isVault ? "#78350f" : "#1F3D2B";
+    const floorA = isDepths ? "#100a1c" : isVault ? "#171209" : "#0e1311";
+    const floorB = isDepths ? "#150e24" : isVault ? "#1d170b" : "#121815";
+
     ctx.fillStyle = "#0A0A0B";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    for (let y = 0; y < 7; y++) {
-      for (let x = 0; x < 12; x++) {
+    parsedRoom.grid.forEach((row, y) => {
+      row.forEach((tile, x) => {
         const px = x * CELL;
         const py = y * CELL;
-        const isWall = x === 0 || x === 11 || y === 0 || y === 6;
-        if (isWall) {
-          ctx.fillStyle = "#1F3D2B";
+        if (tile === "#") {
+          ctx.fillStyle = wallColor;
           ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2);
+        } else if (tile === "~") {
+          ctx.fillStyle = isVault ? "#7c2d12" : "#0c4a6e";
+          ctx.fillRect(px, py, CELL, CELL);
+          ctx.fillStyle = "rgba(0,229,255,0.18)";
+          ctx.fillRect(px + ((tick * 4) % 16), py + 16, 14, 3);
         } else {
-          ctx.fillStyle = (x + y) % 2 === 0 ? "#0e1311" : "#121815";
+          ctx.fillStyle = (x + y) % 2 === 0 ? floorA : floorB;
           ctx.fillRect(px, py, CELL, CELL);
         }
-      }
-    }
+      });
+    });
 
     if (drift > 0) {
       ctx.fillStyle = `rgba(255, 77, 77, ${Math.min(0.45, drift / 180)})`;
@@ -401,8 +469,18 @@ export default function PlayPage() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    // Room-specific props (bookshelves/shrines/trees)
+    parsedRoom.grid.forEach((row, y) => {
+      row.forEach((tile, x) => {
+        if (tile === "T") {
+          const propIcon = isDepths ? "📚" : isVault ? "🗿" : "🌲";
+          ctx.fillText(propIcon, x * CELL + CELL / 2, y * CELL + CELL / 2);
+        }
+      });
+    });
+
     // Inert non-.th crate
-    ctx.fillText("📦", 4 * CELL + CELL / 2, 1 * CELL + CELL / 2);
+    ctx.fillText("📦", parsedRoom.crate.x * CELL + CELL / 2, parsedRoom.crate.y * CELL + CELL / 2);
 
     // Collectible item
     if (itemPos) {
@@ -411,14 +489,27 @@ export default function PlayPage() {
 
     // Door / Cracked Door / Open Portal
     const doorIcon = isUnlocked ? "🚪" : crackedDoor ? "⚠️" : "🔒";
-    ctx.fillText(doorIcon, 10 * CELL + CELL / 2, 3 * CELL + CELL / 2);
+    ctx.fillText(doorIcon, parsedRoom.door.x * CELL + CELL / 2, parsedRoom.door.y * CELL + CELL / 2);
 
     if (!isUnlocked) {
       ctx.fillText(room.enemy.split(" ")[0] || "👾", enemyPos.x * CELL + CELL / 2, enemyPos.y * CELL + CELL / 2);
     }
 
+    // Squirrel Player Sprite (unlocks skins with XP)
     ctx.fillText(getSquirrelSkin(xp), player.x * CELL + CELL / 2, player.y * CELL + CELL / 2);
-  }, [crackedDoor, drift, enemyPos.x, enemyPos.y, isUnlocked, itemPos, player.x, player.y, room.enemy, xp]);
+
+    // Subtle weather overlay (rain in Swamp, gold dust in Vault, cyan sparks in Depths)
+    ctx.fillStyle = isDepths
+      ? "rgba(0, 229, 255, 0.28)"
+      : isVault
+        ? "rgba(255, 176, 32, 0.28)"
+        : "rgba(110, 231, 183, 0.25)";
+    for (let i = 0; i < 10; i++) {
+      const wx = ((i * 53 + tick * 11) % (canvas.width - 20)) + 10;
+      const wy = ((i * 37 + tick * 17) % (canvas.height - 20)) + 10;
+      ctx.fillRect(wx, wy, isVault ? 2 : 1, isVault ? 2 : 6);
+    }
+  }, [crackedDoor, drift, enemyPos.x, enemyPos.y, isUnlocked, itemPos, parsedRoom, player.x, player.y, room.enemy, room.number, tick, xp]);
 
   const activeThFiles = useMemo(
     () => Array.from(new Set(ROOMS.map((r) => r.fileName).filter((f) => f.endsWith(".th")))),
