@@ -1,0 +1,33 @@
+{
+  "spec": "llms.txt",
+  "version": "0.6.6",
+  "mappings": {
+    "variables": "Variables-and-Architecture",
+    "functions": "Functions-and-Types",
+    "classes_oop": "Classes-and-OOP",
+    "types": "Functions-and-Types",
+    "equality_none": "Strict-Equality-and-None",
+    "math_symbols": "Math-and-Vector-Symbols",
+    "matrices_vectors": "Matrices-and-Vectors",
+    "exact_decimal": "Exact-Decimal-vs-Float",
+    "queue_list": "Lists-Queues-REST-and-MCP",
+    "tree_graph": "Trees-and-Graphs",
+    "btree_table": "BTree-and-Tables",
+    "json_input": "JSON-and-Terminal-Input",
+    "sandbox_allow": "OS-Sandbox-Allow",
+    "contracts_needs": "Contracts-and-Needs",
+    "watch_memo_time_trace_stop": "Reactivity-and-Diagnostics",
+    "parallel_th022": "Concurrency",
+    "inspectWeights": "ML-Weight-Inspector",
+    "plain_english_sugar": "Plain-English-Sugar",
+    "safe_pointers_pipe_db": "Safe-Visual-Pointers",
+    "rest_mcp": "Lists-Queues-REST-and-MCP",
+    "polyglot_bridges": "Polyglot-and-Use",
+    "cli_commands": "Updates-and-CLI",
+    "human_signing": "Human-Signing",
+    "error_codes": "Error-Codes",
+    "testing_fuzzing": "Testing-and-Fuzzing",
+    "faq": "FAQ",
+    "glossary": "Glossary"
+  }
+}

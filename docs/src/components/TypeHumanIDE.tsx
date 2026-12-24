@@ -95,17 +95,40 @@ const DEFAULT_PLUGINS: IdePlugin[] = [
 ];
 
 const COMPLETIONS = [
-  { label: "allow { fs: false, net: false }", detail: "Capability sandbox manifest" },
-  { label: "fn name(a: float) -> float {\n  return a\n}", detail: "Typed function" },
-  { label: 'dec("0.1").add("0.2")', detail: "Exact base-10 decimal" },
-  { label: "matrix.mul(A, B)", detail: "Matrix multiplication" },
-  { label: 'requires(cond, "msg")', detail: "Precondition contract" },
-  { label: 'py.run("return 42", {})', detail: "Python bridge" },
-  { label: 'rust.call("i64::abs", -7)', detail: "Rust bridge" },
-  { label: 'mcp.tool("name", "desc", (args) => ({}))', detail: "MCP tool" }
+  { label: "allow { fs: false, net: false }", detail: "Capability sandbox" },
+  { label: "fn double(n: float) -> float {\n  return n * 2\n}", detail: "Typed function" },
+  { label: 'print(dec("0.1").add("0.2").toString())', detail: "Exact base-10 decimal" },
+  { label: "print(matrix.mul([[1, 2], [3, 4]], [[5, 6], [7, 8]]))", detail: "Matrix multiply" },
+  { label: 'qty = 2\nrequires(qty > 0, "Qty must be positive")', detail: "Precondition contract" },
+  { label: 'print(py.run("return 42", {}))', detail: "Python bridge" },
+  { label: 'print(rust.call("i64::abs", -7))', detail: "Rust bridge" },
+  { label: 'mcp.tool("quote", "Exact quote", (args) => ({ ok: true }))', detail: "MCP tool" }
 ];
 
-function analyzeDiagnostics(src: string): Diagnostic[] {
+function transpileForBrowser(code: string): string {
+  return code
+    .replace(/^\s*allow\s*\{[\s\S]*?\}\s*/m, "")
+    .replace(/\bfn\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*[a-zA-Z_<>\[\]]+)?\s*\{/g, (_, name, params) => {
+      const cleanParams = params
+        .split(",")
+        .map((p: string) => p.trim().split(":")[0].trim())
+        .filter(Boolean)
+        .join(", ");
+      return `function ${name}(${cleanParams}) {`;
+    })
+    .replace(/π/g, "Math.PI")
+    .replace(/∑\s*\(/g, "__sum(")
+    .replace(/√\s*\(/g, "Math.sqrt(")
+    .replace(/≠/g, "!=")
+    .replace(/≤/g, "<=")
+    .replace(/≥/g, ">=");
+}
+
+function analyzeDiagnostics(
+  src: string,
+  enabledPlugins: Record<string, boolean>,
+  onEnablePlugin?: (id: string) => void
+): Diagnostic[] {
   const diags: Diagnostic[] = [];
   const lines = src.split(/\r?\n/);
 
@@ -159,7 +182,44 @@ function analyzeDiagnostics(src: string): Diagnostic[] {
         applyFix: (s) => (/allow\s*\{/.test(s) ? s.replace(/fs\s*:\s*false/, 'fs: "./"') : `allow { fs: "./", net: false }\n\n${s}`)
       });
     }
+
+    const pluginChecks: Array<[RegExp, string, string]> = [
+      [/\bpy\.(run|import|call)\b/, "py", "Python Bridge"],
+      [/\brust\.(run|import|call)\b/, "rust", "Rust Bridge"],
+      [/\bgo\.(run|import|call)\b/, "go", "Go Bridge"],
+      [/\bphp\.(run|import|call)\b/, "php", "PHP Bridge"],
+      [/\b(c|cpp)\.(run|import|call)\b/, "cpp", "C / C++20 Bridge"],
+      [/\bmcp\.tool\b/, "mcp", "MCP Tools"],
+      [/\bapi\.(route|serve)\b/, "api", "REST API"]
+    ];
+    for (const [re, pid, pname] of pluginChecks) {
+      if (re.test(line) && !enabledPlugins[pid]) {
+        diags.push({
+          line: lineNum,
+          severity: "warning",
+          code: "TH021",
+          message: `${pname} plugin is disabled.`,
+          fixLabel: `Enable ${pname}`,
+          applyFix: (s) => {
+            onEnablePlugin?.(pid);
+            return s;
+          }
+        });
+      }
+    }
   });
+
+  // Same parser check as the in-browser runner so lint & runtime never disagree
+  try {
+    new Function(transpileForBrowser(src));
+  } catch (err) {
+    diags.push({
+      line: 1,
+      severity: "error",
+      code: "TH_SYNTAX",
+      message: err instanceof Error ? err.message : String(err)
+    });
+  }
 
   return diags;
 }
@@ -182,22 +242,7 @@ function executeInBrowser(code: string): { logs: string[]; error: string | null;
   const logs: string[] = [];
 
   try {
-    const cleaned = code
-      .replace(/^\s*allow\s*\{[\s\S]*?\}\s*/m, "")
-      .replace(/\bfn\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*[a-zA-Z_<>\[\]]+)?\s*\{/g, (_, name, params) => {
-        const cleanParams = params
-          .split(",")
-          .map((p: string) => p.trim().split(":")[0].trim())
-          .filter(Boolean)
-          .join(", ");
-        return `function ${name}(${cleanParams}) {`;
-      })
-      .replace(/π/g, "Math.PI")
-      .replace(/∑\s*\(/g, "__sum(")
-      .replace(/√\s*\(/g, "Math.sqrt(")
-      .replace(/≠/g, "!=")
-      .replace(/≤/g, "<=")
-      .replace(/≥/g, ">=");
+    const cleaned = transpileForBrowser(code);
 
     const env = {
       print: (...args: unknown[]) => {
@@ -303,7 +348,17 @@ export function TypeHumanIDE({
   }, [initialCode, initialFileName]);
 
   const activeFile = files.find((f) => f.name === activeFileName) ?? files[0];
-  const diagnostics = useMemo(() => analyzeDiagnostics(activeFile.content), [activeFile.content]);
+  const enabledPlugins = useMemo(
+    () => Object.fromEntries(plugins.map((p) => [p.id, p.enabled])),
+    [plugins]
+  );
+  const diagnostics = useMemo(
+    () =>
+      analyzeDiagnostics(activeFile.content, enabledPlugins, (pid) =>
+        setPlugins((prev) => prev.map((p) => (p.id === pid ? { ...p, enabled: true } : p)))
+      ),
+    [activeFile.content, enabledPlugins]
+  );
 
   const astSummary = useMemo(() => {
     const fns = Array.from(activeFile.content.matchAll(/\bfn\s+([a-zA-Z_]\w*)/g)).map((m) => m[1]);

@@ -19,6 +19,7 @@ import { MigrationVectorGraph } from "@/components/MigrationVectorGraph";
 import { WhyThSimulator } from "@/components/WhyThSimulator";
 import { ScrollArea } from "@/components/ScrollArea";
 import { MotionReveal } from "@/components/MotionReveal";
+import { TourButtonAndModal } from "@/components/TourModal";
 
 const FEATURES = [
   {
@@ -122,24 +123,80 @@ export default function HomePage() {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href="/doc"
-                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                href="/ide"
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               >
-                <BookOpen className="h-4 w-4" />
-                Learn Step-by-Step
+                <Terminal className="h-4 w-4" />
+                Run in IDE
                 <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link
-                href="/playground"
-                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium text-card-foreground transition-colors hover:bg-accent"
-              >
-                Open Playground
-              </Link>
+              <TourButtonAndModal />
             </div>
           </div>
 
           <div className="min-w-0 lg:col-span-6">
             <HeroTerminal />
+          </div>
+        </div>
+      </section>
+
+      {/* Beat 2: The 30-Second Tour */}
+      <section className="border-b border-border bg-background py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                The 30-Second Tour
+              </p>
+              <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+                Write once. Run anywhere. Verify every AST.
+              </h2>
+            </div>
+            <Link href="/benchmarks" className="font-mono text-xs text-primary hover:underline">
+              See M1 Benchmarks &amp; Case Studies →
+            </Link>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-xl border border-border bg-card p-5 space-y-2">
+              <div className="font-mono text-xs text-primary">01 · Write</div>
+              <div className="text-sm font-semibold text-foreground">Plain, trap-free syntax</div>
+              <pre className="rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
+                <code>{`fn momentum(m: float, v: float) -> float {\n  return m * v\n}`}</code>
+              </pre>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-5 space-y-2">
+              <div className="font-mono text-xs text-primary">02 · Run</div>
+              <div className="text-sm font-semibold text-foreground">Sandboxed polyglot execution</div>
+              <pre className="rounded-lg border border-border bg-background p-3 font-mono text-xs text-emerald-400">
+                <code>{`$ th app.th\nMomentum: 45\n▷ sandbox: fs=false net=false`}</code>
+              </pre>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-5 space-y-2">
+              <div className="font-mono text-xs text-primary">03 · Verify</div>
+              <div className="text-sm font-semibold text-foreground">Ed25519 human provenance</div>
+              <pre className="rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
+                <code>{`$ th verify app.th\nHUMAN_VERIFIED by yakkshit`}</code>
+              </pre>
+            </div>
+          </div>
+
+          {/* Beat 3: Proof, Not Promises */}
+          <div className="grid gap-4 sm:grid-cols-3 pt-2">
+            <Link href="/benchmarks" className="rounded-xl border border-border bg-card/60 p-4 transition-colors hover:bg-accent">
+              <div className="font-mono text-2xl font-semibold text-foreground">0.0 drift</div>
+              <div className="text-xs text-muted-foreground">10,000 exact-decimal ops (63.04ms M1)</div>
+            </Link>
+            <Link href="/benchmarks" className="rounded-xl border border-border bg-card/60 p-4 transition-colors hover:bg-accent">
+              <div className="font-mono text-2xl font-semibold text-foreground">12.69ms</div>
+              <div className="text-xs text-muted-foreground">100×100 matrix.mul vs 44.56ms Python</div>
+            </Link>
+            <Link href="/benchmarks" className="rounded-xl border border-border bg-card/60 p-4 transition-colors hover:bg-accent">
+              <div className="font-mono text-2xl font-semibold text-foreground">1 file / 9 runtimes</div>
+              <div className="text-xs text-muted-foreground">Python, Rust, Go, C, C++20, PHP, R, C#, TS</div>
+            </Link>
           </div>
         </div>
       </section>

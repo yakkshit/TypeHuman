@@ -469,6 +469,116 @@ Signatures are stored in \`.typehuman/sigs/\` and verified against the canonical
 - Canary routes & decoy responses
 - Proof-of-work challenges for suspicious bots
 - Works alongside \`allow { net: true }\` in \`api.route()\`
+`,
+  "Trees-and-Graphs": `Built-in \`Tree(root)\` and \`Graph(directed)\` with BFS, shortest path, and ASCII visualization.
+
+\`\`\`th
+allow { fs: false, net: false }
+
+g = Graph(true)
+g.addEdge("start", "mid")
+g.addEdge("mid", "goal")
+print(g.shortestPath("start", "goal"))
+print(g.render())
+\`\`\`
+`,
+  "BTree-and-Tables": `Self-balancing \`BTree(order)\` indexes and bounded \`table(rows, { offset, limit })\` inspection.
+
+\`\`\`th
+allow { fs: false, net: false }
+
+bt = BTree(3)
+bt.insert(10)
+bt.insert(20)
+bt.insert(5)
+print(bt.render())
+\`\`\`
+`,
+  "Safe-Visual-Pointers": `Safe visual pointers (\`p -> target\`), pipes (\`|>\`), and parameterized \`db.query()\`.
+
+\`\`\`th
+allow { fs: false, net: false }
+
+x = 42
+ptr -> x
+print("Target value:", ptr.value())
+\`\`\`
+`,
+  Concurrency: `Run independent tasks concurrently with \`parallel()\` and compile-time \`TH022\` data-race detection.
+
+\`\`\`th
+allow { fs: false, net: false }
+
+results = parallel([() => 1 + 1, () => 2 + 2])
+print(results)
+\`\`\`
+`,
+  "Reactivity-and-Diagnostics": `Track state thresholds with \`watch()\`, cache pure functions with \`memo()\`, and profile with \`time()\` and \`trace()\`.
+
+\`\`\`th
+allow { fs: false, net: false }
+
+balance = watch(10, (v) => {
+  if (v < 5) { print("Low balance alert!") }
+})
+balance.set(3)
+\`\`\`
+`,
+  "Plain-English-Sugar": `Readable control-flow sugar: \`repeat N times\`, \`1..10\` inclusive ranges, \`unless\`, \`when()\`, \`|>\`, and \`or stop()\`.
+
+\`\`\`th
+allow { fs: false, net: false }
+
+repeat 3 times {
+  print("ping")
+}
+\`\`\`
+`,
+  "ML-Weight-Inspector": `Inspect neural network weight arrays with human labels using \`inspectWeights(weights, labels, threshold)\`.
+
+\`\`\`th
+allow { fs: false, net: false }
+
+inspectWeights([0.5754, 0.0002], ["trend_slope", "noise_neuron"], 0.01)
+\`\`\`
+`,
+  "Classes-and-OOP": `Object-oriented \`class\`, \`constructor\`, \`extends\`, and \`super()\`.
+
+\`\`\`th
+class Robot {
+  constructor(name: str) {
+    this.name = name
+  }
+  fn speak() -> str {
+    return this.name + " ready"
+  }
+}
+\`\`\`
+`,
+  "Error-Codes": `Complete reference of TypeHuman compiler & sandbox diagnostics.
+
+| Code | Meaning | Fix |
+| --- | --- | --- |
+| \`TH001\` | \`var\` is banned | Use \`x = 10\` |
+| \`TH004\` | \`===\` is banned | Use \`==\` (always strict) |
+| \`TH006\` | \`null\` / \`undefined\` banned | Use \`none\` |
+| \`TH007\` | \`any\` type banned | Use explicit type |
+| \`TH020\` | Capability denied | Declare in \`allow { ... }\` |
+| \`TH022\` | Data-race hazard in \`parallel()\` | Remove shared write→read |
+| \`TH023\` | Python \`def\` syntax used | Use \`fn name()\` |
+`,
+  "Testing-and-Fuzzing": `Run deterministic unit tests with \`th test\`. Property-based fuzzing (\`th test --fuzz\`, Issue #26) and AST-hash caching (Issue #25) are on the roadmap.
+`,
+  FAQ: `## Why not prompt raw English directly to machine code?
+Natural language is ambiguous — two runs produce different behavior. \`.th\` compiles deterministic, auditable code.
+
+## Why not invent a closed ecosystem?
+New languages stall without libraries. TypeHuman orchestrates npm, PyPI, Cargo, Go, and Composer from one file.
+`,
+  Glossary: `- **Capability Sandbox:** Default-deny \`allow { fs, net, exec }\` manifest at the top of every \`.th\` file.
+- **AST Hash:** Deterministic SHA-256 fingerprint of a file's parsed syntax tree.
+- **Human Provenance:** Ed25519 signature created by \`th sign\` binding a human key to the AST hash.
+- **Float Drift:** Rounding error from IEEE-754 binary floats (e.g. \`0.1 + 0.2 = 0.30000000000000004\`), solved by \`dec()\`.
 `
 };
 

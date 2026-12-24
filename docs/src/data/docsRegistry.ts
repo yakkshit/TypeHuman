@@ -59,8 +59,22 @@ export const DOC_GROUPS: DocNavGroup[] = [
         id: "functions",
         slug: "Functions-and-Types",
         label: "Functions & Types",
-        keywords: "fn return types int float decimal str bool class",
-        summary: "Typed functions, classes, and banned any."
+        keywords: "fn return types int float decimal str bool",
+        summary: "Typed functions without any."
+      },
+      {
+        id: "classes-oop",
+        slug: "Classes-and-OOP",
+        label: "Classes & OOP",
+        keywords: "class constructor extends super this new",
+        summary: "Object-oriented classes, constructors, and inheritance."
+      },
+      {
+        id: "plain-sugar",
+        slug: "Plain-English-Sugar",
+        label: "Plain English Sugar",
+        keywords: "repeat times range 1..10 unless when pipe or stop",
+        summary: "Readable syntax: repeat N times, 1..10 ranges, unless, when, and |> pipes."
       },
       {
         id: "control-flow",
@@ -108,6 +122,27 @@ export const DOC_GROUPS: DocNavGroup[] = [
         label: "JSON & Terminal input()",
         keywords: "json parse stringify pretty input stdin prompt",
         summary: "Safe JSON parsing/formatting and interactive stdin prompts."
+      },
+      {
+        id: "trees-graphs",
+        slug: "Trees-and-Graphs",
+        label: "Trees & Graphs",
+        keywords: "tree graph addEdge bfs shortestPath render",
+        summary: "Built-in Tree and Graph structures with BFS, shortestPath, and ASCII render()."
+      },
+      {
+        id: "btree-tables",
+        slug: "BTree-and-Tables",
+        label: "BTree & Bounded Tables",
+        keywords: "btree order table offset limit columns",
+        summary: "Self-balancing BTree indexes and paginated table() inspection."
+      },
+      {
+        id: "ml-weights",
+        slug: "ML-Weight-Inspector",
+        label: "ML Weight Inspector",
+        keywords: "inspectWeights neural network weights prune dead neurons",
+        summary: "Human-readable neural network weight inspection and pruning."
       }
     ]
   },
@@ -141,6 +176,27 @@ export const DOC_GROUPS: DocNavGroup[] = [
         label: "Universal .call()/.import() & Adapters",
         keywords: "import call adapter registerAdapter plugin zig ruby lua",
         summary: "Call external libraries directly and register custom language adapters."
+      },
+      {
+        id: "safe-pointers",
+        slug: "Safe-Visual-Pointers",
+        label: "Safe Visual Pointers & DB",
+        keywords: "pointer -> db.query sql needs",
+        summary: "Null-safe visual pointers (p -> target) and parameterized db.query()."
+      },
+      {
+        id: "concurrency",
+        slug: "Concurrency",
+        label: "Concurrency (parallel & TH022)",
+        keywords: "parallel race detector th022 threads async",
+        summary: "Run tasks in parallel() with compile-time TH022 data-race detection."
+      },
+      {
+        id: "reactivity",
+        slug: "Reactivity-and-Diagnostics",
+        label: "Reactivity & Diagnostics",
+        keywords: "watch memo time trace stop performance",
+        summary: "Reactive watch() thresholds, memo() caching, time(), trace(), and stop()."
       }
     ]
   },
@@ -174,6 +230,34 @@ export const DOC_GROUPS: DocNavGroup[] = [
         label: "Honeypot (trap)",
         keywords: "trap canary challenge honeypot pow",
         summary: "Decoy trap endpoints and proof-of-work challenges for suspicious automation."
+      },
+      {
+        id: "error-codes",
+        slug: "Error-Codes",
+        label: "Error Codes (TH001–TH023)",
+        keywords: "th001 th004 th006 th007 th020 th022 th023 diagnostics",
+        summary: "Complete reference of every compiler & sandbox error code with fixes."
+      },
+      {
+        id: "testing-fuzzing",
+        slug: "Testing-and-Fuzzing",
+        label: "Testing & Fuzzing",
+        keywords: "test fuzz cache ast",
+        summary: "Unit testing, property-based fuzzing, and incremental AST-hash caching."
+      },
+      {
+        id: "faq",
+        slug: "FAQ",
+        label: "FAQ",
+        keywords: "faq questions why english closed ecosystem",
+        summary: "Answers to the most common questions about TypeHuman (.th)."
+      },
+      {
+        id: "glossary",
+        slug: "Glossary",
+        label: "Glossary",
+        keywords: "glossary sandbox capability ast provenance drift bridge venv",
+        summary: "Plain-English definitions of every term used in TypeHuman."
       }
     ]
   }
