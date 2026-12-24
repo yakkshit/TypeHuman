@@ -116,6 +116,68 @@ const TH_SUGGESTIONS = [
     detail: "Proof-of-Work Math Challenge · Verify: O(1)",
     doc: "Create a SHA-256 math puzzle to slow down flagged scrapers.",
     snippet: "trap.challenge(4)"
+  },
+  {
+    label: "zig.run",
+    detail: "Native Zig Bridge · Time: O(1) cached binary",
+    doc: "Compile and run native Zig code (`zig build-exe`, cached).",
+    snippet: "zig.run(\"${1:const std = @import(\\\"std\\\");}\")"
+  },
+  {
+    label: "c.call",
+    detail: "In-Process C FFI · Time: ~0.001ms cached",
+    doc: "Call native C math/shared-library functions via `bun:ffi`.",
+    snippet: "c.call(\"math.h:sqrt\", ${1:16})"
+  },
+  {
+    label: "ui.page",
+    detail: "XSS-Safe Tailwind UI Page · Escapes HTML by default",
+    doc: "Render a responsive HTML page with Tailwind CSS and automatic XSS escaping.",
+    snippet: "ui.page(\"${1:Title}\", ui.card(\"${2:Card}\", \"${3:Body}\"))"
+  },
+  {
+    label: "requires",
+    detail: "Precondition Contract · Time: O(1)",
+    doc: "Enforce a runtime precondition before executing a function body.",
+    snippet: "requires(${1:x > 0}, \"${2:Value must be positive}\")"
+  },
+  {
+    label: "needs",
+    detail: "Per-Function Effect Declaration · Compile + VM checked",
+    doc: "Declare explicit effects (`\"net\"`, `\"fs\"`, `\"exec\"`, `\"db\"`) required by a function.",
+    snippet: "needs(\"${1:net}\")"
+  },
+  {
+    label: "parallel",
+    detail: "Structured Parallelism · Race-checked by TH022",
+    doc: "Run independent tasks concurrently with compile-time data-race detection.",
+    snippet: "parallel([${1:fn1}, ${2:fn2}])"
+  },
+  {
+    label: "memo",
+    detail: "Memoized Function · Time: O(1) cache hit",
+    doc: "Cache pure function results automatically for O(1) repeat lookups.",
+    snippet: "memo(${1:fnName})"
+  },
+  {
+    label: "BTree",
+    detail: "Balanced B-Tree · Lookup: O(log n), Space: O(n)",
+    doc: "Create a balanced B-Tree with bounded lookup and visual ASCII rendering.",
+    snippet: "BTree(${1:3})"
+  },
+  {
+    label: "-> (Safe Visual Pointer)",
+    filterText: "pointer ->",
+    detail: "Compile-Checked Safe Pointer · Zero null deref",
+    doc: "Point `p -> target` safely; tracked in Knowledge Graph without raw memory unsafety.",
+    snippet: "${1:p} -> ${2:target}"
+  },
+  {
+    label: "|> (Pipe)",
+    filterText: "pipe |>",
+    detail: "Left-to-Right Pipeline · Time: O(1) transform",
+    doc: "Chain readable transformations: `x |> step1 |> step2`.",
+    snippet: "|> ${1:fnName}"
   }
 ];
 
@@ -257,6 +319,30 @@ function activate(context) {
     runInTerminal("ide");
   });
 
+  const buildCmd = vscode.commands.registerCommand("typehuman.buildFile", async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) return;
+    if (editor.document.isDirty) await editor.document.save();
+    const file = editor.document.fileName;
+    if (file.endsWith(".thx")) {
+      runInTerminal(`build "${file}"`);
+    } else {
+      const target = await vscode.window.showQuickPick(["ts", "react", "nextjs-api"], {
+        placeHolder: "Select build target"
+      });
+      if (!target) return;
+      runInTerminal(`build "${file}" --target=${target}`);
+    }
+  });
+
+  const pkgCheckCmd = vscode.commands.registerCommand("typehuman.pkgCheck", () => {
+    runInTerminal("pkg check .");
+  });
+
+  const skillInitCmd = vscode.commands.registerCommand("typehuman.skillInit", () => {
+    runInTerminal("skill init");
+  });
+
   const bridgeDecorationType = vscode.window.createTextEditorDecorationType({
     after: {
       margin: "0 0 0 12px",
@@ -272,7 +358,9 @@ function activate(context) {
     [/\bc\.run\b/, "⚡ C"],
     [/\bphp\.run\b/, "🐘 PHP"],
     [/\br\.run\b/, "📊 R"],
-    [/\bdotnet\.run\b/, "💎 .NET"]
+    [/\bdotnet\.run\b/, "💎 .NET"],
+    [/\bzig\.(run|call)\b/, "🦎 Zig"],
+    [/\bui\.(page|card|render)\b/, "🎨 Tailwind UI"]
   ];
 
   function updateBridgeDecorations(editor) {
@@ -341,6 +429,9 @@ function activate(context) {
     runCmd,
     checkCmd,
     ideCmd,
+    buildCmd,
+    pkgCheckCmd,
+    skillInitCmd,
     vscode.window.onDidChangeActiveTextEditor(updateBridgeDecorations),
     vscode.workspace.onDidOpenTextDocument(refreshDiagnostics),
     vscode.workspace.onDidSaveTextDocument(refreshDiagnostics),

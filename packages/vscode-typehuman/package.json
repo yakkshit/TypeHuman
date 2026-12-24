@@ -54,12 +54,27 @@
         "command": "typehuman.openIde",
         "title": "TypeHuman: Open TypeHuman Studio IDE",
         "icon": "$(window)"
+      },
+      {
+        "command": "typehuman.buildFile",
+        "title": "TypeHuman: Build .th / .thx File",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "typehuman.pkgCheck",
+        "title": "TypeHuman: Check Package (th pkg check)",
+        "icon": "$(package)"
+      },
+      {
+        "command": "typehuman.skillInit",
+        "title": "TypeHuman: Install AI Skill (th skill init)",
+        "icon": "$(sparkle)"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "when": "resourceExtname == .th",
+          "when": "resourceExtname == .th || resourceExtname == .thx",
           "command": "typehuman.runFile",
           "group": "navigation"
         }
