@@ -885,4 +885,13 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("emits Next.js App Router API route handlers via --target=nextjs-api", () => {
+    const { compileToNextApiRoute } = require("../src/compiler.js");
+    const built = compileToNextApiRoute("quote.th", `fn quote(qty: int) -> int { return qty * 25 }`);
+    assert.equal(built.check.ok, true);
+    assert.ok(built.tsCode.includes("export async function GET()"));
+    assert.ok(built.tsCode.includes("export async function POST(req: Request)"));
+    assert.ok(built.tsCode.includes("export function quote"));
+  });
 });

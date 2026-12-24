@@ -337,12 +337,14 @@ fn calcTotal(price: decimal, qty: int) -> decimal {
 }
 \`\`\`
 
-## 2. Build for TypeScript or TSX
+## 2. Build for TypeScript, React, or Next.js API Route
 
 \`\`\`bash
 th build pricing.th --target=ts
-# or for React Client Components:
-th build pricing.th --target=tsx
+# For React / Next.js Client Components (.th.tsx):
+th build pricing.th --target=react
+# For Next.js App Router API Route Handler (.route.ts):
+th build pricing.th --target=nextjs-api
 \`\`\`
 
 ## 3. Import in \`app/page.tsx\`

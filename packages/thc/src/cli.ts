@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { checkSource } from "./checker.js";
-import { compileSource, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
+import { compileSource, compileToNextApiRoute, compileToTsxComponent, compileToTypeScriptModule } from "./compiler.js";
 import { dec, Decimal } from "./decimal.js";
 import { TH_MATH } from "./math.js";
 import { CapabilityError, createSandboxedOs, loadProjectPermissions } from "./sandbox.js";
@@ -921,21 +921,35 @@ if (command === "run" || command === "debug" || command === "test") {
 }
 
 if (command === "build") {
-  if (targetFlag !== "ts" && targetFlag !== "tsx" && targetFlag !== "react") {
-    console.error(`Unsupported build target "${targetFlag}". Supported: --target=ts, --target=tsx, --target=react`);
+  if (
+    targetFlag !== "ts" &&
+    targetFlag !== "tsx" &&
+    targetFlag !== "react" &&
+    targetFlag !== "nextjs-api"
+  ) {
+    console.error(
+      `Unsupported build target "${targetFlag}". Supported: --target=ts, --target=tsx, --target=react, --target=nextjs-api`
+    );
     process.exit(1);
   }
   const compiled =
-    targetFlag === "tsx" || targetFlag === "react"
-      ? compileToTsxComponent(resolved, source)
-      : compileToTypeScriptModule(resolved, source);
+    targetFlag === "nextjs-api"
+      ? compileToNextApiRoute(resolved, source)
+      : targetFlag === "tsx" || targetFlag === "react"
+        ? compileToTsxComponent(resolved, source)
+        : compileToTypeScriptModule(resolved, source);
   if (!compiled.check.ok) {
     for (const d of compiled.check.diagnostics) {
       console.error(`${target}:${d.line}:${d.column} [${d.code}] ${d.message}`);
     }
     process.exit(1);
   }
-  const ext = targetFlag === "tsx" || targetFlag === "react" ? ".th.tsx" : ".th.ts";
+  const ext =
+    targetFlag === "nextjs-api"
+      ? ".route.ts"
+      : targetFlag === "tsx" || targetFlag === "react"
+        ? ".th.tsx"
+        : ".th.ts";
   const outPath = resolved.replace(/\.th$/, ext);
   fs.writeFileSync(outPath, compiled.tsCode, "utf8");
   console.log(`Built ${target} -> ${path.relative(baseDir, outPath)}`);
