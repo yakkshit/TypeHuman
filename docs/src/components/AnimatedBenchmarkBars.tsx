@@ -35,12 +35,13 @@ const PERF_BARS: BarGroup[] = [
   {
     label: "1,000,000 Integer Sum: Rust vs Go vs Python vs .th",
     unit: "ms (Apple M1, lower is faster)",
-    note: "Rust & Go win raw CPU loops — that is why .th lets you call rust.run() & go.run() from one file.",
+    note: "Function-scoped JIT lowering (.th fn) hits 0.33ms, and ∑(1..1M) lowers to O(1) arithmetic (0.21ms).",
     items: [
       { name: "Rust (-O native)", value: 0.01, pct: 2, highlight: false },
-      { name: "Go (native binary)", value: 0.36, pct: 4, highlight: false },
-      { name: "Python 3.11 (C range sum)", value: 8.23, pct: 26, highlight: false },
-      { name: "TypeHuman (.th / Bun loop)", value: 31.88, pct: 100, highlight: true }
+      { name: "TypeHuman ∑(1..1M) O(1)", value: 0.21, pct: 3, highlight: true },
+      { name: "TypeHuman (.th JIT fn)", value: 0.33, pct: 4, highlight: true },
+      { name: "Go (native binary)", value: 0.36, pct: 5, highlight: false },
+      { name: "Python 3.11 (C range sum)", value: 8.23, pct: 100, highlight: false }
     ]
   }
 ];

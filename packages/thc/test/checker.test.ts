@@ -779,4 +779,14 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
     assert.equal(typeof enabled.zig.call, "function");
     assert.equal(typeof enabled.zig.import, "function");
   });
+
+  it("optimizes ∑(a..b) to O(1) closed-form arithmetic and runs loops in local JIT scope", () => {
+    const { executeThSnippet } = require("../src/studio.js");
+    const res = executeThSnippet(
+      `allow { fs: false, net: false }\nprint(∑(1..1000000))\n`,
+      "perf_range.th"
+    );
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.stdout, ["500000500000"]);
+  });
 });

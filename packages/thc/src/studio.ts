@@ -197,7 +197,11 @@ export function executeThSnippet(source: string, fileName = "main.th"): ExecResu
   );
 
   try {
-    const out = vm.runInContext(compiled.jsCode, context, { filename: fileName, timeout: 5000 });
+    const runnableCode =
+      fileName === "repl.th"
+        ? compiled.jsCode
+        : `(() => {\n${compiled.jsCode}\n})();`;
+    const out = vm.runInContext(runnableCode, context, { filename: fileName, timeout: 5000 });
     if (out !== undefined && stdout.length === 0) {
       stdout.push(typeof out === "object" ? JSON.stringify(out) : String(out));
     }

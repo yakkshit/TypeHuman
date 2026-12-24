@@ -210,6 +210,13 @@ export function preprocessThSource(
     (_m, count: string) => `for (let __th_rep = 0; __th_rep < ${count}; __th_rep++) {`
   );
 
+  // Optimize `∑(a..b)` / `sum(a..b)` integer ranges to O(1) closed-form arithmetic (zero allocation)
+  tsLike = tsLike.replace(
+    /(?:∑|sum)\s*\(\s*(\d+)\s*\.\.\s*(\d+)\s*\)/g,
+    (_m, a: string, b: string) =>
+      `(((${b}) >= (${a})) ? ((((${b}) - (${a}) + 1) * ((${a}) + (${b}))) / 2) : 0)`
+  );
+
   // Transform `a..b` inclusive integer ranges (e.g. `1..5` -> [1, 2, 3, 4, 5])
   tsLike = tsLike.replace(
     /(\d+)\s*\.\.\s*(\d+)/g,
