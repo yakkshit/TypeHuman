@@ -719,3 +719,29 @@ export function createDbRuntime() {
     }
   };
 }
+
+/**
+ * XSS-safe native .th UI & Tailwind Web Component helpers (`ui.page`, `ui.card`, `ui.button`).
+ */
+export function createUiRuntime() {
+  const escapeHtml = (input: unknown): string =>
+    String(input ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  return {
+    escape: escapeHtml,
+    card(title: string, body: string, className = "rounded-xl border border-zinc-800 bg-zinc-950 p-6 text-zinc-100") {
+      return `<section class="${escapeHtml(className)}"><h2 class="text-lg font-semibold">${escapeHtml(title)}</h2><p class="mt-2 text-sm text-zinc-400">${escapeHtml(body)}</p></section>`;
+    },
+    button(label: string, className = "rounded-md bg-cyan-400 px-4 py-2 text-sm font-semibold text-zinc-950") {
+      return `<button type="button" class="${escapeHtml(className)}">${escapeHtml(label)}</button>`;
+    },
+    page(title: string, contentHtml: string, bodyClass = "min-h-screen bg-zinc-950 text-zinc-100 p-8") {
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>${escapeHtml(title)}</title><script src="https://cdn.tailwindcss.com"></script></head><body class="${escapeHtml(bodyClass)}">${contentHtml}</body></html>`;
+    }
+  };
+}

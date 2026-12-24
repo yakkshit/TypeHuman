@@ -732,12 +732,12 @@ if (command === "run" || command === "debug" || command === "test") {
 }
 
 if (command === "build") {
-  if (targetFlag !== "ts" && targetFlag !== "tsx") {
-    console.error(`Unsupported build target "${targetFlag}". Supported: --target=ts, --target=tsx`);
+  if (targetFlag !== "ts" && targetFlag !== "tsx" && targetFlag !== "react") {
+    console.error(`Unsupported build target "${targetFlag}". Supported: --target=ts, --target=tsx, --target=react`);
     process.exit(1);
   }
   const compiled =
-    targetFlag === "tsx"
+    targetFlag === "tsx" || targetFlag === "react"
       ? compileToTsxComponent(resolved, source)
       : compileToTypeScriptModule(resolved, source);
   if (!compiled.check.ok) {
@@ -746,7 +746,7 @@ if (command === "build") {
     }
     process.exit(1);
   }
-  const ext = targetFlag === "tsx" ? ".th.tsx" : ".th.ts";
+  const ext = targetFlag === "tsx" || targetFlag === "react" ? ".th.tsx" : ".th.ts";
   const outPath = resolved.replace(/\.th$/, ext);
   fs.writeFileSync(outPath, compiled.tsCode, "utf8");
   console.log(`Built ${target} -> ${path.relative(baseDir, outPath)}`);

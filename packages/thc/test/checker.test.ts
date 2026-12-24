@@ -800,4 +800,20 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
     assert.equal(res, 9);
     assert.ok(elapsedMs < 5, `Expected FFI reuse < 5ms, got ${elapsedMs}ms`);
   });
+
+  it("supports React/TSX component build and XSS-safe Tailwind ui helpers", () => {
+    const { compileToTsxComponent } = require("../src/compiler.js");
+    const { executeThSnippet } = require("../src/studio.js");
+    const built = compileToTsxComponent("hello_widget.th", `fn double(n: int) -> int { return n * 2 }`);
+    assert.equal(built.check.ok, true);
+    assert.ok(built.tsCode.includes("export default function HelloWidget()"));
+
+    const uiRes = executeThSnippet(
+      `allow { fs: false, net: false }\nhtml = ui.page("Test <App>", ui.card("Title", "<script>alert(1)</script>"))\nprint(html)\n`,
+      "ui_test.th"
+    );
+    assert.equal(uiRes.ok, true);
+    assert.ok(uiRes.stdout[0].includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert.ok(uiRes.stdout[0].includes("cdn.tailwindcss.com"));
+  });
 });
