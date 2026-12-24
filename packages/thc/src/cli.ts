@@ -49,6 +49,7 @@ Core (everyday use):
   th pkg init <name>            Scaffold a compliant .th package (th.json, index.th, test.th)
   th pkg check [dir]            Validate package manifest, TH001-TH023 rules, & provenance
   th skill init                 Install compact AI SKILL.md into .agents/skills/typehuman/
+  th releases [version]         Show release notes, new features, & fixes (from CHANGELOG)
 
 Safety & Discovery:
   th explain <file.th>          Plain-English safety & Knowledge Graph summary
@@ -475,6 +476,43 @@ if (command === "pkg") {
 
   console.error("Usage: th pkg init <name> | th pkg check [dir]");
   process.exit(1);
+}
+
+if (command === "releases" || command === "changelog") {
+  const cliDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(process.env.INIT_CWD || process.cwd(), "CHANGELOG.md"),
+    path.resolve(cliDir, "../CHANGELOG.md"),
+    path.resolve(cliDir, "../../CHANGELOG.md"),
+    path.resolve(cliDir, "../../../CHANGELOG.md")
+  ];
+  const changelogPath = candidates.find((p) => fs.existsSync(p));
+  if (!changelogPath) {
+    console.log("Release notes: https://github.com/yakkshit/TypeHuman/releases");
+    process.exit(0);
+  }
+  const raw = fs.readFileSync(changelogPath, "utf8");
+  const verFilter = target ? (target.startsWith("v") ? target : `v${target}`) : null;
+  if (verFilter) {
+    const lines = raw.split(/\r?\n/);
+    const startIdx = lines.findIndex((l) => l.startsWith(`## [${verFilter}]`));
+    if (startIdx === -1) {
+      console.error(`No changelog entry found for ${verFilter}. See: https://github.com/yakkshit/TypeHuman/releases`);
+      process.exit(1);
+    }
+    let endIdx = lines.length;
+    for (let i = startIdx + 1; i < lines.length; i++) {
+      if (lines[i].startsWith("## [")) {
+        endIdx = i;
+        break;
+      }
+    }
+    console.log(lines.slice(startIdx, endIdx).join("\n").trim());
+  } else {
+    console.log(raw.trim());
+    console.log("\nAll GitHub Releases: https://github.com/yakkshit/TypeHuman/releases");
+  }
+  process.exit(0);
 }
 
 if (command === "skill") {

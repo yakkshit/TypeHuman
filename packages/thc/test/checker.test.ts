@@ -953,4 +953,14 @@ return { ptrTarget: p.target, ptrName: p.value.name, piped, blocked, statusLabel
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("prints per-version release notes via th releases", () => {
+    const { execFileSync } = require("node:child_process");
+    const cliEntry = path.resolve(__dirname, "../src/cli.js");
+    const out = execFileSync(process.execPath, [cliEntry, "releases", "v0.6.8"], {
+      encoding: "utf8"
+    });
+    assert.ok(out.includes("## [v0.6.8]"));
+    assert.ok(out.includes("th skill init"));
+  });
 });
