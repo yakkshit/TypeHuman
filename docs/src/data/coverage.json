@@ -1,6 +1,6 @@
 {
   "spec": "llms.txt",
-  "version": "0.6.11",
+  "version": "0.6.12",
   "mappings": {
     "variables": "Variables-and-Architecture",
     "functions": "Functions-and-Types",

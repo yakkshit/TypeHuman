@@ -29,8 +29,39 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bunx turbo run build --filter=typehuman
-      - run: mkdir -p .bun-cache && (cd .bun-cache && bun build ../packages/thc/src/cli.ts --compile --outfile ../${{ matrix.target }})
+      - name: Compile standalone binary
         shell: bash
+        run: |
+          mkdir -p .bun-cache
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            VER="${GITHUB_REF_NAME#v}"
+            (cd .bun-cache && bun build ../packages/thc/src/cli.ts --compile \
+              --windows-icon=../scripts/typehuman.ico \
+              --windows-title="TypeHuman (.th) CLI" \
+              --windows-publisher="CedzLabs" \
+              --windows-version="${VER}.0" \
+              --windows-description="TypeHuman (.th) deterministic polyglot compiler" \
+              --windows-copyright="MIT License - CedzLabs" \
+              --outfile ../${{ matrix.target }})
+          else
+            (cd .bun-cache && bun build ../packages/thc/src/cli.ts --compile --outfile ../${{ matrix.target }})
+          fi
+      - name: Package Windows guided installer (TypeHuman-Setup-x64.exe)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $defaultPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $defaultPath)) {
+              choco install innosetup -y --no-progress
+            }
+            $isccPath = $defaultPath
+          } else {
+            $isccPath = $iscc.Source
+          }
+          $ver = $env:GITHUB_REF_NAME.TrimStart('v')
+          & $isccPath "/DMyAppVersion=$ver" "scripts\typehuman-installer.iss"
       - name: Package macOS .dmg installers (CLI + VS Code extension)
         if: matrix.os == 'macos-latest'
         run: |
@@ -47,6 +78,9 @@ jobs:
                 shasum -a 256 "$f" > "$f.sha256"
               fi
             done
+          fi
+          if [ -f "TypeHuman-Setup-x64.exe" ]; then
+            sha256sum TypeHuman-Setup-x64.exe > TypeHuman-Setup-x64.exe.sha256
           fi
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
@@ -71,6 +105,8 @@ jobs:
           files: |
             ${{ matrix.target }}
             ${{ matrix.target }}.sha256
+            TypeHuman-Setup-x64.exe
+            TypeHuman-Setup-x64.exe.sha256
             TypeHuman-macos-arm64.dmg
             TypeHuman-macos-arm64.dmg.sha256
             TypeHuman-VSCode-macos.dmg

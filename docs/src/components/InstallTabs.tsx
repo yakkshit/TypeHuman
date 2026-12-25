@@ -46,16 +46,16 @@ pip install typehuman
     id: "windows",
     label: "Windows (.exe)",
     downloadUrl:
-      "https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe",
-    downloadLabel: "Download th-windows-x64.exe",
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-Setup-x64.exe",
+    downloadLabel: "Download TypeHuman-Setup-x64.exe (Installer)",
     shaUrl:
-      "https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe.sha256",
-    code: `# PowerShell (native .exe):
-irm https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe -OutFile th.exe
-.\\th.exe --version
+      "https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-Setup-x64.exe.sha256",
+    code: `# 1. Download and run TypeHuman-Setup-x64.exe (Accept MIT License + auto-adds PATH)
+# 2. Open PowerShell or CMD and run:
+th --version
 
-# Or via npm:
-npm install -g typehuman`
+# Or portable single binary:
+irm https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe -OutFile th.exe`
   },
   {
     id: "dmg",

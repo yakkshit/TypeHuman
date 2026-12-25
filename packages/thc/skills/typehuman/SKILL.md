@@ -3,7 +3,7 @@ name: typehuman
 description: Compact, O(1)-context rules for writing mistake-free TypeHuman (.th / .thx) code with exact math, capability sandboxes, and O(1)/O(n) complexity.
 ---
 
-# TypeHuman (`.th` / `.thx`) AI Agent Skill (`v0.6.11`)
+# TypeHuman (`.th` / `.thx`) AI Agent Skill (`v0.6.12`)
 
 Follow these rules whenever creating, editing, or reviewing `.th` or `.thx` files:
 

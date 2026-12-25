@@ -29,11 +29,11 @@
     },
     "packages/th-dungeon": {
       "name": "@typehuman/dungeon",
-      "version": "0.6.11",
+      "version": "0.6.12",
     },
     "packages/th-honeypot": {
       "name": "@typehuman/honeypot",
-      "version": "0.6.11",
+      "version": "0.6.12",
       "devDependencies": {
         "@types/node": "^22.0.0",
         "typescript": "^5.8.0",
@@ -41,7 +41,7 @@
     },
     "packages/thc": {
       "name": "typehuman",
-      "version": "0.6.11",
+      "version": "0.6.12",
       "bin": {
         "th": "dist/src/cli.js",
       },
@@ -55,7 +55,7 @@
     },
     "packages/vscode-typehuman": {
       "name": "vscode-typehuman",
-      "version": "0.6.11",
+      "version": "0.6.12",
     },
   },
   "packages": {

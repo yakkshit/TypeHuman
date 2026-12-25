@@ -4,6 +4,21 @@ All notable changes, new features, bug fixes, and documentation links for **Type
 
 ---
 
+## [v0.6.12] — 2026-12-25
+
+### What's New & Fixed
+- **Guided Windows Installer (`TypeHuman-Setup-x64.exe`, `#39`)**:
+  - Built an Inno Setup Windows installer (`scripts/typehuman-installer.iss`) with MIT License acceptance, `%LOCALAPPDATA%\Programs\TypeHuman\bin` installation, automatic User `PATH` setup, and uninstaller.
+- **Custom TypeHuman Icon & PE Metadata (`#39`)**:
+  - Generated `scripts/typehuman.ico` from `packages/vscode-typehuman/icon.png` and embedded it + `CedzLabs` metadata into both `th-windows-x64.exe` and `TypeHuman-Setup-x64.exe` (replacing the default Bun logo).
+- **Website Download Cards**: Updated `docs/src/app/page.tsx` and `docs/src/components/InstallTabs.tsx` to feature `TypeHuman-Setup-x64.exe`.
+
+### Links
+- [Release `v0.6.12`](https://github.com/yakkshit/TypeHuman/releases/tag/v0.6.12)
+- [Full Diff (`v0.6.11..v0.6.12`)](https://github.com/yakkshit/TypeHuman/compare/v0.6.11...v0.6.12)
+
+---
+
 ## [v0.6.11] — 2026-12-24
 
 ### What's New

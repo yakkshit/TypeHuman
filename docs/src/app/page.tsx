@@ -110,7 +110,7 @@ export default function HomePage() {
           <div className="min-w-0 lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-mono text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              v0.6.11 · Open Source (MIT)
+              v0.6.12 · Open Source (MIT)
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
               Say no to 9 languages.
@@ -555,26 +555,34 @@ npm install -g typehuman
                   Windows
                 </div>
                 <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  Windows x64 (.exe) + npm
+                  Windows x64 Installer + .exe
                 </span>
               </div>
               <ScrollArea maxHeight="max-h-40">
                 <pre className="rounded-lg border border-border bg-background p-4 font-mono text-xs text-foreground">
-                  <code>{`# PowerShell (native .exe):
-irm https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe -OutFile th.exe
-.\\th.exe --version
-# Or via npm: npm install -g typehuman`}</code>
+                  <code>{`# Guided Installer (Accept MIT License + auto PATH):
+# Download TypeHuman-Setup-x64.exe below and run it, then:
+th --version
+
+# Or PowerShell portable CLI:
+irm https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe -OutFile th.exe`}</code>
                 </pre>
               </ScrollArea>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <a
+                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-Setup-x64.exe"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 font-mono text-xs font-medium text-primary-foreground hover:opacity-90"
+                >
+                  Download TypeHuman-Setup-x64.exe
+                </a>
+                <a
                   href="https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe"
                   className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground hover:bg-muted"
                 >
-                  Download th-windows-x64.exe
+                  Portable .exe
                 </a>
                 <a
-                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/th-windows-x64.exe.sha256"
+                  href="https://github.com/yakkshit/TypeHuman/releases/latest/download/TypeHuman-Setup-x64.exe.sha256"
                   className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
                 >
                   .sha256
