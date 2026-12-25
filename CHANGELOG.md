@@ -4,6 +4,18 @@ All notable changes, new features, bug fixes, and documentation links for **Type
 
 ---
 
+## [v0.6.13] — 2026-12-25
+
+### Fixed
+- **Windows Start Menu & Desktop App Shortcuts (`scripts/typehuman-installer.iss`)**:
+  - Added `[Icons]` and `[Tasks]` to `TypeHuman-Setup-x64.exe` so **TypeHuman Studio IDE**, **TypeHuman REPL**, and **Uninstall TypeHuman** appear in Windows Start Menu / Applications (and optional Desktop shortcut) with the TypeHuman icon.
+
+### Links
+- [Release `v0.6.13`](https://github.com/yakkshit/TypeHuman/releases/tag/v0.6.13)
+- [Full Diff (`v0.6.12..v0.6.13`)](https://github.com/yakkshit/TypeHuman/compare/v0.6.12...v0.6.13)
+
+---
+
 ## [v0.6.12] — 2026-12-25
 
 ### What's New & Fixed
