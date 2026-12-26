@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, Copy, ArrowRight, Layers, Code2, Cpu, Terminal, Blocks } from "lucide-react";
+import { ScrollArea } from "@/components/ScrollArea";
 
 interface ExampleRecipe {
   id: string;
@@ -414,9 +415,11 @@ export default function ExamplesPage() {
                   {copiedId === rec.id ? "Copied" : "Copy"}
                 </button>
               </div>
-              <pre className="shadcn-scroll h-full overflow-x-auto p-4 pr-36 font-mono text-xs text-foreground">
-                <code>{rec.code}</code>
-              </pre>
+              <ScrollArea maxHeight="max-h-64">
+                <pre className="h-full p-4 pr-36 font-mono text-xs text-foreground">
+                  <code>{rec.code}</code>
+                </pre>
+              </ScrollArea>
             </div>
           </article>
         ))}

@@ -14,6 +14,8 @@ import {
   Terminal
 } from "lucide-react";
 import { HeroSafetySplit, WhyThToggle } from "@/components/HomeInteractiveShowcase";
+import { CorePillarsAnimated } from "@/components/CorePillarsAnimated";
+import { SquirrelCursor } from "@/components/SquirrelCursor";
 import { ArchitectureGraph } from "@/components/ArchitectureGraph";
 import { MigrationVectorGraph } from "@/components/MigrationVectorGraph";
 import { WhyThSimulator } from "@/components/WhyThSimulator";
@@ -91,6 +93,7 @@ const COMPARISON_ROWS = [
 export default function HomePage() {
   return (
     <main>
+      <SquirrelCursor />
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-border">
         <div className="pointer-events-none absolute inset-0 bg-grid-subtle opacity-40 mask-[radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
@@ -217,16 +220,24 @@ export default function HomePage() {
       <section className="border-b border-border bg-card/40 py-6">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="rounded-full border border-border bg-background px-3 py-1 font-mono font-semibold text-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-background px-3 py-1 font-mono font-semibold text-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
               Built by CedzLabs &amp; Yakkshit
             </span>
             <Link href="/benchmarks" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               Used in VEGA Robotics &amp; CareerAgent →
             </Link>
           </div>
-          <p className="max-w-md text-xs italic text-muted-foreground">
-            “Finally, a language that treats AI-generated code like untrusted input.” — r/ProgrammingLanguages feedback
-          </p>
+          <MotionReveal>
+            <div className="flex items-start gap-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background font-mono text-xs text-primary">
+                r/
+              </div>
+              <div className="relative rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs italic text-muted-foreground">
+                “Finally, a language that treats AI-generated code like untrusted input.”
+              </div>
+            </div>
+          </MotionReveal>
         </div>
       </section>
 
@@ -420,34 +431,7 @@ export default function HomePage() {
           <ArchitectureGraph />
         </MotionReveal>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f) => {
-            const Icon = f.icon;
-            return (
-              <div
-                key={f.title}
-                className="group rounded-xl border border-border bg-card p-6 transition-colors hover:bg-accent/40"
-              >
-                <div className="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <h3 className="mb-2 text-base font-semibold text-card-foreground">
-                  {f.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {f.desc}
-                </p>
-                <Link
-                  href={f.href}
-                  className="mt-4 inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
-                >
-                  Learn More
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              </div>
-            );
-          })}
-        </div>
+        <CorePillarsAnimated />
       </section>
 
       {/* IDE & Desktop App (macOS + Linux) */}
