@@ -113,23 +113,30 @@ export default function HomePage() {
               v0.6.13 · Open Source (MIT)
             </div>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
-              Say no to 9 languages.
+              Safe, Polyglot Code
               <br />
-              Write once in <span className="font-mono">.th</span>.
+              for the AI Era in <span className="font-mono">.th</span>.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              One human-friendly language that orchestrates Python ML, Rust, Go,
-              C, C++20, PHP, R, C#, and TypeScript under the hood—with exact math,
-              isolated dependencies, and cryptographic human provenance.
+              Write TypeScript-like syntax that blocks AI-generated code from
+              touching files, network, or shell commands by default, signs
+              human-reviewed files, and calls Python, Rust, Zig, or C from one
+              file—with exact base-10 math.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href="/ide"
+                href="/doc/First-Program"
                 className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               >
-                <Terminal className="h-4 w-4" />
-                Run in IDE
+                Get Started
                 <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/playground"
+                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+              >
+                <Terminal className="h-4 w-4" />
+                Try Playground
               </Link>
               <TourButtonAndModal />
             </div>
@@ -150,7 +157,7 @@ export default function HomePage() {
                 The 30-Second Tour
               </p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                Write once. Run anywhere. Verify every AST.
+                Write clean code. Lock down permissions. Sign what you reviewed.
               </h2>
             </div>
             <Link href="/benchmarks" className="font-mono text-xs text-primary hover:underline">
@@ -161,23 +168,23 @@ export default function HomePage() {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-border bg-card p-5 space-y-2">
               <div className="font-mono text-xs text-primary">01 · Write</div>
-              <div className="text-sm font-semibold text-foreground">Plain, trap-free syntax</div>
+              <div className="text-sm font-semibold text-foreground">Simple, familiar syntax</div>
               <pre className="rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
                 <code>{`fn momentum(m: float, v: float) -> float {\n  return m * v\n}`}</code>
               </pre>
             </div>
 
             <div className="rounded-xl border border-border bg-card p-5 space-y-2">
-              <div className="font-mono text-xs text-primary">02 · Run</div>
-              <div className="text-sm font-semibold text-foreground">Sandboxed polyglot execution</div>
+              <div className="font-mono text-xs text-primary">02 · Run Safely</div>
+              <div className="text-sm font-semibold text-foreground">Locked down by default</div>
               <pre className="rounded-lg border border-border bg-background p-3 font-mono text-xs text-emerald-400">
                 <code>{`$ th app.th\nMomentum: 45\n▷ sandbox: fs=false net=false`}</code>
               </pre>
             </div>
 
             <div className="rounded-xl border border-border bg-card p-5 space-y-2">
-              <div className="font-mono text-xs text-primary">03 · Verify</div>
-              <div className="text-sm font-semibold text-foreground">Ed25519 human provenance</div>
+              <div className="font-mono text-xs text-primary">03 · Sign</div>
+              <div className="text-sm font-semibold text-foreground">Prove a human reviewed it</div>
               <pre className="rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
                 <code>{`$ th verify app.th\nHUMAN_VERIFIED by yakkshit`}</code>
               </pre>
@@ -259,12 +266,13 @@ export default function HomePage() {
                 </p>
                 <p>
                   In <strong className="text-foreground">TypeHuman (.th)</strong>,
-                  every file starts locked down behind{" "}
+                  every file blocks file, network, and shell access by default
+                  using{" "}
                   <code>allow &#123; fs: false, net: false, exec: false &#125;</code>.
-                  You write <strong className="text-foreground">one clean syntax</strong>{" "}
-                  while orchestrating 9 runtimes underneath—and teams can verify
-                  whether an AST was signed by a human (<code>th sign</code>) or
-                  remains an unverified AI draft.
+                  You write <strong className="text-foreground">clean TypeScript-like syntax</strong>,
+                  call Python, Rust, Zig, or C when you need them, and sign
+                  reviewed files with <code>th sign</code> so your team knows a
+                  human checked the code.
                 </p>
                 <div className="rounded-xl border border-border bg-card p-4 text-xs leading-relaxed text-muted-foreground">
                   <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
@@ -285,18 +293,18 @@ export default function HomePage() {
               {[
                 {
                   num: "01",
-                  title: "Why not prompt raw English directly to machine code?",
-                  body: "Human language is ambiguous—two runs produce different behavior. TypeHuman uses English for intent, then compiles deterministic .th code you can read and audit."
+                  title: "Why not just use strict TypeScript + ESLint?",
+                  body: "TypeScript and ESLint are great for catching type errors. TypeHuman adds what tsc does not do: blocking file/network/shell access by default, signing human-reviewed files (th sign), and calling Python, Rust, Zig, or C without FFI boilerplate."
                 },
                 {
                   num: "02",
                   title: "Why not invent a closed ecosystem from scratch?",
-                  body: "New languages die without libraries. TypeHuman orchestrates npm, PyPI, Cargo, Go, and Composer through one conflict-free namespace model (`use a from \"pkg\"`)."
+                  body: "New languages die without libraries. TypeHuman lets you use npm, PyPI, Cargo, Go, and Composer packages through one namespace model (`use a from \"pkg\"`), with zero postinstall scripts."
                 },
                 {
                   num: "03",
                   title: "Why Human Verification (`th sign`) + Sandbox (`allow`)?",
-                  body: "So teams can welcome AI speed without trusting AI blindly. You see exactly what a file can touch (`th explain`) and who verified the AST (`th verify`)."
+                  body: "So teams can welcome AI speed without trusting AI blindly. You see exactly what a file can touch (`th explain`) and whether a human signed it (`th verify`)."
                 }
               ].map((card) => (
                 <div

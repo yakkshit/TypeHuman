@@ -85,6 +85,17 @@ allow { fs: false, net: false }
 name = "TypeHuman"
 print("Hello,", name)
 \`\`\``,
+  "FAQ": `## Why not just use strict TypeScript + ESLint?
+
+TypeScript and ESLint are great for catching type mistakes. TypeHuman (\`.th\`) focuses on three things \`tsc\` and linters do not enforce:
+
+1. **OS Sandbox by Default (\`allow {}\`):** Every \`.th\` file blocks file reads, network calls, and shell commands unless you explicitly allow them.
+2. **Human Signatures (\`th sign\`):** Proves a human actually reviewed a file (\`HUMAN_VERIFIED\`) instead of leaving unreviewed AI code in production.
+3. **Call Python, Rust, Zig, or C Directly:** Run native code and exact base-10 math (\`dec("0.1").add("0.2") == "0.3"\`) from one readable file without FFI glue.
+
+## Can I use \`.th\` inside Next.js or React?
+
+Yes. Write \`.thx\` components (\`th build Card.thx --out-dir=src/generated\`) or compile API routes with \`th build api.th --target=nextjs-api\`.`,
   "Updates-and-CLI": `## Core CLI Commands
 
 These commands match \`/llms.txt\` 1:1:

@@ -5,8 +5,8 @@
 > Repo: https://github.com/yakkshit/TypeHuman
 
 ## Overview
-TypeHuman (`.th`) is a deterministic, polyglot orchestration language built on TypeScript.
-It lets humans and AI agents orchestrate Python, Rust, Go, C, C++20, PHP, R, C#/.NET, and TypeScript in a single `.th` file with capability sandboxing, isolated `.typehuman/venv` dependency locking, and Ed25519 AST-hash provenance.
+TypeHuman (`.th`) is a simple, TypeScript-like language built for the AI era.
+It blocks file, network, and shell access by default (`allow {}`), lets humans sign reviewed code (`th sign`), uses exact base-10 math (`dec()`), and calls Python, Rust, Go, Zig, C, C++20, PHP, R, C#, and TypeScript from a single file.
 
 ## Core Syntax Rules
 1. Variables: `x = 10` (compiler infers `const`/`let`; `let` and `const` also work; `var` is banned). No semicolons required.

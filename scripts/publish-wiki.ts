@@ -20,7 +20,9 @@ const WIKI_REMOTE = "https://github.com/yakkshit/TypeHuman.wiki.git";
 const PAGES: Record<string, string> = {
   Home: `# TypeHuman (.th) Wiki
 
-Welcome to the official **TypeHuman (.th)** documentation wiki — the single source of truth rendered on [typehuman.cedzlabs.com/doc](https://typehuman.cedzlabs.com/doc).
+TypeHuman (\`.th\`) is a simple, TypeScript-like language built for the AI era. It blocks file, network, and shell access by default (\`allow {}\`), lets humans sign reviewed files (\`th sign\`), uses exact base-10 math (\`dec()\`), and calls Python, Rust, Zig, or C from one file.
+
+Welcome to the official **TypeHuman (.th)** documentation wiki — rendered live on [typehuman.cedzlabs.com/doc](https://typehuman.cedzlabs.com/doc).
 
 ## Start Tracks
 - **JS / TypeScript Dev:** [[Installation]] → [[Variables-and-Architecture]] → [[Functions-and-Types]] → [[Nextjs-and-React]] → [[Polyglot-and-Use]]
