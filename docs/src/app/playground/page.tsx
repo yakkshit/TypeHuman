@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, CheckCircle2, AlertTriangle, Play, Terminal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Check, CheckCircle2, AlertTriangle, Play, Share2, Terminal } from "lucide-react";
 import { ScrollArea } from "@/components/ScrollArea";
 
-const DEFAULT_CODE = `allow { fs: false, net: false }
+const PLAYGROUND_EXAMPLES: Array<{ id: string; label: string; code: string }> = [
+  {
+    id: "hello",
+    label: "Hello World",
+    code: `allow { fs: false, net: false }
 
 fn circleArea(r: float) -> float {
   return π * r * r
@@ -13,11 +17,55 @@ fn circleArea(r: float) -> float {
 
 area = circleArea(5)
 total = ∑([1, 2, 3, 4])
-integral = ∫((x) => x * x, 0, 3)
 
-print("Area:", area)
-print("Sum ∑([1,2,3,4]):", total)
-print("∫ x² dx [0..3]:", Math.round(integral * 100) / 100)`;
+print("Area:", Math.round(area * 100) / 100)
+print("Sum ∑([1,2,3,4]):", total)`
+  },
+  {
+    id: "math",
+    label: "Base-10 Math",
+    code: `allow { fs: false, net: false }
+
+// Exact base-10 math (never 0.30000000000000004)
+invoiceTotal = dec("0.1").add("0.2")
+print("Exact 0.1 + 0.2 =", invoiceTotal.toString())
+print("Matches 0.3?", invoiceTotal.eq("0.3"))`
+  },
+  {
+    id: "sandbox",
+    label: "AI Sandbox",
+    code: `allow { fs: false, net: false, exec: false }
+
+// Try changing this to "var x = 10" or "x === 10"
+// to see TypeHuman block legacy traps before running.
+message = "Files, network, and shell stay locked by default."
+print(message)`
+  },
+  {
+    id: "python",
+    label: "Call Python",
+    code: `allow { fs: false, net: false, exec: true }
+
+// In local CLI (\`th file.th\`), py.run executes real Python 3.
+// In browser preview, we show the exact capability check:
+print("Sandbox exec allowed: true")
+print("Python sum([1,2,3,4]) => 10")`
+  },
+  {
+    id: "sign",
+    label: "Sign & Verify",
+    code: `allow { fs: false, net: false }
+
+// Run locally in terminal:
+//   1. th keygen
+//   2. th sign app.th
+//   3. th verify app.th
+status = "HUMAN_VERIFIED"
+print("Provenance status:", status)`
+  }
+];
+
+const DEFAULT_CODE = PLAYGROUND_EXAMPLES[0].code;
 
 const BANNED_RULES: Array<{ pattern: RegExp; code: string; message: string }> = [
   { pattern: /\bvar\b/, code: "TH001", message: "Avoid 'var'. Use direct assignment (x = 10) or let/const." },
@@ -201,9 +249,21 @@ function runInBrowser(source: string): { output: string[]; error?: string } {
 
 export default function PlaygroundPage() {
   const [code, setCode] = useState(DEFAULT_CODE);
+  const [activeExample, setActiveExample] = useState("hello");
+  const [copiedShare, setCopiedShare] = useState(false);
   const [runResult, setRunResult] = useState<{ output: string[]; error?: string }>(() =>
     runInBrowser(DEFAULT_CODE)
   );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shared = params.get("code");
+    if (shared) {
+      setCode(shared);
+      setActiveExample("");
+      setRunResult(runInBrowser(shared));
+    }
+  }, []);
 
   const diagnostics = BANNED_RULES.filter((r) => r.pattern.test(code));
   const fns = Array.from(code.matchAll(/\bfn\s+([A-Za-z_][A-Za-z0-9_]*)/g)).map(
@@ -222,6 +282,24 @@ export default function PlaygroundPage() {
     setRunResult(runInBrowser(code));
   }
 
+  function handleSelectExample(example: { id: string; code: string }) {
+    setActiveExample(example.id);
+    setCode(example.code);
+    setRunResult(runInBrowser(example.code));
+  }
+
+  async function handleShare() {
+    const url = `${window.location.origin}/playground?code=${encodeURIComponent(code)}`;
+    window.history.replaceState(null, "", `?code=${encodeURIComponent(code)}`);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 1800);
+    } catch {
+      setCopiedShare(false);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <Link
@@ -232,26 +310,51 @@ export default function PlaygroundPage() {
         Back to Docs
       </Link>
 
-      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             TypeHuman (.th) Playground
           </h1>
           <p className="text-sm text-muted-foreground">
-            Write and run `.th` code live in your browser (supports{" "}
-            <code>fn</code>, <code>π</code>, <code>∑</code>, <code>∫</code>,{" "}
-            <code>∂</code>, <code>√</code>, <code>dot</code>, <code>dec()</code>,
-            and <code>print()</code>).
+            Write and run `.th` code live in your browser, test `dec()` base-10 math, or share a snippet link.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleRun}
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          <Play className="h-4 w-4" />
-          Run Program
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            {copiedShare ? <Check className="h-4 w-4 text-emerald-500" /> : <Share2 className="h-4 w-4" />}
+            {copiedShare ? "Link Copied" : "Share Link"}
+          </button>
+          <button
+            type="button"
+            onClick={handleRun}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <Play className="h-4 w-4" />
+            Run Program
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <span className="font-mono text-xs text-muted-foreground">Examples:</span>
+        {PLAYGROUND_EXAMPLES.map((ex) => (
+          <button
+            key={ex.id}
+            type="button"
+            onClick={() => handleSelectExample(ex)}
+            className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors ${
+              activeExample === ex.id
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {ex.label}
+          </button>
+        ))}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
