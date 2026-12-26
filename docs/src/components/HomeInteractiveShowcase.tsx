@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, ShieldAlert, Lock, CheckCircle2, AlertTriangle } from "lucide-react";
+import { ScrollArea } from "@/components/ScrollArea";
 
 export function HeroSafetySplit() {
   const [locked, setLocked] = useState(true);
@@ -38,12 +39,14 @@ export function HeroSafetySplit() {
               Unverified
             </span>
           </div>
-          <pre className="overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
-            <code>{`# Plain script: full OS access
+          <ScrollArea maxHeight="max-h-40">
+            <pre className="rounded-lg border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
+              <code>{`# Plain script: full OS access
 import os, subprocess
 subprocess.run(["pip", "install", "evil"])
 total = 0.1 + 0.2  # 0.30000000000000004`}</code>
-          </pre>
+            </pre>
+          </ScrollArea>
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-red-400">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>Runs shell, network &amp; float drift silently</span>
@@ -70,12 +73,14 @@ total = 0.1 + 0.2  # 0.30000000000000004`}</code>
               {locked ? "Locked + Signed ✓" : "Draft"}
             </motion.span>
           </div>
-          <pre className="overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-foreground">
-            <code>{`allow { fs: false, net: false, exec: false }
+          <ScrollArea maxHeight="max-h-40">
+            <pre className="rounded-lg border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-foreground">
+              <code>{`allow { fs: false, net: false, exec: false }
 // pip install -> BLOCKED before running
 total = dec("0.1").add("0.2") // "0.3"
 // Signed: th sign app.th`}</code>
-          </pre>
+            </pre>
+          </ScrollArea>
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-400">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
             <span>HUMAN_VERIFIED · Zero drift · Sandboxed</span>

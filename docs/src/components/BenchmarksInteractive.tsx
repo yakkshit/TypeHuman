@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Play, Info, Cpu, ArrowRight } from "lucide-react";
+import { ScrollArea } from "@/components/ScrollArea";
 
 type Status = "pass" | "na" | "fail";
 
@@ -123,8 +124,9 @@ export function BenchmarksInteractive() {
         <h2 className="text-2xl font-semibold text-foreground">
           Correctness &amp; Safety Audit
         </h2>
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[640px] border-collapse text-left text-xs sm:text-sm">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <ScrollArea maxHeight="max-h-[420px]">
+            <table className="w-full min-w-[640px] border-collapse text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50 text-muted-foreground">
                 <th className="px-4 py-3 font-medium">Check (hover info)</th>
@@ -150,7 +152,8 @@ export function BenchmarksInteractive() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </ScrollArea>
         </div>
       </section>
 
