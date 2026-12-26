@@ -13,7 +13,7 @@ import {
   Sparkles,
   Terminal
 } from "lucide-react";
-import { HeroTerminal } from "@/components/HeroTerminal";
+import { HeroSafetySplit, WhyThToggle } from "@/components/HomeInteractiveShowcase";
 import { ArchitectureGraph } from "@/components/ArchitectureGraph";
 import { MigrationVectorGraph } from "@/components/MigrationVectorGraph";
 import { WhyThSimulator } from "@/components/WhyThSimulator";
@@ -24,34 +24,22 @@ import { AnimatedBenchmarkBars } from "@/components/AnimatedBenchmarkBars";
 
 const FEATURES = [
   {
-    icon: Sparkles,
-    title: "Zero Legacy Traps",
-    desc: "No var/let/const splits, no == vs ===, no null vs undefined, and no silent type coercion. Write x = 10; the compiler infers immutability."
-  },
-  {
-    icon: Cpu,
-    title: "Polyglot Adapters",
-    desc: "Orchestrate Rust (native speed), Python (ML), Go, and TypeScript from one .th file—plus --json output for Java, PHP, and Go SDKs."
-  },
-  {
-    icon: Gauge,
-    title: "Time & Space Complexity",
-    desc: "Static loop & allocation analysis in th graph plus live heap delta and millisecond timings in th debug."
-  },
-  {
     icon: Lock,
-    title: "OS Capability Sandbox",
-    desc: "Every file starts locked down. Sensitive filesystem, network, and exec access must be explicitly declared in allow { ... }."
+    title: "AI Safety",
+    desc: "Every .th file blocks file reads, network requests, and shell commands unless allow {} permits them.",
+    href: "/doc/OS-Sandbox-Allow"
   },
   {
     icon: ShieldCheck,
-    title: "Unforgeable Provenance",
-    desc: "AES-256 encrypted human keys + Ed25519 AST-hash signatures stored cleanly in .typehuman/ so AI cannot spoof human verification."
+    title: "Human Verification",
+    desc: "Sign reviewed code with th sign so your team knows a human checked the file before it ships.",
+    href: "/doc/Human-Signing"
   },
   {
-    icon: Network,
-    title: "Deterministic Knowledge Graph",
-    desc: "Every build emits a machine-readable graph of functions, permissions, and bridges so neither humans nor AI lose context."
+    icon: Cpu,
+    title: "Polyglot Power",
+    desc: "Call Python, Rust, Zig, or C from one file with exact base-10 math and zero FFI boilerplate.",
+    href: "/doc/Polyglot-and-Use"
   }
 ];
 
@@ -118,10 +106,9 @@ export default function HomePage() {
               for the AI Era in <span className="font-mono">.th</span>.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Write TypeScript-like syntax that blocks AI-generated code from
-              touching files, network, or shell commands by default, signs
-              human-reviewed files, and calls Python, Rust, Zig, or C from one
-              file—with exact base-10 math.
+              Write <code>.th</code> files that block unsafe AI actions by
+              default, sign human-reviewed code, and call Python, Rust, or C with
+              exact math.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
@@ -143,7 +130,7 @@ export default function HomePage() {
           </div>
 
           <div className="min-w-0 lg:col-span-6">
-            <HeroTerminal />
+            <HeroSafetySplit />
           </div>
         </div>
       </section>
@@ -230,18 +217,15 @@ export default function HomePage() {
       <section className="border-b border-border bg-card/40 py-6">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="font-mono uppercase tracking-wider text-muted-foreground">
-              In production at
-            </span>
             <span className="rounded-full border border-border bg-background px-3 py-1 font-mono font-semibold text-foreground">
-              CedzLabs
+              Built by CedzLabs &amp; Yakkshit
             </span>
-            <span className="text-muted-foreground">
-              VEGA Robotics · CareerAgent · CedzLabs Infra
-            </span>
+            <Link href="/benchmarks" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Used in VEGA Robotics &amp; CareerAgent →
+            </Link>
           </div>
           <p className="max-w-md text-xs italic text-muted-foreground">
-            “We replaced a 4-language glue layer in VEGA with a single .th file. The sandbox caught an AI agent trying to pip install into prod before it shipped.” — Yakkshit, Founder CedzLabs
+            “Finally, a language that treats AI-generated code like untrusted input.” — r/ProgrammingLanguages feedback
           </p>
         </div>
       </section>
@@ -337,21 +321,18 @@ export default function HomePage() {
             Why choose .th over TypeScript, Python, or Rust?
           </h2>
           <p className="text-muted-foreground">
-            TypeScript carries legacy JavaScript coercion quirks. Python is
-            ergonomic for ML but hits GIL and environment-drift tradeoffs in
-            systems automation. Rust offers unmatched safety at the cost of a
-            steep learning curve. <strong className="text-foreground">.th</strong>{" "}
-            gives you one clean orchestration layer over all of them.
+            Toggle between TypeScript + ESLint and TypeHuman (.th) to see what
+            TypeHuman adds on top of strict types.
           </p>
         </div>
 
-        <MotionReveal>
-          <MigrationVectorGraph />
-        </MotionReveal>
+        <WhyThToggle />
 
-        <MotionReveal>
-          <WhyThSimulator />
-        </MotionReveal>
+        <div className="mt-12">
+          <MotionReveal>
+            <WhyThSimulator />
+          </MotionReveal>
+        </div>
 
         {/* Mobile stacked cards */}
         <div className="grid gap-3 md:hidden">
@@ -456,6 +437,13 @@ export default function HomePage() {
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {f.desc}
                 </p>
+                <Link
+                  href={f.href}
+                  className="mt-4 inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
+                >
+                  Learn More
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
               </div>
             );
           })}
